@@ -15,6 +15,8 @@ Configuration, par l'environnement :
   HEMJI_IA_CLE      sa clé
   HEMJI_IA_MODELE   modèle proposé par défaut
   HEMJI_IA_MODELES  liste des modèles permis, séparés par des virgules (défaut : tous ceux de l'API)
+  HEMJI_IA_PERSONNELLE  1 : chaque compte donne sa clé ; HEMJI_IA_CLE ne sert jamais, l'adresse et le
+                    modèle du serveur sont seulement proposés par défaut
 """
 import argparse
 import base64
@@ -50,6 +52,16 @@ class Refus(Exception):
     def __init__(self, code, message):
         super().__init__(message)
         self.code = code
+
+
+class _SansRedirection(urllib.request.HTTPRedirectHandler):
+    """L'adresse d'une IA ou d'un Nextcloud est contrôlée (comptes.verifier_adresse) ; une redirection
+    mènerait ailleurs, par exemple au réseau privé du serveur, avec la clé."""
+    def redirect_request(self, *_):
+        return None  # urllib lève alors HTTPError 30x
+
+
+ouvrir = urllib.request.build_opener(_SansRedirection).open
 
 
 # ---------- Espace de travail ----------
@@ -241,6 +253,12 @@ def _config():
             comptes.verifier_adresse(url)
         except comptes.Refus as e:
             raise Refus(e.code, f"IA du compte : {e}")
+    elif comptes.ia_personnelle():
+        url, cle = os.environ.get("HEMJI_IA_URL", "").rstrip("/"), r.get("ia_cle", "")
+        modeles = r.get("ia_modeles") or os.environ.get("HEMJI_IA_MODELES", "")
+        if not url or not cle:
+            raise Refus(503, "Pour jouer, ajoute ta clé d'IA : bouton à ton nom, en haut à droite, puis "
+                             "« Intelligence artificielle ».")
     else:
         url, cle = os.environ.get("HEMJI_IA_URL", "").rstrip("/"), os.environ.get("HEMJI_IA_CLE", "")
         modeles = os.environ.get("HEMJI_IA_MODELES", "")
@@ -263,13 +281,15 @@ def _api(methode, chemin, corps=None, delai=300):
                                      headers={"Content-Type": "application/json", "Accept": "application/json",
                                               **({"Authorization": f"Bearer {cle}"} if cle else {})})
     try:
-        with urllib.request.urlopen(requete, timeout=delai) as r:
+        with ouvrir(requete, timeout=delai) as r:
             return json.loads(r.read())
     except ValueError:
         # Souvent une page web : l'adresse ne mène pas à l'API (il manque /v1, ou /api/v1).
         raise Refus(502, f"L'IA n'a pas répondu en JSON à {url}{chemin} : vérifier son adresse "
                          f"(celle de l'API, qui finit souvent par /v1 ou /api/v1).")
     except urllib.error.HTTPError as e:
+        if 300 <= e.code < 400:
+            raise Refus(502, f"L'IA redirige vers une autre adresse (HTTP {e.code}) : régler directement la bonne.")
         texte = e.read().decode(errors="replace")
         try:
             message = json.loads(texte)["error"]["message"]

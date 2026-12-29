@@ -10,5 +10,7 @@ site/vendor
 **/__pycache__
 **/*.pyc
 windows
+.opencode
+**/.env*
 .claude/settings.local.json
 deploiement/hemji.env

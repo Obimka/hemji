@@ -73,6 +73,7 @@ JETS_AFFICHES = 40
 TAILLE_MAX = 1_000_000
 # Le meneur intégré envoie des portraits et toute sa conversation.
 TAILLES = {"/api/espace": 64_000_000, "/api/nextcloud/espace": 64_000_000, "/api/ia/chat": 16_000_000}
+TAILLE_CONNEXION = 10_000  # tout ce qu'une personne sans session peut faire lire au serveur
 CHAMPS_CAMPAGNE = {"titre", "resume", "cadre"}
 CHAMPS_SCENARIO = {"titre", "lieu", "chapitre", "scene", "presents", "objectifs", "resume", "precedemment"}
 CHAMPS_DOCUMENT = {"titre", "texte", "type", "provenance"}
@@ -393,13 +394,21 @@ def etat_campagne(c):
 
 
 class Requete(BaseHTTPRequestHandler):
+    timeout = 60  # secondes sans rien recevoir : une connexion laissée ouverte n'occupe pas un fil sans fin
+
     def hote_local(self):
         """Refuse les pages d'autres sites. Sans compte : aussi tout nom autre que cette machine (une page
-        d'un autre site pourrait viser ce serveur par un faux nom de domaine)."""
+        d'un autre site pourrait viser ce serveur par un faux nom de domaine). Avec HEMJI_DOMAINE : aussi
+        tout autre nom que le sien (accès par l'adresse IP), sauf depuis la machine même (contrôle de santé)."""
         import comptes
         hote = self.headers.get("Host") or ""
         origine = self.headers.get("Origin")
         if comptes.actifs():
+            domaine = os.environ.get("HEMJI_DOMAINE", "").strip().lower()
+            nom = hote.rsplit(":", 1)[0].lower()
+            if domaine and nom != domaine and not (nom in ("127.0.0.1", "localhost")
+                                                   and self.client_address[0] == "127.0.0.1"):
+                return False
             return origine in (None, f"http://{hote}", f"https://{hote}")
         return (hote.rsplit(":", 1)[0] in ("127.0.0.1", "localhost")
                 and origine in (None, f"http://{hote}"))
@@ -456,6 +465,11 @@ class Requete(BaseHTTPRequestHandler):
                 return comptes.supprimer(m[1], par=compte)
         return None
 
+    def vider(self, taille):
+        """Lit sans le garder un petit corps refusé : fermer avant couperait la réponse."""
+        while taille > 0 and (lu := len(self.rfile.read(min(taille, 65536)))):
+            taille -= lu
+
     def json(self, code, valeur):
         self.envoyer(code, "application/json; charset=utf-8", json.dumps(valeur, ensure_ascii=False).encode())
 
@@ -471,7 +485,15 @@ class Requete(BaseHTTPRequestHandler):
                 raise Refus(415, "En-tête Content-Type: application/json attendu.")
             chemin = unquote(urlsplit(self.path).path)
             taille = self.headers.get("Content-Length") or ""
-            if not taille.isdigit() or int(taille) > TAILLES.get(chemin, TAILLE_MAX):
+            permis = TAILLES.get(chemin, TAILLE_MAX)
+            if avec_comptes and compte is None:
+                # Avant de lire quoi que ce soit : un inconnu ne remplit pas la mémoire du serveur.
+                if chemin != "/api/connexion":
+                    if taille.isdigit() and int(taille) <= TAILLE_MAX:
+                        self.vider(int(taille))
+                    raise Refus(401, "Connexion nécessaire.")
+                permis = TAILLE_CONNEXION
+            if not taille.isdigit() or int(taille) > permis:
                 raise Refus(413, "Contenu absent ou trop volumineux.")
             try:
                 corps = json.loads(self.rfile.read(int(taille)))

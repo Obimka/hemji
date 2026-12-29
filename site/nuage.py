@@ -25,7 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import PurePosixPath
 from urllib.parse import quote, unquote, urlsplit
 
-from meneur import ACCUEIL, RACINES, Refus, effacable, rangees, vers_corbeille
+from meneur import ACCUEIL, RACINES, Refus, effacable, ouvrir, rangees, vers_corbeille
 
 DAV = "{DAV:}"
 PROPFIND = (b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop>'
@@ -81,7 +81,7 @@ def _requete(methode, url, corps=None, entetes=None, accepter=(), delai=60, auth
         _, auth = _config()
     r = urllib.request.Request(url, data=corps, method=methode, headers={**auth, **(entetes or {})})
     try:
-        with urllib.request.urlopen(r, timeout=delai) as reponse:
+        with ouvrir(r, timeout=delai) as reponse:
             return reponse.status, reponse.read()
     except urllib.error.HTTPError as e:
         e.close()

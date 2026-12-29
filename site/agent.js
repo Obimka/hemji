@@ -905,7 +905,8 @@ json("/api/ia/modeles").then(({ modeles, defaut }) => {
   const garde = localStorage[CLE + "modele"];
   choixModele.replaceChildren(...modeles.map(m => el("option", { value: m }, m)));
   choixModele.value = modeles.includes(garde) ? garde : defaut;
-}).catch(e => statut(e.message, true));
+  // Une fois le shell prêt : son démarrage efface la ligne de statut, et l'erreur (clé d'IA absente) avec.
+}).catch(e => pret.then(() => statut(e.message, true), () => {}));
 pret = demarrer();
 chargerGlossaire();
 pret.catch(e => statut(`Le shell n'a pas démarré : ${e.message}`, true));

@@ -40,18 +40,27 @@ docker compose up -d
 
 Le site répond sur `https://NOM.DU.SITE` (le premier certificat peut prendre une minute). Les autres comptes se créent ensuite depuis le site : bouton à votre nom, en haut à droite, puis « Comptes ».
 
+## Derrière un proxy déjà en place
+
+Si le serveur a déjà un proxy https (Traefik, nginx…) sur les ports 80 et 443, gardez-le et laissez Caddy de côté. À respecter :
+
+- ne pas publier le port 8765 : le proxy joint Hemji par un réseau Docker qui leur est réservé, sinon on pourrait contourner le proxy et falsifier `X-Forwarded-For` ;
+- `HEMJI_DOMAINE` réglé sur le nom du site, `HEMJI_PROXY=1` ;
+- le proxy transmet `Host`, et règle lui-même `X-Forwarded-For` et `X-Forwarded-Proto`.
+
 ## Réglages (`hemji.env`)
 
 | Variable | Rôle |
 |---|---|
-| `HEMJI_DOMAINE` | Nom du site, pour Caddy |
+| `HEMJI_DOMAINE` | Nom du site, pour Caddy ; Hemji refuse tout autre nom, dont l'adresse IP |
 | `HEMJI_IA_URL`, `HEMJI_IA_CLE` | IA par défaut, compatible OpenAI ; chaque compte peut régler la sienne |
 | `HEMJI_IA_MODELE`, `HEMJI_IA_MODELES` | Modèle proposé, et liste des modèles permis (vide : tous) |
+| `HEMJI_IA_PERSONNELLE=1` | Chaque compte donne sa clé d'IA ; la clé du serveur ne sert jamais, l'adresse et le modèle sont proposés |
 | `HEMJI_IMAGES_URL`, `HEMJI_IMAGES_CLE`, `HEMJI_IMAGES_MODELE` | API d'images compatible OpenAI (ex. [cf-image-bridge](https://github.com/Obimka/cf-image-bridge)) ; vide : portraits d'attente |
 | `HEMJI_NEXTCLOUD_URL`, `_UTILISATEUR`, `_MOT_DE_PASSE`, `_DOSSIER` | Nextcloud du serveur, réservé au compte qui a les parties du serveur |
 | `HEMJI_PROXY=1` | Lire l'adresse des joueurs dans `X-Forwarded-For` (Caddy) |
 
-Sans IA à lui, chaque compte utilise celle du serveur, donc votre clé. Après un changement : `docker compose up -d`.
+Sans IA à lui, chaque compte utilise celle du serveur, donc votre clé, sauf avec `HEMJI_IA_PERSONNELLE=1`. L'API d'images, elle, sert à tous. Après un changement : `docker compose up -d`.
 
 ## Mettre à jour, sauvegarder
 

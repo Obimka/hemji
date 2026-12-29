@@ -12,7 +12,7 @@ comptes/ID/secrets ; un compte créé avec --parties-du-serveur reprend donnees/
   python3 site/comptes.py supprimer NOM                                  (ses parties restent sur le disque)
 
 Réglages d'un compte (page « Mon compte ») : son IA (adresse, clé, modèles) et son Nextcloud. Sans IA à
-lui, un compte utilise celle du serveur (HEMJI_IA_*). Le Nextcloud du serveur (HEMJI_NEXTCLOUD_*) ne sert
+lui, un compte utilise celle du serveur (HEMJI_IA_*), sauf avec HEMJI_IA_PERSONNELLE=1 : chacun sa clé. Le Nextcloud du serveur (HEMJI_NEXTCLOUD_*) ne sert
 qu'aux comptes qui ont les parties du serveur, ou au site sans compte.
 
 Fichiers : HEMJI_COMPTES (défaut : comptes/ à la racine), jamais publiés.
@@ -54,6 +54,7 @@ SECRETS_REGLAGES = {"ia_cle", "nextcloud_mot_de_passe"}
 VERROU = threading.RLock()
 _COURANT = contextvars.ContextVar("hemji_compte", default=None)
 _echecs = {}
+_HACHAGES = threading.BoundedSemaphore(4)  # scrypt prend 16 Mo à chaque fois : pas plus de quatre ensemble
 _cache = {"cle": None, "valeur": None}
 
 
@@ -125,6 +126,9 @@ def _verifier_hache(mot_de_passe, hache):
     return hmac.compare_digest(h, base64.b64decode(attendu))
 
 
+LEURRE = _hacher(secrets.token_hex(16))
+
+
 def _controler_mot_de_passe(mot_de_passe):
     if not isinstance(mot_de_passe, str) or len(mot_de_passe) < MOT_DE_PASSE_MIN:
         raise Refus(400, f"Mot de passe de {MOT_DE_PASSE_MIN} caractères au moins.")
@@ -163,6 +167,11 @@ def services_du_serveur():
     return c is None or c.get("parties") == "serveur"
 
 
+def ia_personnelle():
+    """HEMJI_IA_PERSONNELLE=1 : chaque compte donne sa clé d'IA, celle du serveur ne sert à personne."""
+    return courant() is not None and os.environ.get("HEMJI_IA_PERSONNELLE") == "1"
+
+
 def verifier_adresse(url):
     """Une adresse donnée par un compte : https, et pas une machine du réseau privé du serveur.
     Les administrateurs choisissent librement (ils ont déjà la main sur le serveur)."""
@@ -195,17 +204,26 @@ def connexion(corps, adresse_ip):
         _echecs[adresse_ip] = recents
         if len(recents) >= ESSAIS[0]:
             raise Refus(429, "Trop d'essais : réessayer dans un quart d'heure.")
+        # Compté avant de vérifier, retiré si c'est bon : des essais simultanés ne dépassent pas la limite.
+        recents.append(maintenant)
+        for ip in [ip for ip, essais in _echecs.items() if essais[-1] <= maintenant - ESSAIS[1]]:
+            del _echecs[ip]
     ident = str(corps.get("id") or "").strip().lower()
     mot_de_passe = corps.get("mot_de_passe")
     compte = _comptes().get(ident)
     # Même travail pour un compte inconnu : ne pas laisser deviner qui existe.
-    hache = compte["mot_de_passe"] if compte else _hacher("leurre")
-    if not (isinstance(mot_de_passe, str) and _verifier_hache(mot_de_passe, hache) and compte):
-        with VERROU:
-            _echecs[adresse_ip].append(maintenant)
+    hache = compte["mot_de_passe"] if compte else LEURRE
+    with _HACHAGES:
+        bon = isinstance(mot_de_passe, str) and _verifier_hache(mot_de_passe, hache) and compte
+    if not bon:
         raise Refus(401, "Identifiant ou mot de passe incorrect.")
     jeton = secrets.token_urlsafe(32)
     with VERROU:
+        essais = _echecs.get(adresse_ip, [])  # relu : un essai simultané a pu remplacer la liste
+        if maintenant in essais:
+            essais.remove(maintenant)
+        if not essais:
+            _echecs.pop(adresse_ip, None)
         sessions = {k: v for k, v in _lire("sessions.json").items() if v.get("expire", 0) > maintenant}
         sessions[_empreinte(jeton)] = {"compte": ident, "expire": maintenant + DUREE_SESSION}
         _ecrire("sessions.json", sessions)
@@ -242,7 +260,9 @@ def public(compte):
     r = compte.get("reglages") or {}
     return {"id": compte["id"], "admin": bool(compte.get("admin")), "parties": compte.get("parties", "compte"),
             "reglages": {k: v for k, v in r.items() if k not in SECRETS_REGLAGES},
-            "secrets_definis": sorted(k for k in SECRETS_REGLAGES if r.get(k))}
+            "secrets_definis": sorted(k for k in SECRETS_REGLAGES if r.get(k)),
+            "ia_personnelle": os.environ.get("HEMJI_IA_PERSONNELLE") == "1",
+            "ia_defaut": {"url": os.environ.get("HEMJI_IA_URL", ""), "modele": os.environ.get("HEMJI_IA_MODELE", "")}}
 
 
 def modifier_reglages(compte, corps):

@@ -142,9 +142,13 @@
         el("p", { class: "discret" }, moi.parties === "serveur" ? "Tes parties sont celles du serveur (donnees/)."
           : "Tes parties sont à toi : les autres comptes ne les voient pas."), sortir),
       formulaireMotDePasse(),
-      formulaireReglages("Intelligence artificielle", "Ta propre IA, compatible OpenAI. Sans elle, Hemji utilise celle du serveur.", [
-        ["Adresse de l'API", "ia_url", false, "https://…/v1"], ["Clé", "ia_cle", true],
-        ["Modèle par défaut", "ia_modele", false], ["Modèles proposés (séparés par des virgules)", "ia_modeles", false, "tous"]]),
+      formulaireReglages("Intelligence artificielle", moi.ia_personnelle
+        ? "Hemji a besoin de ta propre clé d'IA pour jouer. " + (moi.ia_defaut.url
+          ? "La clé suffit ; change l'adresse pour une autre API compatible OpenAI."
+          : "Donne aussi l'adresse d'une API compatible OpenAI.")
+        : "Ta propre IA, compatible OpenAI. Sans elle, Hemji utilise celle du serveur.", [
+        ["Adresse de l'API", "ia_url", false, (moi.ia_personnelle && moi.ia_defaut.url) || "https://…/v1"], ["Clé", "ia_cle", true],
+        ["Modèle par défaut", "ia_modele", false, moi.ia_personnelle ? moi.ia_defaut.modele : ""], ["Modèles proposés (séparés par des virgules)", "ia_modeles", false, "tous"]]),
       formulaireReglages("Nextcloud", "Pour garder tes parties dans ton Nextcloud. Crée un mot de passe d'application : Paramètres, Sécurité.", [
         ["Adresse", "nextcloud_url", false, "https://cloud.exemple.fr"], ["Identifiant", "nextcloud_utilisateur", false],
         ["Mot de passe d'application", "nextcloud_mot_de_passe", true], ["Dossier", "nextcloud_dossier", false, "Hemji"]]),

@@ -398,6 +398,122 @@ class Site(unittest.TestCase):
             shutil.rmtree(dossier, ignore_errors=True)
         self.assertEqual(self.requete("GET", "/api/etat")[0], 200)
 
+    def test_ia_personnelle(self):
+        """HEMJI_IA_PERSONNELLE : chacun sa clé, celle du serveur ne part jamais ; les images restent à tous."""
+        import comptes
+        import meneur
+        import shutil
+        from http.server import BaseHTTPRequestHandler
+        recues = []
+
+        class IA(BaseHTTPRequestHandler):
+            def do_GET(self):
+                recues.append(self.headers.get("Authorization"))
+                corps = b'{"data": [{"id": "m1"}, {"id": "m2"}]}'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(corps)))
+                self.end_headers()
+                self.wfile.write(corps)
+
+            def log_message(self, *_):
+                pass
+        ia = ThreadingHTTPServer(("127.0.0.1", 0), IA)
+        threading.Thread(target=ia.serve_forever, daemon=True).start()
+        dossier = Path(TMP.name) / "comptes-ia"
+        env = {"HEMJI_COMPTES": str(dossier), "HEMJI_IA_PERSONNELLE": "1", "HEMJI_IA_CLE": "cle-du-serveur",
+               "HEMJI_IA_URL": f"http://127.0.0.1:{ia.server_address[1]}/v1", "HEMJI_IA_MODELE": "m2"}
+        os.environ.update(env)
+        try:
+            for nom, admin in (("ada", True), ("bob", False)):
+                comptes.creer(nom, "un mot de passe", admin=admin, parties="serveur" if admin else "compte")
+                comptes.utiliser(comptes._comptes()[nom])
+                for appel in (meneur.modeles, lambda: meneur.discuter({"model": "m1", "messages": []})):
+                    with self.assertRaises(meneur.Refus) as refus:
+                        appel()
+                    self.assertEqual(refus.exception.code, 503)
+            self.assertEqual(recues, [])
+            comptes.modifier_reglages(comptes._comptes()["bob"], {"ia_cle": "cle-de-bob"})
+            comptes.utiliser(comptes._comptes()["bob"])
+            self.assertEqual(meneur.modeles(), {"modeles": ["m1", "m2"], "defaut": "m2"})
+            self.assertEqual(recues, ["Bearer cle-de-bob"])
+            self.assertNotIn("cle-d", json.dumps(comptes.public(comptes._comptes()["bob"])))
+        finally:
+            comptes.utiliser(None)
+            for cle in env:
+                os.environ.pop(cle, None)
+            ia.shutdown()
+            ia.server_close()
+            shutil.rmtree(dossier, ignore_errors=True)
+
+    def test_acces_directs(self):
+        """Hébergé : ni par un autre nom que le sien, ni gros envois sans session, ni essais simultanés."""
+        import comptes
+        import shutil
+        from concurrent.futures import ThreadPoolExecutor
+        dossier = Path(TMP.name) / "comptes-acces"
+        os.environ["HEMJI_COMPTES"] = str(dossier)
+        os.environ["HEMJI_DOMAINE"] = "jdr.exemple.fr"
+        comptes._echecs.clear()
+        bon = {"id": "ada", "mot_de_passe": "un mot de passe"}
+        try:
+            comptes.creer("ada", bon["mot_de_passe"], admin=True)
+            site = {"Host": "jdr.exemple.fr"}
+            self.assertEqual(self.requete("GET", "/", entetes=site)[0], 200)
+            self.assertEqual(self.requete("GET", "/logo.svg")[0], 200)  # contrôle de santé, depuis la machine
+            for autre in ("192.0.2.4", "autre.exemple.fr", "jdr.exemple.fr.mal.fr", ""):
+                self.assertEqual(self.requete("GET", "/", entetes={"Host": autre})[0], 403, autre)
+                self.assertEqual(self.requete("POST", "/api/connexion", bon, {**JSON, "Host": autre})[0], 403, autre)
+            # Refusé sur la taille annoncée, sans attendre ni lire le corps.
+            enorme = {**JSON, **site, "Content-Length": "60000000"}
+            self.assertEqual(self.requete("POST", "/api/espace", entetes=enorme, brut=b"{}")[0], 401)
+            self.assertEqual(self.requete("POST", "/api/connexion", entetes=enorme, brut=b"{}")[0], 413)
+            # Une connexion réussie ne compte pas comme un échec.
+            for _ in range(comptes.ESSAIS[0] + 1):
+                self.assertEqual(self.requete("POST", "/api/connexion", bon, {**JSON, **site})[0], 200)
+            self.assertEqual(comptes._echecs, {})
+            with ThreadPoolExecutor(8) as groupe:  # même simultanées
+                list(groupe.map(lambda _: self.requete("POST", "/api/connexion", bon, {**JSON, **site}), range(8)))
+            self.assertEqual(comptes._echecs, {})
+            faux = {**bon, "mot_de_passe": "faux"}
+            with ThreadPoolExecutor(20) as groupe:
+                codes = list(groupe.map(lambda _: self.requete("POST", "/api/connexion", faux, {**JSON, **site})[0], range(20)))
+            self.assertEqual((codes.count(401), codes.count(429)), (comptes.ESSAIS[0], 20 - comptes.ESSAIS[0]))
+            self.assertEqual(self.requete("POST", "/api/connexion", bon, {**JSON, **site})[0], 429)
+        finally:
+            comptes._echecs.clear()
+            os.environ.pop("HEMJI_COMPTES", None)
+            os.environ.pop("HEMJI_DOMAINE", None)
+            shutil.rmtree(dossier, ignore_errors=True)
+
+    def test_redirection_refusee(self):
+        """Une IA qui redirige n'emmène pas le serveur, ni sa clé, vers une autre adresse."""
+        import meneur
+        from http.server import BaseHTTPRequestHandler
+        atteints = []
+
+        class Redirige(BaseHTTPRequestHandler):
+            def do_GET(self):
+                atteints.append(self.path)
+                self.send_response(302)
+                self.send_header("Location", "/interne")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def log_message(self, *_):
+                pass
+        ia = ThreadingHTTPServer(("127.0.0.1", 0), Redirige)
+        threading.Thread(target=ia.serve_forever, daemon=True).start()
+        os.environ["HEMJI_IA_URL"] = f"http://127.0.0.1:{ia.server_address[1]}/v1"
+        try:
+            with self.assertRaises(meneur.Refus) as refus:
+                meneur.modeles()
+            self.assertEqual(refus.exception.code, 502)
+            self.assertEqual(atteints, ["/v1/models"])
+        finally:
+            del os.environ["HEMJI_IA_URL"]
+            ia.shutdown()
+            ia.server_close()
+
     def test_suppression_campagne(self):
         import meneur
         ident = "a-jeter"

@@ -14,6 +14,8 @@ Demande ce qui manque, en une seule question :
 - **Le nom du site** (ex. `jdr.exemple.fr`) : son DNS doit déjà pointer vers ce serveur, ports 80 et 443 ouverts.
 - **Le dossier sur le serveur** : `~/hemji` par défaut.
 
+Si un autre proxy occupe déjà les ports 80 et 443 (`ssh HOTE 'docker ps'`), ne lance pas Caddy : suis « Derrière un proxy déjà en place » du guide, et les conventions du projet qui gère ce proxy.
+
 ## Étapes
 
 Montre chaque commande qui touche au serveur avant de la lancer, et arrête-toi à la première erreur.
