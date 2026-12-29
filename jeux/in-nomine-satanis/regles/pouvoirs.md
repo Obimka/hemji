@@ -57,7 +57,7 @@ Chercher un nom : `grep -i "^| charme" jeux/in-nomine-satanis/regles/pouvoirs.md
 | Corruption | 1 | Mammon 3 | 62 | Foi. La cible accepte tout à condition d'y mettre le prix |
 | Couche de glace | 3 par 10 s | 3 | 62 | Demande l'immunité. Protection N + 2 contre solide et feu |
 | Coup de bol | 2 | Christophe 3 | 62 | Une fois par heure réelle : relancer un jet avec + N, garder le second |
-| Cuisine démoniaque | double | Haagenti 3 fixe | 62 | Un plat déclenche un autre pouvoir chez le premier qui y goûte |
+| Cuisine démoniaque | double | Haagenti 5 fixe | 62 | Un plat déclenche un autre pouvoir chez le premier qui y goûte |
 | Décharge électrique | 3 | 3, Jean 2 | 62 | Attaque +3 / N + 3, moyenne. Ou courant domestique, 1 PP par min |
 | Décrépitude | 7 | Shaytan 3 | 63 | Foi. Force et Présence / 2 pendant MR jours (heures pour un surnaturel) |
 | Déguisement superficiel | 2 par 10 min | 3, Janus et Valefor 2 | 63 | Avec un accessoire, passe pour le métier ; opposition de Volonté si on doute |
@@ -112,7 +112,7 @@ Chercher un nom : `grep -i "^| charme" jeux/in-nomine-satanis/regles/pouvoirs.md
 | Lecture d'aura | 3 | 4, Walther 3 | 70 | Il faut 25 PP. Foi. MR 0-3 âme, 4-6 Foi, 7-9 surnaturel ou non, 10 puissance ; jamais le camp |
 | Lire les pensées | 3 | 3 | 70 | Volonté, moyenne. MR 0-3 surface, 4 et plus projets du jour et avis ; pas les secrets de l'intrigue |
 | Lueur insoutenable | 2 par s | anges 3 | 70 | Tirs contre lui - (N + 3), moitié moins au contact |
-| Lumière céleste | 3 | anges 4, Dominique 3 | 71 | Il faut 25 PP. Toucher ; Foi. Démon : BL, un tour perdu ; MR 4 : BF et 1d6 tours |
+| Lumière céleste | 5 | anges 4, Dominique 3 | 71 | Il faut 25 PP. Toucher ; Foi. Démon : BL, un tour perdu ; MR 4 : BF et 1d6 tours |
 | Maîtrise martiale | 2 | Michel 3 | 71 | Attaque réussie : test, la blessure monte d'un cran |
 | Maladie | 5 | démons 3 | 71 | BL au contact ; Force. Mortelle en 1d6 semaines (MR 4 : jours), non contagieuse |
 | Malédiction (folie, laideur, maladie, stérilité, vieillissement) | 7 | démons 3 | 71 | 6 s à voix haute ; opposition de Foi ou Chance |
@@ -121,7 +121,7 @@ Chercher un nom : `grep -i "^| charme" jeux/in-nomine-satanis/regles/pouvoirs.md
 | Membre exotique : dents de sabre, ergots, griffes, ongles d'acier, langue barbelée | 2 | démons 6 fixe | 72 | +2/+2, +1/+3, +0/+4, +2/+2, +0/+3 |
 | Membre exotique : grandes cornes, queue barbelée, queue blindée, tentacules | 3, 3, 2, 2 | démons 6 fixe | 72 | +0/+4 à la charge, +2/+3, +0/+3 non-létale, +2/+1 |
 | Message officiel | 1 | Baalberith et Didier 2 fixe | 72 | Sceau infalsifiable sur un message, reconnu par son camp |
-| Message subliminal | double | Nybbas 3 fixe | 72 | Une œuvre audiovisuelle déclenche un autre pouvoir |
+| Message subliminal | double | Nybbas 5 fixe | 72 | Une œuvre audiovisuelle déclenche un autre pouvoir |
 | Némésis | 6 | 3 | 72 | Il faut 15 PP. Un ennemi intime : précision et Défense + N/2 †, un an ou sa mort |
 | Nécrose | 4 | Bifrons 3 | 73 | Sur BG ouverte ; Foi. Elle reste ouverte MR jours |
 | Non-détection | 1 par min | 4 | 73 | Échappe aux détections de niveau N ou moins, + N contre les autres |
@@ -134,7 +134,7 @@ Chercher un nom : `grep -i "^| charme" jeux/in-nomine-satanis/regles/pouvoirs.md
 | Parasite intellectuel | 1 par 10 min | 5, Jean 3 | 74 | Il faut 15 PP. + N aux talents intellectuels grâce aux gens autour |
 | Pari stupide | 3 | Asmodée 3 | 74 | Défi à voix haute ; Foi (+6 si suicidaire). MR tentatives |
 | Peau acide | 3 par 10 s | 3, Uphir 2 | 75 | Demande l'immunité. Contact : + N ; qui le touche subit N + 3 |
-| Perturbation de pouvoir | 3 et plus | 4 | 75 | Il faut 25 PP. Foi. La cible ne peut plus dépenser de PP, MR secondes |
+| Perturbation de pouvoir | 5 et plus | 4 | 75 | Il faut 25 PP. Foi. La cible ne peut plus dépenser de PP, MR secondes |
 | Pétrification | 6 | Daniel 3 | 75 | Foi, moyenne. MR 0-3 un membre, 4 tout ; MR x 10 minutes |
 | Peur | 1 | 3 | 75 | Volonté (+4 pour un surnaturel). MR 0-3 un tour perdu ; 4 et plus, 1d6 minutes. 1d6 : 1-2 tétanie, 3-5 fuite, 6 rage |
 | Philosophie | 3 | Yves 3 | 75 | Deux minutes de discussion ; Foi. Change une opinion, pas une nature |
@@ -153,11 +153,11 @@ Chercher un nom : `grep -i "^| charme" jeux/in-nomine-satanis/regles/pouvoirs.md
 | Réduction | 1 par min | 3 | 77 | Taille / 2 par niveau ; + N en Défense et Discrétion |
 | Régénération | permanent | 3 | 77 | Tous les PF en une minute ; chaque heure, test pour réduire une blessure d'un cran ; + N pour survivre |
 | Résurrection macabre | 4 | Bifrons 3 | 77 | Mort de moins d'une minute, de sa main ; Foi - 2. Zombi pendant MR jours |
-| Rêve | 3 | 4 | 77 | Une heure près d'un dormeur ; Volonté - 2. Remplace MR/2 souvenirs des MR derniers jours |
+| Rêve | 5 | 4 | 77 | Une heure près d'un dormeur ; Volonté - 2. Remplace MR/2 souvenirs des MR derniers jours |
 | Rêve divin | 10 | Blandine 3 | 78 | Même durée ; Foi. Lit la mémoire et modifie MR souvenirs des MR dernières années |
 | Séisme | 3 | Gaziel 3 | 78 | Un bâtiment s'effondre (opposition à sa solidité, 2 à 6) |
 | Sacrifice ultime | 1 | Jean-Luc 3 | 78 | Prend sur lui la blessure d'un allié proche |
-| Science infuse | 8 | Yves 3 | 78 | Il faut 25 PP. Une information, une heure ; jamais celle qui gâche l'intrigue |
+| Science infuse | 8 | Yves 5 | 78 | Il faut 25 PP. Une information, une heure ; jamais celle qui gâche l'intrigue |
 | Sens surdéveloppés | 1 par min | 6 fixe | 78 | Voit et entend à des kilomètres, pas à travers les murs |
 | Sommeil | 3 | 3 | 78 | Volonté. Retire MR PF ; à 0, dort 1d6 minutes |
 | Suicide | 8 | Furfur 3 | 78 | Ordre hypnotique à un humain ; Foi, puis Volonté très difficile au dernier moment. À garder hors champ, voir `mj.md` |
@@ -165,9 +165,9 @@ Chercher un nom : `grep -i "^| charme" jeux/in-nomine-satanis/regles/pouvoirs.md
 | Talent universel | 3 par min | 5 | 79 | Il faut 30 PP. Un talent quelconque au niveau N |
 | Télékinésie | 1 par min, ou 2 | 3 | 79 | Force N, portée moyenne ; ou coup -1 / N + 1 |
 | Télépathie | 1 par min | 3 | 79 | Conversation avec N personnes connues, 100 km x N |
-| Téléportation | 3 | 5 | 79 | N km ; lieu vu, sans test ; lieu bien connu, test. 20 kg x N |
+| Téléportation | 5 | 5 | 79 | N km ; lieu vu, sans test ; lieu bien connu, test. 20 kg x N |
 | Ténèbres sataniques | 6 | démons 4, Andromalius 3 | 79 | Il faut 25 PP. Comme Lumière céleste, contre un ange |
-| Torture | 3 | Joseph 3 | 79 | Cible immobile ; Foi. Répond à MR questions ; ratée, une BL. À résumer, sans détail |
+| Torture | 5 | Joseph 3 | 79 | Cible immobile ; Foi. Répond à MR questions ; ratée, une BL. À résumer, sans détail |
 | Tourbillon de feu | 3 par 10 s | 3, Belial 2 | 80 | Demande l'immunité. Contact : + N ; protection N + 3 contre le froid ; qui le touche subit N + 5 |
 | Trait d'énergie | 4 | 3 | 80 | +4 / N + 2, intangible, courte |
 | Transformation | 4 par 10 min | Caym 3 | 80 | Devient un animal, du pigeon au cheval |
