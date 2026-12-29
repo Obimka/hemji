@@ -30,7 +30,7 @@ Un installateur s'occupe de tout (Git, Python, Claude Code, le jeu et une icône
 
 - Python 3.10 ou plus, sans dépendance.
 - Un des agents ci-dessous, avec un modèle capable (les parties sont longues).
-- Facultatif : un générateur d'images pour les portraits et les lieux. `outils/images.py` appelle `~/.claude/skills/cf-image-bridge/scripts/generate.py`, ou le script indiqué par la variable `HEMJI_IMAGES` (il reçoit `--out CHEMIN` et la description de l'image). Sans lui, tout fonctionne sauf la création d'images.
+- Facultatif : un générateur d'images pour les portraits et les lieux. Utiliser [cf-image-bridge](https://github.com/Obimka/cf-image-bridge) (génération d'images via Cloudflare Workers AI) : suivre son installation, skill Claude Code comprise. `outils/images.py` appelle `~/.claude/skills/cf-image-bridge/scripts/generate.py`, ou le script indiqué par la variable `HEMJI_IMAGES` (il reçoit `--out CHEMIN` et la description de l'image). Sans lui, tout fonctionne sauf la création d'images.
 
 ```sh
 git clone https://github.com/Obimka/hemji.git
