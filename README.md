@@ -46,12 +46,12 @@ Hemji ne coûte rien en lui-même, mais une partie consomme beaucoup de tokens c
 
 - **Avec un abonnement** (Claude Pro ou Max), les parties entament les limites d'usage de l'abonnement, sans facture en plus. Une longue séance peut atteindre la limite de la période : `/usage` montre où vous en êtes.
 - **Avec une clé d'API**, chaque token est facturé. `/cost` donne le coût de la session en cours : regardez-le après une première séance pour estimer le budget d'une campagne.
-- **Pour dépenser moins** : une conversation par chapitre (Hemji le propose à la fin de chacun, et `memoire.py reprise` résume la situation en une page pour la suivante). Le récit de fin de chapitre est confié à un subagent, qui ne relit pas toute la partie.
+- **Pour dépenser moins** : une conversation par chapitre (Hemji le propose à la fin de chacun, et `memoire.py reprise` résume la situation en une page pour la suivante). Le récit de fin de chapitre est confié à un subagent, qui ne relit pas toute la partie et tourne sur Sonnet ; Hemji, lui, tourne sur Opus quand il est lancé par `claude --agent hemji` (champ `model` de `.claude/agents/`).
 - **Images** : avec cf-image-bridge, l'offre gratuite de Cloudflare Workers AI donne 10 000 « neurons » par jour, soit à peu près 96 images avec `flux-2-klein-4b`, ou 173 avec `flux-schnell` (chiffres de son README). Un scénario en demande en général moins d'une dizaine : quelques portraits et deux à quatre lieux.
 
 ## Installer l'agent
 
-Tout est dans le dépôt : il suffit de lancer l'agent **depuis la racine du projet**. Hemji est décrit dans `.claude/agents/hemji.md`, le chroniqueur (qui écrit le récit de chaque chapitre) dans `.claude/agents/chroniqueur.md`, et la commande `jouer` dans `.claude/skills/jouer/`.
+Tout est dans le dépôt : il suffit de lancer l'agent **depuis la racine du projet**. Hemji est décrit dans `.claude/agents/hemji.md`, le chroniqueur (qui écrit le récit de chaque chapitre) dans `.claude/agents/chroniqueur.md`, et la commande `jouer` dans `.claude/skills/jouer/`. `.claude/settings.json` autorise d'avance les commandes de Hemji (outils du projet, site local, fichiers de `donnees/` et `secrets/`), pour que Claude Code ne demande pas l'accord du joueur à chaque jet ; le reste demande toujours.
 
 ### Claude Code
 

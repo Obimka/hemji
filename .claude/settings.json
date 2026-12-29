@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 outils/*)",
+      "Bash(python outils/*)",
+      "Bash(python3 site/serveur.py*)",
+      "Bash(python site/serveur.py*)",
+      "Bash(curl -s http://127.0.0.1:8765/*)",
+      "Bash(curl -s -o /dev/null -w * http://127.0.0.1:8765/*)",
+      "Bash(curl -s -X * http://127.0.0.1:8765/api/*)",
+      "Read(/jeux/**)",
+      "Read(/donnees/**)",
+      "Read(/secrets/**)",
+      "Edit(/donnees/**)",
+      "Edit(/secrets/**)",
+      "Write(/donnees/**)",
+      "Write(/secrets/**)"
+    ],
+    "deny": [
+      "Edit(/donnees/*/notes.md)",
+      "Write(/donnees/*/notes.md)"
+    ]
+  }
+}
