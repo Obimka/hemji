@@ -13,3 +13,6 @@ __pycache__/
 # Meneur intégré : hardness et Python, téléchargés par site/preparer.py
 site/vendor/
 comptes/
+
+# Réglages du serveur déployé : clés et mots de passe
+deploiement/hemji.env
