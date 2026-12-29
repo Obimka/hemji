@@ -75,8 +75,10 @@ def etat():
     return {"configure": True, "dossier": unquote(urlsplit(url).path.rsplit("/", 1)[-1])}
 
 
-def _requete(methode, url, corps=None, entetes=None, accepter=(), delai=60):
-    _, auth = _config()
+def _requete(methode, url, corps=None, entetes=None, accepter=(), delai=60, auth=None):
+    """auth : à passer depuis un autre fil d'exécution, qui ne connaît pas le compte de la requête."""
+    if auth is None:
+        _, auth = _config()
     r = urllib.request.Request(url, data=corps, method=methode, headers={**auth, **(entetes or {})})
     try:
         with urllib.request.urlopen(r, timeout=delai) as reponse:
@@ -129,7 +131,7 @@ def _lister(base, relatif):
 
 
 def instantane():
-    base, _ = _config()
+    base, auth = _config()
     entrees = [{"path": "/home", "is_dir": True}, {"path": str(ACCUEIL), "is_dir": True}]
     tous = {}
     for nom in RACINES:
@@ -144,7 +146,7 @@ def instantane():
             connu = _cache.get(url)
         if connu and etag and connu[0] == etag:
             return rel, connu[1]
-        _, octets = _requete("GET", url)
+        _, octets = _requete("GET", url, auth=auth)  # fil du groupe : le compte n'y est pas connu
         with VERROU:
             _cache[url] = (etag, octets)
         return rel, octets

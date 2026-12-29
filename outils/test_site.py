@@ -273,6 +273,27 @@ class Site(unittest.TestCase):
             self.assertIn(R + "/donnees/la-foire/scenarios/un été/scenario.json", fichiers)
             # Une autre page ne peut ni lire ni écrire.
             self.assertEqual(self.requete("GET", "/api/nextcloud/espace", entetes={"Origin": "http://exemple.fr"})[0], 403)
+            # Le Nextcloud d'un compte, réglé dans « Mon compte » : les fichiers se lisent en parallèle,
+            # dans des fils qui ne connaissent pas le compte.
+            import comptes
+            os.environ["HEMJI_COMPTES"] = str(Path(TMP.name) / "comptes-nuage")
+            for k in env:
+                os.environ.pop(k, None)
+            try:
+                comptes.creer("ada", "un mot de passe", admin=True)
+                comptes.modifier_reglages(comptes._comptes()["ada"], {
+                    "nextcloud_url": env["HEMJI_NEXTCLOUD_URL"], "nextcloud_utilisateur": "ada",
+                    "nextcloud_mot_de_passe": "essai"})
+                cookie = self.requete("POST", "/api/connexion", {"id": "ada", "mot_de_passe": "un mot de passe"}, JSON)[1]["Set-Cookie"]
+                code, _, corps = self.requete("GET", "/api/nextcloud/espace", entetes={"Cookie": cookie.split(";")[0]})
+                self.assertEqual(code, 200, corps)
+                self.assertIn("/home/user/donnees/la-foire/scenarios/un été/scenario.json",
+                              [e["path"] for e in json.loads(corps)["entries"]])
+            finally:
+                os.environ.pop("HEMJI_COMPTES", None)
+                import shutil
+                shutil.rmtree(Path(TMP.name) / "comptes-nuage", ignore_errors=True)
+                comptes.utiliser(None)
         finally:
             for k, v in sauve.items():
                 if v is None:
