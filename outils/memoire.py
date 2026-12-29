@@ -154,6 +154,7 @@ def reprise(c):
         l += ["", f"## Scénario : {s['titre']}, chapitre {ch.get('numero')} {ch.get('titre') or ''}".rstrip(),
               f"Quand : {(temps.presenter(c) or {}).get('texte', 'date non fixée')}", f"Où : {s.get('lieu') or '?'}",
               f"Scène : {s.get('scene') or '?'}",
+              f"Présents sur le site : {', '.join(s.get('presents') or []) or 'personne'}",
               f"Précédemment (dernier résumé donné au joueur) : {s.get('precedemment') or 'aucun'}"]
         l += [f"- Objectif ({o.get('etat', 'en cours')}) : {o['texte']}" for o in s.get("objectifs", [])]
         if (dossier / "combat.json").exists():

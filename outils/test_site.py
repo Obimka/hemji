@@ -121,6 +121,28 @@ class Site(unittest.TestCase):
         code, entetes, _ = self.requete("GET", f"/campagnes/{ID}/portraits/ada.svg")
         self.assertEqual((code, entetes["Content-Type"]), (200, "image/svg+xml"))
 
+    def test_presents(self):
+        ecrire_json(commun.DONNEES / ID / "pnj/ami.json", {"nom": "Ami"})
+        chemin = f"/api/campagnes/{ID}/scenarios/s1"
+        for mauvais in (["bob"], "ami", [1], ["../bob"]):
+            self.assertEqual(self.requete("PATCH", chemin, {"presents": mauvais}, JSON)[0], 400, mauvais)
+        self.assertEqual(self.requete("PATCH", chemin, {"presents": ["ami"]}, JSON)[0], 200)
+        etat = json.loads(self.requete("GET", f"/api/campagnes/{ID}")[2])
+        self.assertEqual(etat["scenarios"][0]["presents"], ["ami"])
+        self.assertNotIn("bob", json.dumps(etat))
+
+    def test_documents(self):
+        chemin = f"/api/campagnes/{ID}/documents/"
+        lettre = {"titre": "Lettre", "texte": "Rendez-vous au phare.", "type": "lettre", "provenance": "Poche du noyé"}
+        for qui, corps in (("lettre", {"titre": "x"}), ("lettre", {**lettre, "secret": "x"}),
+                           ("lettre", {**lettre, "type": 3}), ("Lettre", lettre)):
+            self.assertEqual(self.requete("PUT", chemin + qui, corps, JSON)[0], 400, corps)
+        self.assertEqual(self.requete("PUT", chemin + "lettre", lettre, JSON)[0], 200)
+        premier = lire_json(commun.DONNEES / ID / "documents/lettre.json")
+        self.assertEqual(self.requete("PUT", chemin + "lettre", {**lettre, "texte": "Rendez-vous au phare, minuit."}, JSON)[0], 200)
+        doc = json.loads(self.requete("GET", f"/api/campagnes/{ID}")[2])["documents"][0]
+        self.assertEqual((doc["id"], doc["texte"], doc["date"]), ("lettre", "Rendez-vous au phare, minuit.", premier["date"]))
+
 
 if __name__ == "__main__":
     unittest.main()

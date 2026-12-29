@@ -41,6 +41,13 @@ function portrait(f) {
     : h("div", { class: "portrait sans-portrait", role: "img", "aria-label": "Portrait à venir" }, (f.nom || "?")[0]);
 }
 
+/* Les PNJ dans la scène en cours, choisis par Hemji. */
+function enScene(s) {
+  const ici = (s.presents || []).map(id => camp.pnj.find(f => f.id === id)).filter(Boolean);
+  return ici.length > 0 && h("div", { class: "presents", "aria-label": "En scène" },
+    ici.map(f => h("a", { href: lien(camp.id, "rencontres", f.id), title: enchainer(f.relation, f.statut) }, portrait(f), h("span", {}, f.nom))));
+}
+
 /* ---------- Campagnes ---------- */
 function vueCampagnes(etat) {
   if (!etat.campagnes.length)
@@ -64,6 +71,7 @@ function vueCampagne() {
       actif.combat && h("p", { class: "en-cours" }, `Combat : ${actif.combat.titre}`),
       actif.precedemment && h("p", { class: "recit precedemment" }, h("strong", {}, "Précédemment : "), actif.precedemment),
       actif.scene && h("p", { class: "recit" }, actif.scene),
+      enScene(actif),
       h("a", { class: "lien", href: lien(camp.id, "scenarios", actif.id) }, "Ouvrir le scénario")),
     h("section", { class: "partie" }, h("h2", {}, "Scénarios"),
       camp.scenarios.length ? h("ol", { class: "scenarios" }, camp.scenarios.map(s =>
@@ -88,11 +96,13 @@ function vueScenario(id, chapitre) {
   const ici = camp.lieux.find(l => l.id === s.lieu_id), visites = camp.lieux.filter(l => (l.scenarios || []).includes(s.id));
   const echeances = s.id === camp.scenario ? camp.temps?.echeances || [] : [];
   const rencontres = camp.pnj.filter(f => (f.scenarios || []).includes(s.id));
+  const trouves = camp.documents.filter(d => d.scenario === s.id);
   return h("div", {}, h("a", { class: "retour", href: lien(camp.id) }, "Tous les scénarios"),
     ici?.image && h("a", { class: "bandeau", href: lien(camp.id, "lieux", ici.id) }, h("img", { class: "panorama", src: ici.image, alt: `Vue : ${ici.nom}` })),
     h("h1", {}, s.titre),
     h("p", { class: "identite" }, enchainer(s.etat !== "en cours" && s.etat, titreChapitre(s), s.lieu, s.date_univers)),
     s.scene && h("p", { class: "recit scene" }, s.scene),
+    s.id === camp.scenario && enScene(s),
     s.combat && vueCombat(s.combat),
     h("div", { class: "aventure" },
       h("div", {},
@@ -109,6 +119,7 @@ function vueScenario(id, chapitre) {
           journal.length ? h("ul", { class: "journal" }, journal.map(n =>
             h("li", {}, n.texte, h("div", { class: "discret" }, n.moment || quand(n.date)))))
             : h("p", { class: "discret" }, "Les événements marquants s'inscriront ici.")),
+        trouves.length > 0 && h("section", {}, h("h2", {}, "Documents trouvés"), listeDocuments(trouves)),
         plein(s.chroniques) && h("section", {}, h("h2", {}, "Chroniques"), sommaire(s))),
       h("section", { class: "panneau" }, h("h2", {}, "Derniers jets"),
         jets.length ? h("ul", { class: "jets", tabindex: 0, "aria-label": "Derniers jets de dés" }, jets.map(j => {
@@ -307,6 +318,61 @@ function vueCarte() {
     h("img", { class: "carte", src: c.adresse, alt: c.titre })));
 }
 
+/* ---------- Documents ---------- */
+const listeDocuments = liste => h("ul", { class: "documents" }, liste.map(d => h("li", {},
+  h("a", { href: lien(camp.id, "documents", d.id) }, d.titre), h("div", { class: "discret" }, enchainer(d.type, d.provenance)))));
+function vueDocuments(id) {
+  const tous = [...camp.documents].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  if (!id) return tous.length ? h("div", {}, h("h1", {}, "Documents"),
+    h("p", { class: "identite" }, "Lettres, contrats, pages arrachées : tout ce que tu as trouvé d'écrit."), listeDocuments(tous))
+    : vide("Aucun document", "Les lettres, contrats et pages que tu trouveras s'afficheront ici, pour être relus.");
+  const d = camp.documents.find(x => x.id === id);
+  if (!d) return vide("Document inconnu", "Tu n'as pas encore trouvé ce document.");
+  const s = camp.scenarios.find(x => x.id === d.scenario);
+  return h("div", {}, h("a", { class: "retour", href: lien(camp.id, "documents") }, "Tous les documents"),
+    h("article", { class: "document" }, h("h1", {}, d.titre), markdown(d.texte)),
+    h("p", { class: "discret" }, enchainer(d.type, d.provenance && `Provenance : ${d.provenance}`, d.moment, s && `scénario « ${s.titre} »`)));
+}
+
+/* ---------- Annonces ---------- */
+// Ce qui vient de changer, signalé quelques secondes : le joueur n'a pas à guetter chaque onglet.
+const annonces = document.getElementById("annonces");
+function annoncer(texte, adresse) {
+  const e = h("a", { href: adresse || "#", class: "annonce" }, texte);
+  annonces.append(e);
+  while (annonces.children.length > 6) annonces.firstChild.remove();
+  setTimeout(() => { e.classList.add("part"); setTimeout(() => e.remove(), 600); }, 7000);
+}
+function comparer(avant, apres) {
+  if (!avant || avant.id !== apres.id) return;
+  const c = apres.id, par = (l, cle = "id") => new Map((l || []).map(x => [x[cle], x]));
+  const pnj = par(avant.pnj), lieux = par(avant.lieux), docs = par(avant.documents);
+  for (const f of apres.pnj) {
+    const ancien = pnj.get(f.id);
+    if (!ancien) annoncer(`Nouvelle rencontre : ${f.nom}`, lien(c, "rencontres", f.id));
+    else if (f.statut && f.statut !== ancien.statut) annoncer(`${f.nom} : ${f.statut}`, lien(c, "rencontres", f.id));
+  }
+  for (const l of apres.lieux) if (!lieux.has(l.id)) annoncer(`Lieu découvert : ${l.nom}`, lien(c, "lieux", l.id));
+  for (const d of apres.documents) if (!docs.has(d.id)) annoncer(`Document trouvé : ${d.titre}`, lien(c, "documents", d.id));
+  const s = apres.scenarios.find(x => x.id === apres.scenario), t = avant.scenarios.find(x => x.id === apres.scenario);
+  if (s && t) {
+    const objectifs = par(t.objectifs, "texte");
+    for (const o of s.objectifs || []) {
+      const ancien = objectifs.get(o.texte), etat = o.etat || "en cours";
+      if (!ancien) annoncer(`Nouvel objectif : ${o.texte}`, lien(c, "scenarios", s.id));
+      else if (etat !== (ancien.etat || "en cours")) annoncer(`Objectif ${etat} : ${o.texte}`, lien(c, "scenarios", s.id));
+    }
+  }
+  const echeances = new Set((avant.temps?.echeances || []).map(e => e.texte));
+  for (const e of apres.temps?.echeances || []) if (!echeances.has(e.texte)) annoncer(`Le temps presse : ${e.texte} (${e.reste})`, lien(c, "scenarios", apres.scenario || ""));
+  const a = avant.personnage, b = apres.personnage;
+  if (a && b) for (const j of Object.values(apres.jeu.jauges || {})) {
+    const x = lire(a, j.valeur), y = lire(b, j.valeur);
+    if (typeof x === "number" && typeof y === "number" && x !== y)
+      annoncer(`${j.nom} : ${x} → ${y}${j.max && lire(b, j.max) ? ` / ${lire(b, j.max)}` : ""}`, lien(c, "personnage"));
+  }
+}
+
 /* ---------- Mes notes ---------- */
 // Le brouillon vit hors de la page : changer d'onglet ou recevoir une mise à jour ne le perd pas.
 const carnets = {};
@@ -397,8 +463,8 @@ function vueNotes() {
 }
 
 /* ---------- Navigation et mise à jour ---------- */
-const VUES = { "": vueCampagne, scenarios: vueScenario, personnage: vuePersonnage, rencontres: vueRencontres, lieux: vueLieux, chroniques: vueChroniques, carte: vueCarte, notes: vueNotes };
-const ONGLETS = [["", "Scénarios"], ["personnage", "Mon personnage"], ["rencontres", "Rencontres"], ["lieux", "Lieux"], ["chroniques", "Chroniques"], ["carte", "Carte"], ["notes", "Mes notes"]];
+const VUES = { "": vueCampagne, scenarios: vueScenario, personnage: vuePersonnage, rencontres: vueRencontres, lieux: vueLieux, documents: vueDocuments, chroniques: vueChroniques, carte: vueCarte, notes: vueNotes };
+const ONGLETS = [["", "Scénarios"], ["personnage", "Mon personnage"], ["rencontres", "Rencontres"], ["lieux", "Lieux"], ["documents", "Documents"], ["chroniques", "Chroniques"], ["carte", "Carte"], ["notes", "Mes notes"]];
 const recus = {};   // dernière réponse par adresse : {brut, etat}
 let vueActive = null;
 
@@ -423,7 +489,7 @@ function habiller() {
   document.getElementById("accueil").hidden = !camp;
 }
 function onglets(vue) {
-  document.getElementById("onglets").replaceChildren(...(camp ? ONGLETS : []).filter(([k]) => k !== "carte" || camp.jeu.carte).map(([k, nom]) =>
+  document.getElementById("onglets").replaceChildren(...(camp ? ONGLETS : []).filter(([k]) => (k !== "carte" || camp.jeu.carte) && (k !== "documents" || camp.documents.length)).map(([k, nom]) =>
     h("a", { href: k ? lien(camp.id, k) : lien(camp.id), "aria-current": (k === vue || (!k && vue === "scenarios")) && "page" }, nom)));
 }
 function afficher(forcer = false) {
@@ -457,6 +523,7 @@ async function actualiser() {
     }
     if (recus[adresse]?.brut !== brut) {
       const etat = JSON.parse(brut);
+      if (etat.scenarios) comparer(recus[adresse]?.etat, etat);
       recus[adresse] = { brut, etat };
       if (etat.scenarios) Des.arrivee(etat);
       afficher();

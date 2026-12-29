@@ -8,7 +8,8 @@ C = identifiant de campagne ou « active », S = scénario ou « actif », QUI =
   GET   /api/etat                                campagnes et scénarios
   GET   /api/campagnes/C                         tout ce que le joueur connaît de la campagne
   PATCH /api/campagnes/C                         titre, resume, cadre {ton, eviter[]}
-  PATCH /api/campagnes/C/scenarios/S             titre, lieu, chapitre, scene, objectifs, resume, precedemment
+  PATCH /api/campagnes/C/scenarios/S             titre, lieu, chapitre, scene, presents, objectifs, resume, precedemment
+  PUT   /api/campagnes/C/documents/ID           {titre, texte, type, provenance} : document trouvé par le PJ
   POST  /api/campagnes/C/scenarios/S/journal     {"texte": "..."}
   PATCH /api/campagnes/C/fiches/QUI              fusionne des champs (null efface, une liste est remplacée)
   PUT   /api/campagnes/C/fiches/QUI              crée ou remplace la fiche entière
@@ -23,6 +24,7 @@ import json
 import re
 import sys
 import threading
+from datetime import datetime
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -31,7 +33,7 @@ from urllib.parse import unquote, urlsplit
 SITE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SITE.parent / "outils"))
 from commun import (Campagne, Erreur, Jeu, ecrire_json, ecrire_texte, id_active, lire_json,  # noqa: E402
-                    liste_campagnes)
+                    liste_campagnes, verifier_id)
 from fiche import ajuster, controler, marquer_scenario, noter, valeurs  # noqa: E402
 import temps  # noqa: E402
 
@@ -47,7 +49,8 @@ CACHES = ("portrait_description", "image_description", "carte_description", "sec
 JETS_AFFICHES = 40
 TAILLE_MAX = 1_000_000
 CHAMPS_CAMPAGNE = {"titre", "resume", "cadre"}
-CHAMPS_SCENARIO = {"titre", "lieu", "chapitre", "scene", "objectifs", "resume", "precedemment"}
+CHAMPS_SCENARIO = {"titre", "lieu", "chapitre", "scene", "presents", "objectifs", "resume", "precedemment"}
+CHAMPS_DOCUMENT = {"titre", "texte", "type", "provenance"}
 # Ce que la page doit savoir du jeu ; le reste du manifeste ne sert qu'aux outils.
 CHAMPS_JEU = ("nom", "theme", "jauge_astre", "jauges", "noms", "fiche")
 VERROU = threading.Lock()
@@ -116,6 +119,13 @@ def ecrire_scenario(c, ident, corps):
     if "lieu" in corps:
         s.pop("lieu_id", None)   # lieu écrit à la main : l'illustration ne correspond plus
     objectifs = s.get("objectifs", [])
+    presents = s.get("presents", [])
+    if not isinstance(presents, list) or not all(isinstance(x, str) for x in presents):
+        raise Refus(400, "Attendu : presents [\"identifiant\", …], les PNJ dans la scène.")
+    for qui in corps.get("presents") or []:
+        # Un PNJ encore secret ne doit pas apparaître, même par son identifiant.
+        if not c.fiche_connue(qui).is_file():
+            raise Refus(400, f"PNJ inconnu du joueur : {qui}. Le révéler d'abord (fiche.py reveler).")
     if not isinstance(s.get("chapitre", {}), dict) or not isinstance(objectifs, list) \
             or not all(isinstance(o, dict) and o.get("texte") for o in objectifs):
         raise Refus(400, "Attendu : chapitre {numero, titre} et objectifs [{texte, etat}].")
@@ -128,6 +138,23 @@ def ecrire_journal(c, ident, corps):
     if not isinstance(texte, str) or not texte.strip():
         raise Refus(400, "Champ « texte » attendu.")
     noter(c, c.scenario(ident), texte.strip())
+    return {"ok": True}
+
+
+def ecrire_document(c, ident, corps):
+    refuser_inconnus(corps, CHAMPS_DOCUMENT)
+    for champ in ("titre", "texte"):
+        if not isinstance(corps.get(champ), str) or not corps[champ].strip():
+            raise Refus(400, f"Champ « {champ} » attendu.")
+    if any(not isinstance(corps.get(k, ""), str) for k in ("type", "provenance")):
+        raise Refus(400, "« type » et « provenance » sont des textes.")
+    chemin = c.donnees / "documents" / f"{verifier_id(ident)}.json"
+    ancien = lire_json(chemin) or {}
+    # Trouvé une fois pour toutes : une correction garde le scénario et le moment d'origine.
+    origine = {k: ancien[k] for k in ("scenario", "date", "moment") if k in ancien} or {
+        "scenario": c.lire().get("scenario"), "date": datetime.now().isoformat(timespec="seconds"),
+        "moment": (temps.presenter(c) or {}).get("texte")}
+    ecrire_json(chemin, {**corps, **origine})
     return {"ok": True}
 
 
@@ -168,6 +195,7 @@ ROUTES = [
     ("PUT", C + "/notes", ecrire_notes),
     ("PATCH", C + "/scenarios/([^/]+)", ecrire_scenario),
     ("POST", C + "/scenarios/([^/]+)/journal", ecrire_journal),
+    ("PUT", C + "/documents/([^/]+)", ecrire_document),
     ("PATCH", C + "/fiches/([^/]+)", partial(ecrire_fiche, "PATCH")),
     ("PUT", C + "/fiches/([^/]+)", partial(ecrire_fiche, "PUT")),
     ("POST", C + "/fiches/([^/]+)/ajuster", partial(ecrire_fiche, "POST")),
@@ -248,6 +276,8 @@ def etat_campagne(c):
             "jeu": {**{k: manifeste.get(k) for k in CHAMPS_JEU},
                     "carte": carte and {"titre": carte.get("titre", "Carte"), "adresse": f"/jeux/{c.jeu.id}/carte"}},
             "personnage": fiche(c.fiche_connue("pj")), "pnj": pnj, "scenarios": scenarios, "temps": temps.presenter(c),
+            "documents": [{**{k: v for k, v in lire_json(x).items() if k not in CACHES}, "id": x.stem}
+                          for x in sorted((c.donnees / "documents").glob("*.json"))],
             "lieux": [lieu(x) for x in sorted((c.donnees / "lieux").glob("*.json")) if not x.name.endswith(".plan.json")],
             "erreurs": erreurs}
 

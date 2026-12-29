@@ -113,16 +113,20 @@ Mets le site à jour **au moment** où les choses changent, sans attendre la fin
 | `POST /fiches/QUI/ajuster` | Change des jauges : `{"jauge": -3}`. Leurs noms sont dans le `mj.md` du jeu |
 | `PATCH /fiches/QUI` | Change des champs. Les objets fusionnent, `null` efface, **une liste est remplacée en entier** |
 | `PUT /fiches/QUI` | Écrit une fiche entière (fin de la création du PJ) |
-| `PATCH /scenarios/actif` | `lieu` (seulement s'il n'a pas de fiche, voir « Lieux »), `chapitre` {`numero`, `titre`}, `scene` (une phrase, ce que le PJ perçoit), `objectifs` [{`texte`, `etat` : `en cours`, `atteint` ou `perdu`}], `precedemment` (résumé de début de séance), `resume` |
+| `PATCH /scenarios/actif` | `lieu` (seulement s'il n'a pas de fiche, voir « Lieux »), `chapitre` {`numero`, `titre`}, `scene` (une phrase, ce que le PJ perçoit), `presents` (identifiants des PNJ dans la scène), `objectifs` [{`texte`, `etat` : `en cours`, `atteint` ou `perdu`}], `precedemment` (résumé de début de séance), `resume` |
+| `PUT /documents/ID` | Document trouvé : `titre`, `texte` (Markdown), `type` (lettre, contrat…), `provenance` |
 | `POST /scenarios/actif/journal` | `{"texte": "Événement marquant"}` |
 | `PATCH` sans rien après | `titre`, `resume` et `cadre` {`ton`, `eviter` : liste} de la campagne |
 | `GET` sans rien après, `GET /notes` | Tout ce que voit le joueur ; ses notes |
 
 ```bash
 curl -s -X PATCH http://127.0.0.1:8765/api/campagnes/active/scenarios/actif --json @- <<'FIN'
-{"lieu": "Le port", "scene": "La pluie fouette les quais déserts."}
+{"lieu": "Le port", "scene": "La pluie fouette les quais déserts.", "presents": ["tobie"]}
 FIN
 ```
+
+- **Qui est en scène** : à chaque nouvelle scène, envoie `presents` avec `scene`, et mets-le à jour quand quelqu'un arrive ou s'en va (`[]` quand le PJ est seul). Le site affiche leurs portraits sous la scène. Seuls les PNJ déjà révélés : un inconnu masqué ou un espion caché n'y figure pas.
+- **Documents** : quand le PJ obtient un écrit qu'il voudra relire (lettre, contrat, page de journal, inscription, avis de recherche), publie-le avec `PUT /documents/ID`, au moment où il le lit. Le texte est exactement ce qu'il a sous les yeux : un code non déchiffré reste chiffré, une page brûlée garde ses trous. Pour un document long, rédige-le en entier sur le site et résume-le dans le récit. Un document corrigé (déchiffré, complété) se republie sous le même identifiant.
 
 L'API ne donne pas accès à `secrets/` : pour les PNJ non rencontrés, écris leur fichier et utilise `outils/fiche.py` (`ajuster`, `etat`, `reveler`, `valider`). Ces commandes marchent aussi pour les autres fiches si le site est arrêté.
 
