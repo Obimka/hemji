@@ -13,7 +13,9 @@ import json
 import os
 import random
 import re
+import sys
 import tempfile
+import time
 from functools import cached_property, lru_cache
 from pathlib import Path
 
@@ -24,6 +26,11 @@ SECRETS = Path(os.environ.get("JDR_SECRETS", RACINE / "secrets"))
 ID_VALIDE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 RESERVES = {"active", "actif", "pj"}
 HASARD = random.SystemRandom()
+
+# Sous Windows, une sortie redirigée (vers l'agent) n'est pas en UTF-8 par défaut.
+for _flux in (sys.stdout, sys.stderr):
+    if hasattr(_flux, "reconfigure") and (_flux.encoding or "").lower().replace("-", "") != "utf8":
+        _flux.reconfigure(encoding="utf-8")
 
 
 class Erreur(Exception):
@@ -50,7 +57,16 @@ def ecrire_texte(chemin, texte):
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(texte)
     os.chmod(tmp, 0o644)
-    os.replace(tmp, chemin)
+    # Sous Windows, remplacer un fichier que le site lit au même instant échoue : on réessaie.
+    for essai in range(20):
+        try:
+            os.replace(tmp, chemin)
+            return
+        except PermissionError:
+            if essai == 19:
+                os.unlink(tmp)
+                raise
+            time.sleep(0.05)
 
 
 def verifier_id(ident):

@@ -1,4 +1,5 @@
 """Appel au générateur d'images, commun aux portraits et aux lieux."""
+import os
 import subprocess
 import sys
 import tempfile
@@ -6,7 +7,8 @@ from pathlib import Path
 
 from commun import Erreur, ecrire_json
 
-GENERATEUR = Path.home() / ".claude/skills/cf-image-bridge/scripts/generate.py"
+# Script qui reçoit --out CHEMIN et la description de l'image, et écrit CHEMIN.jpg, .png ou .webp.
+GENERATEUR = Path(os.environ.get("HEMJI_IMAGES", Path.home() / ".claude/skills/cf-image-bridge/scripts/generate.py"))
 
 
 def generer(jeu, style, description):
@@ -18,7 +20,8 @@ def generer(jeu, style, description):
     if not jeu.manifeste.get(style):
         raise Erreur(f"Le jeu ne définit pas « {style} » dans jeu.json.")
     if not GENERATEUR.exists():
-        raise Erreur(f"Générateur d'images introuvable : {GENERATEUR}")
+        raise Erreur(f"Pas de générateur d'images sur cet ordinateur ({GENERATEUR}) : "
+                     "joue sans images, sans le redire au joueur à chaque fois.")
     with tempfile.TemporaryDirectory() as tmp:
         r = subprocess.run([sys.executable, "-I", str(GENERATEUR), "--out", f"{tmp}/image",
                             f"{description.strip().rstrip('.')}. {jeu.manifeste[style]}"],

@@ -22,11 +22,15 @@ Le site affiche ce que le joueur connaît, jamais les secrets du MJ. Chaque jeu 
 
 ![Fiche d'une prétirée de Pathfinder](docs/captures/pathfinder.jpg)
 
+## Sous Windows, en trois clics
+
+Un installateur s'occupe de tout (Git, Python, Claude Code, le jeu et une icône sur le bureau). Suivez le guide pas à pas : [`windows/LISEZMOI.md`](windows/LISEZMOI.md).
+
 ## Prérequis
 
 - Python 3.10 ou plus, sans dépendance.
 - Un des agents ci-dessous, avec un modèle capable (les parties sont longues).
-- Facultatif : un générateur d'images pour les portraits et les lieux. `outils/images.py` appelle `~/.claude/skills/cf-image-bridge/scripts/generate.py` ; remplacez ce chemin par votre propre script (il reçoit `--out CHEMIN` et la description de l'image). Sans lui, tout fonctionne sauf la création d'images.
+- Facultatif : un générateur d'images pour les portraits et les lieux. `outils/images.py` appelle `~/.claude/skills/cf-image-bridge/scripts/generate.py`, ou le script indiqué par la variable `HEMJI_IMAGES` (il reçoit `--out CHEMIN` et la description de l'image). Sans lui, tout fonctionne sauf la création d'images.
 
 ```sh
 git clone https://github.com/Obimka/hemji.git

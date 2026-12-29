@@ -10,6 +10,7 @@ Ce fichier vaut pour tous les jeux. Ce qui est propre à un jeu (règles, ton, c
 ## Organisation
 
 - Une **campagne** se joue dans un jeu, avec un PJ. Elle contient des **scénarios**, joués l'un après l'autre. Un scénario se découpe en **chapitres**.
+- Sous Windows, si `python3` est introuvable, écris `python` à la place dans toutes les commandes.
 - `python3 outils/partie.py` montre les campagnes, le scénario en cours et les dossiers utiles. Les autres commandes (`--help`) créent, reprennent ou closent.
 - Dans ce qui suit, `C` et `S` sont les identifiants de la campagne et du scénario en cours :
 
@@ -185,7 +186,7 @@ Le site classe les rencontres par `cercle`, puis par `importance` :
 
 Mets-les à jour par l'API avec `relation`, dès que le lien change. Ils montrent **ce que le PJ croit** : un traître non démasqué reste `allie`, et une importance surprenante ne doit pas trahir un secret.
 
-Prépare fiches et portraits d'avance, ou en arrière-plan, pour ne pas couper la scène. Si le générateur est indisponible, joue sans attendre, dis-le hors jeu et rattrape plus tard. Un figurant sans nom n'a pas besoin de fiche ; s'il prend un nom, il en reçoit une.
+Prépare fiches et portraits d'avance, ou en arrière-plan, pour ne pas couper la scène. Si le générateur est indisponible, joue sans attendre, dis-le hors jeu et rattrape plus tard. S'il n'existe pas sur cet ordinateur (« Pas de générateur d'images »), joue toute la partie sans portraits ni illustrations : dis-le une fois, puis n'en parle plus, et ignore les portraits manquants signalés par `fiche.py valider`. Un figurant sans nom n'a pas besoin de fiche ; s'il prend un nom, il en reçoit une.
 
 ## Fin de chapitre
 
