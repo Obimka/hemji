@@ -13,7 +13,7 @@ import argparse
 import shutil
 import sys
 
-from commun import (DONNEES, RACINE, RESERVES, SECRETS, Campagne, Erreur, Jeu, ecrire_json, id_active,
+from commun import (RACINE, RESERVES, Campagne, Erreur, Jeu, dossiers, ecrire_json, id_active,
                     lire_json, liste_campagnes, liste_jeux, verifier_id)
 
 
@@ -25,16 +25,17 @@ def nouvel_id(ident):
 
 def creer_campagne(ident, titre, jeu=None, ton="", eviter=""):
     nouvel_id(ident)
-    if (DONNEES / ident).exists():
+    if ident in liste_campagnes():  # unique, tous jeux confondus
         raise Erreur(f"La campagne {ident} existe déjà.")
     jeux = liste_jeux()
     if not jeu and len(jeux) != 1:
         raise Erreur(f"Préciser --jeu : {', '.join(jeux)}.")
     jeu = Jeu(jeu or jeux[0])
-    ecrire_json(DONNEES / ident / "campagne.json", {"titre": titre, "jeu": jeu.id, "scenario": None, "resume": "",
+    donnees, secrets = dossiers()
+    ecrire_json(donnees / jeu.id / ident / "campagne.json", {"titre": titre, "jeu": jeu.id, "scenario": None, "resume": "",
                                                       "cadre": {"ton": ton, "eviter": [x.strip() for x in eviter.split(",") if x.strip()]}})
-    (SECRETS / ident / "pnj").mkdir(parents=True, exist_ok=True)
-    ecrire_json(DONNEES / "actif.json", {"campagne": ident})
+    (secrets / jeu.id / ident / "pnj").mkdir(parents=True, exist_ok=True)
+    ecrire_json(donnees / "actif.json", {"campagne": ident})
     return Campagne(ident)
 
 
@@ -71,7 +72,7 @@ def reprendre(ident, scenario=None):
     if scenario:
         changer_etat(c.scenario(scenario), "en cours")
         choisir_scenario(c, scenario)
-    ecrire_json(DONNEES / "actif.json", {"campagne": c.id})
+    ecrire_json(dossiers()[0] / "actif.json", {"campagne": c.id})
     return c
 
 

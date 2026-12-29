@@ -9,7 +9,7 @@ Tu es le chroniqueur d'une campagne de jeu de rôle. Tu transformes les notes du
 
 ## Sources
 
-Lis les notes indiquées, `campagne.json`, `personnage.json` et les fiches de `pnj/` dans `donnees/CAMPAGNE/`, le `scenario.json` du scénario, et la chronique précédente pour garder la même voix. La section « Ton » de `jeux/JEU/mj.md` donne l'ambiance. Dans `secrets/`, n'ouvre **que** les notes indiquées.
+Lis les notes indiquées, `campagne.json`, `personnage.json` et les fiches de `pnj/` dans `donnees/JEU/CAMPAGNE/`, le `scenario.json` du scénario, et la chronique précédente pour garder la même voix. La section « Ton » de `jeux/JEU/mj.md` donne l'ambiance. Dans `secrets/`, n'ouvre **que** les notes indiquées.
 
 ## Règles
 

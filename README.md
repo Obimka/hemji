@@ -24,7 +24,7 @@ Le site affiche ce que le joueur connaît, jamais les secrets du MJ. Chaque jeu 
 
 ![Fiche d'une prétirée de Pathfinder](docs/captures/pathfinder.jpg)
 
-Survolez le nom d'un personnage, d'un lieu ou d'une compétence dans la conversation : une bulle rappelle ce que le joueur en sait. Une campagne se supprime en bas de sa page, après avoir recopié son titre ; elle part à la corbeille (`donnees/.corbeille/`, `secrets/.corbeille/`), d'où on peut la remettre à la main.
+Survolez le nom d'un personnage, d'un lieu ou d'une compétence dans la conversation : une bulle rappelle ce que le joueur en sait. Une campagne se supprime en bas de sa page, après avoir recopié son titre ; elle part à la corbeille (`donnees/.corbeille/`, `secrets/.corbeille/`), d'où on peut la remettre à la main, dans le dossier de son jeu. Gardée sur Nextcloud, elle part dans la corbeille de Nextcloud, qui sait la restaurer.
 
 ## Jouer avec Claude Code, pas à pas
 
@@ -170,8 +170,8 @@ python3 outils/des.py --help             # dés du jeu de la campagne en cours
 | `outils/` | Outils communs : campagnes, dés, fiches, combats, temps, lieux, mémoire, portraits |
 | `site/` | Le site du joueur, Hemji intégré (`agent.js`, `meneur.py`), les comptes (`comptes.py`), Nextcloud (`nuage.py`) |
 | `deploiement/` | L'image Docker, Caddy et le guide pour héberger le site |
-| `donnees/` | Les campagnes, côté joueur (créé à la première partie, hors du dépôt) |
-| `secrets/` | Les notes du MJ, jamais servies par le site (hors du dépôt) |
+| `donnees/` | Les campagnes, côté joueur, rangées par jeu : `donnees/JEU/CAMPAGNE/` (créé à la première partie, hors du dépôt) |
+| `secrets/` | Les notes du MJ, rangées de même, jamais servies par le site (hors du dépôt) |
 | `comptes/` | Les comptes du site et leurs parties, s'il y en a (hors du dépôt) |
 
 Tests :

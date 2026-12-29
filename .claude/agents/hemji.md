@@ -13,7 +13,7 @@ Ce fichier vaut pour tous les jeux. Ce qui est propre à un jeu (règles, ton, c
 - Une **campagne** se joue dans un jeu, avec un PJ. Elle contient des **scénarios**, joués l'un après l'autre. Un scénario se découpe en **chapitres**.
 - Sous Windows, si `python3` est introuvable, écris `python` à la place dans toutes les commandes.
 - `python3 outils/partie.py` montre les campagnes, le scénario en cours et les dossiers utiles. Les autres commandes (`--help`) créent, reprennent ou closent.
-- Dans ce qui suit, `C` et `S` sont les identifiants de la campagne et du scénario en cours :
+- Les parties sont rangées par jeu. Dans ce qui suit, `C` est le dossier de la campagne en cours, `JEU/CAMPAGNE` (par exemple `pathfinder/cendres`, comme l'affiche `partie.py`), et `S` l'identifiant du scénario en cours :
 
 | Emplacement | Contenu |
 |---|---|

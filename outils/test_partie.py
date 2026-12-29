@@ -36,6 +36,31 @@ class Partie(unittest.TestCase):
         ecrire_json(cls.c.fiche_connue("pj"), {"nom": "Ada", "pv": {"a": 5, "m": 8}, "or": 3})
         ecrire_json(cls.c.secrets / "pnj/bob.json", {"nom": "Bob"})
 
+    def test_rangement_par_jeu(self):
+        self.assertEqual(self.c.donnees, BASE / "donnees/essai/une")
+        self.assertEqual(self.c.secrets, BASE / "secrets/essai/une")
+        with self.assertRaises(Erreur):  # identifiant unique, tous jeux confondus
+            partie.creer_campagne("une", "Encore", jeu="essai")
+        # Une campagne de l'ancienne organisation (donnees/ID) est rangée dans son jeu, notes du joueur
+        # comprises, la première fois qu'on la cherche. Même si elle porte le nom de son jeu.
+        for ident in ("vieille", "essai"):
+            ecrire_json(BASE / f"donnees/{ident}/campagne.json", {"titre": "Vieille", "jeu": "essai"})
+            (BASE / f"donnees/{ident}/notes.md").write_text("Mes notes", encoding="utf-8")
+            ecrire_json(BASE / f"secrets/{ident}/pnj/x.json", {"nom": "X"})
+        self.assertIn("vieille", partie.liste_campagnes())
+        for ident in ("vieille", "essai"):
+            c = Campagne(ident)
+            self.assertEqual(c.donnees, BASE / f"donnees/essai/{ident}")
+            self.assertEqual((c.donnees / "notes.md").read_text(encoding="utf-8"), "Mes notes")
+            self.assertTrue((c.secrets / "pnj/x.json").is_file())
+            self.assertFalse((BASE / f"secrets/{ident}/pnj").exists())
+        self.assertEqual(sorted(partie.liste_campagnes()), ["essai", "une", "vieille"])
+        import shutil
+        for ident in ("vieille", "essai"):
+            shutil.rmtree(BASE / f"donnees/essai/{ident}")
+            shutil.rmtree(BASE / f"secrets/essai/{ident}")
+        ecrire_json(BASE / "donnees/actif.json", {"campagne": "une"})
+
     def test_jauges(self):
         f = {"nom": "Ada", "pv": {"a": 5, "m": 8}, "or": 3}
         jeu = self.c.jeu

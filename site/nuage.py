@@ -25,7 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import PurePosixPath
 from urllib.parse import quote, unquote, urlsplit
 
-from meneur import ACCUEIL, RACINES, Refus, vers_corbeille
+from meneur import ACCUEIL, RACINES, Refus, effacable, rangees, vers_corbeille
 
 DAV = "{DAV:}"
 PROPFIND = (b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop>'
@@ -177,17 +177,18 @@ def _creer_dossiers(base, rel, faits):
 
 def appliquer(changements):
     """Recopie les changements du navigateur dans le dossier. Ici notes.md s'écrit : la page du joueur
-    le modifie dans le navigateur, comme en mode local. Une campagne entière ne s'efface pas."""
+    le modifie dans le navigateur, comme en mode local. Une campagne entière ne s'efface que supprimée
+    depuis sa page."""
     if not isinstance(changements, dict):
         raise Refus(400, "Changements attendus : {removed, upserts}.")
     base, _ = _config()
     ecrits, ignores, faits = 0, 0, set()
-    a_la_corbeille = vers_corbeille(changements)
-    # Les fichiers mis à la corbeille d'abord : la campagne n'est effacée qu'une fois copiée.
-    upserts = sorted(changements.get("upserts") or [], key=lambda e: "/.corbeille/" not in e.get("path", ""))
-    for entree in upserts:
+    # Une campagne supprimée sur la page part à la corbeille de Nextcloud, qui la garde (30 jours par
+    # défaut) et sait la restaurer : sa copie dans .corbeille n'est pas envoyée, la campagne est effacée.
+    corbeille, rangement = vers_corbeille(changements), rangees(changements)
+    for entree in changements.get("upserts") or []:
         rel = _relatif(entree.get("path", ""))
-        if not rel:
+        if not rel or "/.corbeille/" in entree.get("path", ""):
             ignores += 1
             continue
         if entree.get("is_dir"):
@@ -202,7 +203,7 @@ def appliquer(changements):
     for chemin in changements.get("removed") or []:
         rel = _relatif(chemin)
         parties = PurePosixPath(rel).parts if rel else ()
-        if not rel or (len(parties) < 3 and parties not in a_la_corbeille):
+        if not rel or not effacable(parties, changements, corbeille, rangement):
             ignores += 1
             continue
         _requete("DELETE", _adresse(base, rel), accepter=(404,))

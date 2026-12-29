@@ -22,6 +22,7 @@ import serveur  # noqa: E402
 from commun import ecrire_json, lire_json  # noqa: E402
 
 ID = "site-essai"
+JEU = "site-essai"  # campagnes rangées par jeu : donnees/JEU/ID
 JSON = {"Content-Type": "application/json"}
 
 
@@ -29,14 +30,14 @@ class Site(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         ecrire_json(commun.JEUX / "site-essai/jeu.json", {"nom": "Essai du site"})
-        ecrire_json(commun.DONNEES / ID / "campagne.json", {"titre": "Essai", "jeu": "site-essai"})
-        ecrire_json(commun.DONNEES / ID / "scenarios/s1/scenario.json", {"titre": "Premier", "numero": 1})
-        ecrire_json(commun.DONNEES / ID / "personnage.json", {"nom": "Ada"})
-        ecrire_json(commun.SECRETS / ID / "pnj/bob.json", {"nom": "Bob le Traître"})
-        (commun.SECRETS / ID / "portraits").mkdir(parents=True)
-        (commun.SECRETS / ID / "portraits/bob.jpg").write_bytes(b"secret")
-        (commun.DONNEES / ID / "portraits").mkdir(parents=True)
-        (commun.DONNEES / ID / "portraits/pj.jpg").write_bytes(b"public")
+        ecrire_json(commun.DONNEES / JEU / ID / "campagne.json", {"titre": "Essai", "jeu": "site-essai"})
+        ecrire_json(commun.DONNEES / JEU / ID / "scenarios/s1/scenario.json", {"titre": "Premier", "numero": 1})
+        ecrire_json(commun.DONNEES / JEU / ID / "personnage.json", {"nom": "Ada"})
+        ecrire_json(commun.SECRETS / JEU / ID / "pnj/bob.json", {"nom": "Bob le Traître"})
+        (commun.SECRETS / JEU / ID / "portraits").mkdir(parents=True)
+        (commun.SECRETS / JEU / ID / "portraits/bob.jpg").write_bytes(b"secret")
+        (commun.DONNEES / JEU / ID / "portraits").mkdir(parents=True)
+        (commun.DONNEES / JEU / ID / "portraits/pj.jpg").write_bytes(b"public")
         cls.serveur = ThreadingHTTPServer(("127.0.0.1", 0), serveur.Requete)
         cls.port = cls.serveur.server_address[1]
         threading.Thread(target=cls.serveur.serve_forever, daemon=True).start()
@@ -72,7 +73,7 @@ class Site(unittest.TestCase):
             self.assertEqual(self.requete("GET", "/api/etat", entetes=entetes)[0], 403)
         autre_site = {**JSON, "Origin": "http://attaquant.example"}
         self.assertEqual(self.requete("PATCH", f"/api/campagnes/{ID}", {"titre": "x"}, autre_site)[0], 403)
-        self.assertEqual(lire_json(commun.DONNEES / ID / "campagne.json")["titre"], "Essai")
+        self.assertEqual(lire_json(commun.DONNEES / JEU / ID / "campagne.json")["titre"], "Essai")
 
     def test_ecriture_controlee(self):
         chemin = f"/api/campagnes/{ID}"
@@ -105,7 +106,7 @@ class Site(unittest.TestCase):
         self.assertEqual(self.requete("PATCH", fiches + "pj", {"secret": "x"}, JSON)[0], 400)
         for qui in ("..%2Fbob", "..%2F..%2F..%2Fsecrets%2F" + ID + "%2Fpnj%2Fbob", "Bob"):
             self.assertIn(self.requete("PUT", fiches + qui, {"nom": "x"}, JSON)[0], (400, 404), qui)
-        self.assertEqual(lire_json(commun.SECRETS / ID / "pnj/bob.json"), {"nom": "Bob le Traître"})
+        self.assertEqual(lire_json(commun.SECRETS / JEU / ID / "pnj/bob.json"), {"nom": "Bob le Traître"})
 
     def test_portrait_d_attente(self):
         self.assertEqual([images.initiales(n) for n in ("Frère Anselme", "Ada", "Jeanne d'Arc", "x", "")],
@@ -117,12 +118,12 @@ class Site(unittest.TestCase):
         self.assertIn("#123456", svg)
         self.assertIn(">ÉN</text>", svg)
         self.assertNotIn("<script", svg)
-        (commun.DONNEES / ID / "portraits/ada.svg").write_bytes(octets)
+        (commun.DONNEES / JEU / ID / "portraits/ada.svg").write_bytes(octets)
         code, entetes, _ = self.requete("GET", f"/campagnes/{ID}/portraits/ada.svg")
         self.assertEqual((code, entetes["Content-Type"]), (200, "image/svg+xml"))
 
     def test_presents(self):
-        ecrire_json(commun.DONNEES / ID / "pnj/ami.json", {"nom": "Ami"})
+        ecrire_json(commun.DONNEES / JEU / ID / "pnj/ami.json", {"nom": "Ami"})
         chemin = f"/api/campagnes/{ID}/scenarios/s1"
         for mauvais in (["bob"], "ami", [1], ["../bob"]):
             self.assertEqual(self.requete("PATCH", chemin, {"presents": mauvais}, JSON)[0], 400, mauvais)
@@ -138,7 +139,7 @@ class Site(unittest.TestCase):
                            ("lettre", {**lettre, "type": 3}), ("Lettre", lettre)):
             self.assertEqual(self.requete("PUT", chemin + qui, corps, JSON)[0], 400, corps)
         self.assertEqual(self.requete("PUT", chemin + "lettre", lettre, JSON)[0], 200)
-        premier = lire_json(commun.DONNEES / ID / "documents/lettre.json")
+        premier = lire_json(commun.DONNEES / JEU / ID / "documents/lettre.json")
         self.assertEqual(self.requete("PUT", chemin + "lettre", {**lettre, "texte": "Rendez-vous au phare, minuit."}, JSON)[0], 200)
         doc = json.loads(self.requete("GET", f"/api/campagnes/{ID}")[2])["documents"][0]
         self.assertEqual((doc["id"], doc["texte"], doc["date"]), ("lettre", "Rendez-vous au phare, minuit.", premier["date"]))
@@ -149,24 +150,24 @@ class Site(unittest.TestCase):
         import meneur
         b64 = lambda t: base64.b64encode(t.encode()).decode()
         chemins = {e["path"]: e for e in meneur.instantane()["entries"]}
-        self.assertIn(f"/home/user/secrets/{ID}/pnj/bob.json", chemins)  # le meneur, lui, reçoit les secrets
-        (commun.DONNEES / ID / "notes.md").write_text("Mes notes", encoding="utf-8")
+        self.assertIn(f"/home/user/secrets/{JEU}/{ID}/pnj/bob.json", chemins)  # le meneur, lui, reçoit les secrets
+        (commun.DONNEES / JEU / ID / "notes.md").write_text("Mes notes", encoding="utf-8")
         r = meneur.appliquer({"removed": [], "upserts": [
-            {"path": f"/home/user/donnees/{ID}/neuf", "is_dir": True},
-            {"path": f"/home/user/donnees/{ID}/neuf/a.json", "data": b64("{}")},
-            {"path": f"/home/user/donnees/{ID}/notes.md", "data": b64("écrasées")},
+            {"path": f"/home/user/donnees/{JEU}/{ID}/neuf", "is_dir": True},
+            {"path": f"/home/user/donnees/{JEU}/{ID}/neuf/a.json", "data": b64("{}")},
+            {"path": f"/home/user/donnees/{JEU}/{ID}/notes.md", "data": b64("écrasées")},
             {"path": "/home/user/outils/commun.py", "data": b64("x")},
             {"path": "/home/user/donnees/../outils/x.py", "data": b64("x")},
             {"path": "donnees/relatif.json", "data": b64("x")}]})
         self.assertEqual((r["ecrits"], r["ignores"]), (2, 4))
-        self.assertTrue((commun.DONNEES / ID / "neuf/a.json").is_file())
-        self.assertEqual((commun.DONNEES / ID / "notes.md").read_text(encoding="utf-8"), "Mes notes")
-        r = meneur.appliquer({"removed": [f"/home/user/donnees/{ID}", "/home/user/donnees",
-                                          f"/home/user/donnees/{ID}/notes.md", f"/home/user/donnees/{ID}/neuf"],
+        self.assertTrue((commun.DONNEES / JEU / ID / "neuf/a.json").is_file())
+        self.assertEqual((commun.DONNEES / JEU / ID / "notes.md").read_text(encoding="utf-8"), "Mes notes")
+        r = meneur.appliquer({"removed": [f"/home/user/donnees/{JEU}/{ID}", "/home/user/donnees",
+                                          f"/home/user/donnees/{JEU}/{ID}/notes.md", f"/home/user/donnees/{JEU}/{ID}/neuf"],
                               "upserts": []})
         self.assertEqual((r["ecrits"], r["ignores"]), (1, 3))
-        self.assertFalse((commun.DONNEES / ID / "neuf").exists())
-        self.assertTrue((commun.DONNEES / ID / "campagne.json").is_file())
+        self.assertFalse((commun.DONNEES / JEU / ID / "neuf").exists())
+        self.assertTrue((commun.DONNEES / JEU / ID / "campagne.json").is_file())
         # Une autre page ne peut ni lire ni écrire l'espace.
         autre = {"Origin": "http://exemple.fr", **JSON}
         self.assertEqual(self.requete("POST", "/api/espace", {"removed": [], "upserts": []}, autre)[0], 403)
@@ -247,30 +248,44 @@ class Site(unittest.TestCase):
             self.assertEqual(json.loads(self.requete("GET", "/api/nextcloud")[2]), {"configure": True, "dossier": "Hemji"})
             b64 = lambda t: base64.b64encode(t.encode()).decode()
             r = nuage.appliquer({"removed": [], "upserts": [
-                {"path": "/home/user/donnees/la-foire", "is_dir": True},
-                {"path": "/home/user/donnees/la-foire/scenarios/un été/scenario.json", "data": b64("{}")},
-                {"path": "/home/user/donnees/la-foire/notes.md", "data": b64("Mes notes")},
-                {"path": "/home/user/secrets/la-foire/pnj/bob.json", "data": b64("traître")},
+                {"path": "/home/user/donnees/jeu/la-foire", "is_dir": True},
+                {"path": "/home/user/donnees/jeu/la-foire/scenarios/un été/scenario.json", "data": b64("{}")},
+                {"path": "/home/user/donnees/jeu/la-foire/notes.md", "data": b64("Mes notes")},
+                {"path": "/home/user/secrets/jeu/la-foire/pnj/bob.json", "data": b64("traître")},
                 {"path": "/home/user/outils/commun.py", "data": b64("x")},
                 {"path": "/home/user/donnees/../outils/x.py", "data": b64("x")}]})
             self.assertEqual((r["ecrits"], r["ignores"]), (4, 2))
-            self.assertEqual(fichiers[R + "/donnees/la-foire/scenarios/un été/scenario.json"], b"{}")
+            self.assertEqual(fichiers[R + "/donnees/jeu/la-foire/scenarios/un été/scenario.json"], b"{}")
             self.assertNotIn(R + "/outils", fichiers)
             vus.clear()
             entrees = {e["path"]: e for e in json.loads(self.requete("GET", "/api/nextcloud/espace")[2])["entries"]}
-            self.assertEqual(base64.b64decode(entrees["/home/user/secrets/la-foire/pnj/bob.json"]["data"]), "traître".encode())
-            self.assertTrue(entrees["/home/user/donnees/la-foire/scenarios/un été"]["is_dir"])
+            self.assertEqual(base64.b64decode(entrees["/home/user/secrets/jeu/la-foire/pnj/bob.json"]["data"]), "traître".encode())
+            self.assertTrue(entrees["/home/user/donnees/jeu/la-foire/scenarios/un été"]["is_dir"])
             self.assertEqual(vus[0][1], "Basic " + base64.b64encode(b"ada:essai").decode())
             # Relu sans changement : rien n'est retéléchargé.
             vus.clear()
             nuage.instantane()
             self.assertFalse([v for v in vus if v[0] == "GET"])
             # Une campagne entière ne s'efface pas ; un fichier, si.
-            r = nuage.appliquer({"removed": ["/home/user/donnees/la-foire", "/home/user/donnees/la-foire/notes.md"],
+            r = nuage.appliquer({"removed": ["/home/user/donnees/jeu/la-foire", "/home/user/donnees/jeu/la-foire/notes.md"],
                                  "upserts": []})
             self.assertEqual((r["ecrits"], r["ignores"]), (1, 1))
-            self.assertNotIn(R + "/donnees/la-foire/notes.md", fichiers)
-            self.assertIn(R + "/donnees/la-foire/scenarios/un été/scenario.json", fichiers)
+            self.assertNotIn(R + "/donnees/jeu/la-foire/notes.md", fichiers)
+            self.assertIn(R + "/donnees/jeu/la-foire/scenarios/un été/scenario.json", fichiers)
+            # Une campagne supprimée sur la page part à la corbeille de Nextcloud : sa copie dans .corbeille
+            # n'est pas envoyée. Une campagne rangée dans son jeu (ancienne organisation) quitte l'ancien dossier.
+            fichiers[R + "/donnees/vieille/campagne.json"] = b"{}"
+            r = nuage.appliquer({"removed": ["/home/user/donnees/jeu/la-foire", "/home/user/secrets/jeu/la-foire",
+                                             "/home/user/donnees/vieille", "/home/user/donnees/actif.json"], "upserts": [
+                {"path": "/home/user/donnees/.corbeille/la-foire-20261229-120000/campagne.json", "data": b64("{}")},
+                {"path": "/home/user/secrets/.corbeille/la-foire-20261229-120000/pnj/bob.json", "data": b64("{}")},
+                {"path": "/home/user/donnees/jeu/vieille/campagne.json", "data": b64("{}")}]})
+            self.assertEqual((r["ecrits"], r["ignores"]), (5, 2))
+            self.assertFalse([f for f in fichiers if "la-foire" in f or "/donnees/vieille/" in f or ".corbeille" in f])
+            self.assertIn(R + "/donnees/jeu/vieille/campagne.json", fichiers)
+            for d in ("/donnees/jeu/la-foire", "/donnees/jeu/la-foire/scenarios", "/donnees/jeu/la-foire/scenarios/un été"):
+                fichiers[R + d] = None
+            fichiers[R + "/donnees/jeu/la-foire/scenarios/un été/scenario.json"] = b"{}"
             # Une autre page ne peut ni lire ni écrire.
             self.assertEqual(self.requete("GET", "/api/nextcloud/espace", entetes={"Origin": "http://exemple.fr"})[0], 403)
             # Le Nextcloud d'un compte, réglé dans « Mon compte » : les fichiers se lisent en parallèle,
@@ -287,7 +302,7 @@ class Site(unittest.TestCase):
                 cookie = self.requete("POST", "/api/connexion", {"id": "ada", "mot_de_passe": "un mot de passe"}, JSON)[1]["Set-Cookie"]
                 code, _, corps = self.requete("GET", "/api/nextcloud/espace", entetes={"Cookie": cookie.split(";")[0]})
                 self.assertEqual(code, 200, corps)
-                self.assertIn("/home/user/donnees/la-foire/scenarios/un été/scenario.json",
+                self.assertIn("/home/user/donnees/jeu/la-foire/scenarios/un été/scenario.json",
                               [e["path"] for e in json.loads(corps)["entries"]])
             finally:
                 os.environ.pop("HEMJI_COMPTES", None)
@@ -386,29 +401,29 @@ class Site(unittest.TestCase):
     def test_suppression_campagne(self):
         import meneur
         ident = "a-jeter"
-        ecrire_json(commun.DONNEES / ident / "campagne.json", {"titre": "À jeter", "jeu": "site-essai"})
-        ecrire_json(commun.SECRETS / ident / "pnj/x.json", {"nom": "X"})
+        ecrire_json(commun.DONNEES / JEU / ident / "campagne.json", {"titre": "À jeter", "jeu": "site-essai"})
+        ecrire_json(commun.SECRETS / JEU / ident / "pnj/x.json", {"nom": "X"})
         chemin = f"/api/campagnes/{ident}"
         self.assertEqual(self.requete("DELETE", chemin, {}, JSON)[0], 400)
         self.assertEqual(self.requete("DELETE", chemin, {"confirmation": "a-jeter"}, JSON)[0], 400)
-        self.assertTrue((commun.DONNEES / ident).is_dir())
+        self.assertTrue((commun.DONNEES / JEU / ident).is_dir())
         code, _, corps = self.requete("DELETE", chemin, {"confirmation": "À jeter "}, JSON)
         self.assertEqual(code, 200, corps)
         nom = json.loads(corps)["corbeille"].split("/")[-1]
-        self.assertFalse((commun.DONNEES / ident).exists())
+        self.assertFalse((commun.DONNEES / JEU / ident).exists())
         self.assertTrue((commun.DONNEES / ".corbeille" / nom / "campagne.json").is_file())
         self.assertTrue((commun.SECRETS / ".corbeille" / nom / "pnj/x.json").is_file())
         self.assertNotIn(ident, [c["id"] for c in json.loads(self.requete("GET", "/api/etat")[2])["campagnes"]])
         self.assertFalse([e for e in meneur.instantane()["entries"] if ".corbeille" in e["path"]])
         # Depuis le navigateur : effacer une campagne n'est permis que si elle part à la corbeille.
-        ecrire_json(commun.DONNEES / ident / "campagne.json", {"titre": "À jeter", "jeu": "site-essai"})
-        r = meneur.appliquer({"removed": [f"/home/user/donnees/{ident}"], "upserts": []})
+        ecrire_json(commun.DONNEES / JEU / ident / "campagne.json", {"titre": "À jeter", "jeu": "site-essai"})
+        r = meneur.appliquer({"removed": [f"/home/user/donnees/{JEU}/{ident}"], "upserts": []})
         self.assertEqual(r["ignores"], 1)
-        self.assertTrue((commun.DONNEES / ident).is_dir())
-        r = meneur.appliquer({"removed": [f"/home/user/donnees/{ident}"], "upserts": [
+        self.assertTrue((commun.DONNEES / JEU / ident).is_dir())
+        r = meneur.appliquer({"removed": [f"/home/user/donnees/{JEU}/{ident}"], "upserts": [
             {"path": f"/home/user/donnees/.corbeille/{ident}-20261229-120000/campagne.json", "data": "e30="}]})
         self.assertEqual(r["ignores"], 0)
-        self.assertFalse((commun.DONNEES / ident).exists())
+        self.assertFalse((commun.DONNEES / JEU / ident).exists())
 
     def test_meneur_base_et_ia(self):
         import io
@@ -449,7 +464,7 @@ class Site(unittest.TestCase):
         r = subprocess.run([sys.executable, serveur_py, "--api", "PATCH", f"/api/campagnes/{ID}/scenarios/s1"],
                            input='{"scene": "Au phare."}', capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(lire_json(commun.DONNEES / ID / "scenarios/s1/scenario.json")["scene"], "Au phare.")
+        self.assertEqual(lire_json(commun.DONNEES / JEU / ID / "scenarios/s1/scenario.json")["scene"], "Au phare.")
         r = subprocess.run([sys.executable, serveur_py, "--api", "PATCH", f"/api/campagnes/{ID}/scenarios/s1"],
                            input='{"inconnu": 1}', capture_output=True, text=True)
         self.assertEqual(r.returncode, 1)

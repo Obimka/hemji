@@ -44,7 +44,7 @@ from urllib.parse import unquote, urlsplit
 
 SITE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SITE.parent / "outils"))
-from commun import (Campagne, Erreur, Jeu, ecrire_json, ecrire_texte, id_active, lire_json,  # noqa: E402
+from commun import (Campagne, Erreur, Jeu, dossiers, ecrire_json, ecrire_texte, id_active, lire_json,  # noqa: E402
                     liste_campagnes, liste_jeux, maintenant, verifier_id)
 from fiche import ajuster, controler, marquer_scenario, noter, valeurs  # noqa: E402
 import temps  # noqa: E402
@@ -219,18 +219,20 @@ CORBEILLE = ".corbeille"
 
 def supprimer_campagne(c, corps):
     """Met la campagne à la corbeille : donnees/.corbeille/ID-DATE et secrets/.corbeille/ID-DATE.
-    Pour la récupérer, remettre ces deux dossiers à leur place sous le nom ID. Il faut recopier son titre :
+    Pour la récupérer, remettre ces deux dossiers dans donnees/JEU/ et secrets/JEU/, sous le nom ID. Il faut recopier son titre :
     une demande vient du joueur, sur la page, jamais du meneur."""
     titre = c.lire().get("titre", "")
     if not isinstance(corps.get("confirmation"), str) or corps["confirmation"].strip() != titre.strip():
         raise Refus(400, "Pour confirmer, recopier exactement le titre de la campagne.")
     nom = f"{c.id}-{maintenant().strftime('%Y%m%d-%H%M%S')}"
-    for dossier in (c.donnees, c.secrets):
+    for racine, dossier in zip(dossiers(), (c.donnees, c.secrets)):
         if dossier.exists():
-            bac = dossier.parent / CORBEILLE
+            bac = racine / CORBEILLE
             bac.mkdir(parents=True, exist_ok=True)
             dossier.rename(bac / nom)
-    actif = c.donnees.parent / "actif.json"
+            if not any(dossier.parent.iterdir()):  # le dossier du jeu, s'il n'a plus de campagne
+                dossier.parent.rmdir()
+    actif = dossiers()[0] / "actif.json"
     if id_active() == c.id:
         actif.unlink(missing_ok=True)
     return {"ok": True, "corbeille": f"{CORBEILLE}/{nom}"}

@@ -38,7 +38,7 @@ Mêmes étapes 1, 3 et 6 : l'image nouvelle remplace l'ancienne, les volumes (pa
 
 Seulement si l'utilisateur le demande : cela envoie `donnees/` et `secrets/` (les secrets du MJ) sur le serveur. Confirme d'abord quelles campagnes, et vers quel serveur. Elles iront aux parties du serveur, celles du compte créé avec `--parties-du-serveur` :
 ```bash
-tar czf - donnees/CAMPAGNE secrets/CAMPAGNE | ssh HOTE 'cd DOSSIER && docker compose run --rm -T hemji tar xzf - -C /app'
+tar czf - donnees/JEU/CAMPAGNE secrets/JEU/CAMPAGNE | ssh HOTE 'cd DOSSIER && docker compose run --rm -T hemji tar xzf - -C /app'
 ```
 Ne remplace pas une campagne qui existe déjà sur le serveur sans le demander.
 

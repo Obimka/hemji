@@ -79,4 +79,4 @@ docker compose run --rm hemji python3 site/comptes.py mot-de-passe NOM
 docker compose run --rm hemji python3 site/comptes.py supprimer NOM    # ses parties restent
 ```
 
-Une campagne supprimée depuis le site part dans `donnees/.corbeille/` et `secrets/.corbeille/` du volume : pour la récupérer, remettez les deux dossiers à leur place sous leur nom d'origine.
+Une campagne supprimée depuis le site part dans `donnees/.corbeille/` et `secrets/.corbeille/` du volume : pour la récupérer, remettez les deux dossiers dans `donnees/JEU/` et `secrets/JEU/`, sous leur nom d'origine (sans la date). Une partie gardée sur Nextcloud part dans la corbeille de Nextcloud.

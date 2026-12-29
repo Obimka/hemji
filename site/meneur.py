@@ -31,7 +31,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path, PurePosixPath
 
-from commun import JEUX, RACINE, Erreur, Jeu, dossiers, verifier_id
+from commun import JEUX, RACINE, Erreur, Jeu, dossiers, liste_campagnes, verifier_id
 
 ACCUEIL = PurePosixPath("/home/user")
 RACINES = ("donnees", "secrets")  # sous /home/user, comme dans les dossiers de la partie
@@ -82,6 +82,7 @@ def archive_base():
 
 def instantane():
     """donnees/ et secrets/ au format d'un instantané hardness, sous /home/user."""
+    liste_campagnes()  # range d'abord dans leur jeu les campagnes de l'ancienne organisation
     entrees = [{"path": "/home", "is_dir": True}, {"path": str(ACCUEIL), "is_dir": True}]
     for nom, racine in _racines().items():
         entrees.append({"path": str(ACCUEIL / nom), "is_dir": True})
@@ -111,7 +112,7 @@ def _local(chemin):
 
 def vers_corbeille(changements):
     """(racine, campagne) mises à la corbeille dans ces changements : la page a supprimé la campagne
-    (serveur.py, DELETE), qui a déplacé donnees/ID vers donnees/.corbeille/ID-DATE."""
+    (serveur.py, DELETE), qui a déplacé donnees/JEU/ID vers donnees/.corbeille/ID-DATE."""
     vues = set()
     for e in changements.get("upserts") or []:
         p = PurePosixPath(e.get("path", ""))
@@ -121,22 +122,42 @@ def vers_corbeille(changements):
     return vues
 
 
+def rangees(changements):
+    """(racine, campagne) rangées dans leur jeu par ces changements (commun.migrer) : donnees/ID devenu
+    donnees/JEU/ID. L'ancien dossier peut alors s'effacer."""
+    vues = set()
+    for e in changements.get("upserts") or []:
+        p = PurePosixPath(e.get("path", ""))
+        if (p.parts[:3] == ("/", "home", "user") and len(p.parts) >= 7 and p.parts[3] in RACINES
+                and not p.parts[4].startswith(".")):
+            vues.add((p.parts[3], p.parts[5]))
+    return vues
+
+
+def effacable(parties, changements, corbeille, rangement):
+    """Ce qu'une page peut effacer : pas une racine, ni le dossier d'un jeu, ni une campagne entière, sauf
+    mise à la corbeille (donnees/JEU/ID) ou rangée dans son jeu (donnees/ID, ancienne organisation).
+    actif.json (la campagne en cours) s'efface avec sa campagne."""
+    if len(parties) >= 4:
+        return True
+    if len(parties) == 3:
+        return (parties[0], parties[2]) in corbeille
+    if len(parties) == 2:
+        return parties[1] == "actif.json" or (parties[0], parties[1]) in rangement
+    return False
+
+
 def appliquer(changements):
     """Recopie les changements du navigateur. Le reste de l'espace (copies d'outils, images
     intermédiaires) n'existe que dans le navigateur. notes.md appartient au joueur : jamais écrasé."""
     if not isinstance(changements, dict):
         raise Refus(400, "Changements attendus : {removed, upserts}.")
     ecrits, ignores = 0, 0
-    a_la_corbeille = vers_corbeille(changements)
+    corbeille, rangement = vers_corbeille(changements), rangees(changements)
     with VERROU:
         for chemin in changements.get("removed") or []:
             cible = _local(chemin)
-            # Une campagne entière, ou tout donnees/, ne s'efface pas depuis le navigateur, sauf mise à la corbeille.
-            if cible and len(cible[1]) == 2 and cible[1] in a_la_corbeille:
-                shutil.rmtree(cible[0], ignore_errors=True)
-                ecrits += 1
-                continue
-            if not cible or len(cible[1]) < 3 or cible[1][-1] == "notes.md":
+            if not cible or not effacable(cible[1], changements, corbeille, rangement) or cible[1][-1] == "notes.md":
                 ignores += 1
                 continue
             if cible[0].is_dir():
@@ -146,7 +167,8 @@ def appliquer(changements):
             ecrits += 1
         for entree in changements.get("upserts") or []:
             cible = _local(entree.get("path", ""))
-            if not cible or (cible[1][-1] == "notes.md" and len(cible[1]) == 3):
+            # notes.md du joueur (donnees/JEU/ID/notes.md) : la page du site l'écrit, jamais le meneur.
+            if not cible or (cible[1][-1] == "notes.md" and len(cible[1]) == 4 and cible[1][0] == "donnees"):
                 ignores += 1
                 continue
             if entree.get("is_dir"):

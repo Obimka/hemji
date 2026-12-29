@@ -18,7 +18,9 @@
     ],
     "deny": [
       "Edit(/donnees/*/notes.md)",
-      "Write(/donnees/*/notes.md)"
+      "Write(/donnees/*/notes.md)",
+      "Edit(/donnees/*/*/notes.md)",
+      "Write(/donnees/*/*/notes.md)"
     ]
   }
 }

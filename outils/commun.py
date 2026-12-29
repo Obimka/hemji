@@ -2,10 +2,13 @@
 
 jeux/JEU/                       règles, manifeste jeu.json et code propre au jeu (jeu.py)
 donnees/actif.json              campagne en cours
-donnees/CAMPAGNE/               ce que le joueur connaît
+donnees/JEU/CAMPAGNE/           ce que le joueur connaît, rangé par jeu
     campagne.json personnage.json notes.md pnj/ portraits/
     scenarios/SCENARIO/         scenario.json jets.jsonl chroniques/
-secrets/CAMPAGNE/               réservé au MJ, même organisation
+secrets/JEU/CAMPAGNE/           réservé au MJ, même organisation
+
+L'identifiant d'une campagne reste unique, tous jeux confondus. Une campagne de l'ancienne organisation
+(donnees/CAMPAGNE/) est rangée dans son jeu la première fois qu'on la cherche (migrer).
 """
 import argparse
 import contextvars
@@ -95,6 +98,42 @@ def ecrire_texte(chemin, texte):
             time.sleep(0.05)
 
 
+def _dossier_campagne(ident):
+    """donnees/JEU/ident, ou None. Une campagne encore rangée à l'ancienne y est déplacée d'abord."""
+    donnees, _ = dossiers()
+    if (donnees / ident / "campagne.json").is_file():
+        migrer(ident)
+    for f in donnees.glob(f"*/{ident}/campagne.json"):
+        if not f.parent.parent.name.startswith("."):
+            return f.parent
+    return None
+
+
+def migrer(ident):
+    """Range donnees/ident et secrets/ident dans le dossier de leur jeu : donnees/JEU/ident, secrets/JEU/ident."""
+    donnees, secrets = dossiers()
+    jeu = verifier_id((lire_json(donnees / ident / "campagne.json") or {}).get("jeu") or "")
+    for racine in (donnees, secrets):
+        ancien = racine / ident
+        if not ancien.is_dir():
+            continue
+        cible = racine / jeu / ident
+        if cible.exists():
+            raise Erreur(f"Impossible de ranger {ancien} : {cible} existe déjà.")
+        if ident == jeu:
+            # La campagne porte le nom de son jeu : son dossier devient celui du jeu. Ses fichiers passent par
+            # un dossier d'attente, sans emporter les campagnes déjà rangées dans ce jeu.
+            rangees = {f.parent.name for f in (donnees / jeu).glob("*/campagne.json")}
+            attente = racine / f".migration-{ident}"
+            attente.mkdir()
+            for f in list(ancien.iterdir()):
+                if f.name not in rangees:
+                    f.rename(attente / f.name)
+            ancien = attente
+        cible.parent.mkdir(parents=True, exist_ok=True)
+        ancien.rename(cible)
+
+
 def verifier_id(ident):
     if not ID_VALIDE.fullmatch(ident):
         raise Erreur(f"Identifiant incorrect : {ident!r} (minuscules sans accent, chiffres et tirets).")
@@ -165,11 +204,13 @@ class Campagne:
             if not ident:
                 raise Erreur("Aucune campagne en cours. Voir : python3 outils/partie.py")
         self.id = verifier_id(ident)
-        donnees, secrets = dossiers()
-        self.donnees, self.secrets = donnees / ident, secrets / ident
-        self.fichier = self.donnees / "campagne.json"
-        if not self.fichier.is_file():
+        dossier = _dossier_campagne(ident)
+        if dossier is None:
             raise Erreur(f"Campagne inconnue : {ident}.")
+        donnees, secrets = dossiers()
+        self.donnees = dossier
+        self.secrets = secrets / dossier.parent.name / ident
+        self.fichier = self.donnees / "campagne.json"
 
     def lire(self):
         return lire_json(self.fichier)
@@ -213,7 +254,10 @@ def id_active():
 
 
 def liste_campagnes():
-    return sorted(c.parent.name for c in dossiers()[0].glob("*/campagne.json"))
+    donnees = dossiers()[0]
+    for ancienne in donnees.glob("*/campagne.json"):
+        migrer(ancienne.parent.name)
+    return sorted(c.parent.name for c in donnees.glob("*/*/campagne.json") if not c.parent.parent.name.startswith("."))
 
 
 def jeu_courant():

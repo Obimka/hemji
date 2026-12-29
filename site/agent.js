@@ -103,13 +103,27 @@ async function api(methode, chemin, corps) {
 // Les portraits et les lieux sont dans le navigateur : la page les reçoit en adresses blob:.
 const blobs = new Map();
 const IMAGE = /^\/campagnes\/([a-z0-9-]+)\/(portraits|lieux)\/([a-z0-9-]+\.(jpg|jpeg|png|webp|svg))(\?.*)?$/;
+// Dossier d'une campagne, rangée dans celui de son jeu : donnees/JEU/ID.
+const dossiers = new Map();
+function dossierCampagne(id) {
+  if (!dossiers.has(id)) {
+    // Le ls du shell ne connaît pas -d ; le motif * laisse de côté .corbeille.
+    dossiers.set(id, executer(`for d in donnees/*/${id}; do [ -d "$d" ] && echo "$d"; done; true`).then(r => {
+      const d = r.stdout.split("\n").map(x => x.trim()).find(Boolean);
+      if (!d) { dossiers.delete(id); throw new Error(`Campagne introuvable : ${id}`); }
+      return `${ACCUEIL}/${d}`;
+    }));
+  }
+  return dossiers.get(id);
+}
+
 async function images(valeur) {
   if (typeof valeur === "string") {
     const m = IMAGE.exec(valeur);
     if (!m) return valeur;
     if (!blobs.has(valeur)) {
       const type = { svg: "image/svg+xml", png: "image/png", webp: "image/webp" }[m[4]] || "image/jpeg";
-      blobs.set(valeur, shell.readBytes(`${ACCUEIL}/donnees/${m[1]}/${m[2]}/${m[3]}`)
+      blobs.set(valeur, dossierCampagne(m[1]).then(d => shell.readBytes(`${d}/${m[2]}/${m[3]}`))
         .then(o => URL.createObjectURL(new Blob([o], { type }))).catch(() => null));
     }
     return blobs.get(valeur);
@@ -148,7 +162,7 @@ async function rafraichirNotes() {
   const etat = await json("/api/etat");
   for (const c of etat.campagnes || []) {
     const { texte } = await json(`/api/campagnes/${encodeURIComponent(c.id)}/notes`);
-    const chemin = `${ACCUEIL}/donnees/${c.id}/notes.md`;
+    const chemin = `${await dossierCampagne(c.id)}/notes.md`;
     const actuel = await shell.readFile(chemin).catch(() => "");
     if (texte && texte !== actuel) await shell.writeFile(chemin, texte);
   }
