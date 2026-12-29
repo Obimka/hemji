@@ -4,7 +4,7 @@ Hemji est un maître de jeu pour des parties de jeu de rôle **à un joueur, en 
 
 Jeux fournis :
 
-- **In Nomine Satanis / Magna Veritas** (4ᵉ édition), avec les livres de base en PDF ;
+- **In Nomine Satanis / Magna Veritas** (4ᵉ édition), avec les livres de base en PDF, diffusés librement sur [xxiemeciel.com](https://www.xxiemeciel.com/ins_ebookv4_01.php) ;
 - **Pathfinder** (première édition), règles résumées d'après le wiki [pathfinder-fr.org](https://www.pathfinder-fr.org) (licence OGL).
 
 D'autres jeux s'ajoutent avec un simple dossier : voir [`jeux/LISEZMOI.md`](jeux/LISEZMOI.md).
