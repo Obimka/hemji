@@ -1,5 +1,6 @@
 {
   "nom": "Pathfinder",
+  "description": "Fantasy héroïque en Varisie, sur le monde de Golarion : routes, ruines, magie et monstres, avec les règles de la première édition.",
   "requis": ["race", "description"],
   "style_portrait": "Waist-up character portrait of an adult, subject centered, heroic high fantasy. Richly detailed painterly digital illustration, confident brushwork, warm torchlight against cool shadows, worn leather and engraved metal, palette of forest green, copper and old gold, softly blurred adventurous background. No text, no letters, no logo, no frame.",
   "style_lieu": "Wide establishing shot of a place, main subject in the middle band of the image, tiny figures at most, heroic high fantasy. Richly detailed painterly digital illustration, confident brushwork, warm light against cool shadows, palette of forest green, copper and old gold. No text, no letters, no logo, no frame.",

@@ -8,6 +8,7 @@ donnees/CAMPAGNE/               ce que le joueur connaît
 secrets/CAMPAGNE/               réservé au MJ, même organisation
 """
 import argparse
+import contextvars
 import importlib.util
 import json
 import os
@@ -16,13 +17,38 @@ import re
 import sys
 import tempfile
 import time
+from datetime import datetime, timedelta
 from functools import cached_property, lru_cache
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
+
+
+def maintenant():
+    """Date et heure locales du joueur, sans fuseau : celles des jets, du journal et des faits.
+
+    Dans le navigateur (meneur intégré au site), Python ne connaît que l'heure UTC : la page lui donne son
+    décalage en minutes dans HEMJI_DECALAGE_MINUTES."""
+    d = datetime.now()
+    decalage = os.environ.get("HEMJI_DECALAGE_MINUTES", "")
+    if sys.platform == "wasi" and decalage.lstrip("-").isdigit():
+        d += timedelta(minutes=int(decalage))
+    return d
 JEUX = Path(os.environ.get("JDR_JEUX", RACINE / "jeux"))
 DONNEES = Path(os.environ.get("JDR_DONNEES", RACINE / "donnees"))
 SECRETS = Path(os.environ.get("JDR_SECRETS", RACINE / "secrets"))
+# Le site avec des comptes : chaque requête lit et écrit dans les dossiers de son compte.
+_DOSSIERS = contextvars.ContextVar("hemji_dossiers", default=None)
+
+
+def dossiers():
+    """(donnees, secrets) de la partie en cours : ceux du compte connecté sur le site, sinon DONNEES et SECRETS."""
+    return _DOSSIERS.get() or (DONNEES, SECRETS)
+
+
+def utiliser_dossiers(donnees, secrets):
+    """Pour la suite du fil d'exécution courant (une requête du site)."""
+    _DOSSIERS.set((Path(donnees), Path(secrets)))
 ID_VALIDE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 RESERVES = {"active", "actif", "pj"}
 HASARD = random.SystemRandom()
@@ -139,7 +165,8 @@ class Campagne:
             if not ident:
                 raise Erreur("Aucune campagne en cours. Voir : python3 outils/partie.py")
         self.id = verifier_id(ident)
-        self.donnees, self.secrets = DONNEES / ident, SECRETS / ident
+        donnees, secrets = dossiers()
+        self.donnees, self.secrets = donnees / ident, secrets / ident
         self.fichier = self.donnees / "campagne.json"
         if not self.fichier.is_file():
             raise Erreur(f"Campagne inconnue : {ident}.")
@@ -182,11 +209,11 @@ class Campagne:
 
 
 def id_active():
-    return (lire_json(DONNEES / "actif.json") or {}).get("campagne")
+    return (lire_json(dossiers()[0] / "actif.json") or {}).get("campagne")
 
 
 def liste_campagnes():
-    return sorted(c.parent.name for c in DONNEES.glob("*/campagne.json"))
+    return sorted(c.parent.name for c in dossiers()[0].glob("*/campagne.json"))
 
 
 def jeu_courant():

@@ -1,0 +1,163 @@
+// « Mon compte » : session, mot de passe, IA et Nextcloud du compte, et comptes pour les administrateurs.
+// Rien ne s'affiche si le site n'a pas de comptes (site/comptes.py). Chargé avant le meneur.
+(() => {
+  // Session expirée ou fermée ailleurs : retour à la page de connexion.
+  const fetchOriginal = window.fetch.bind(window);
+  window.fetch = async (entree, init) => {
+    const r = await fetchOriginal(entree, init);
+    const url = new URL(typeof entree === "string" ? entree : entree.url, location.href);
+    if (r.status === 401 && url.origin === location.origin && url.pathname.startsWith("/api/")
+        && url.pathname !== "/api/connexion") location.replace("/");
+    return r;
+  };
+
+  const el = (nom, attributs = {}, ...enfants) => {
+    const e = document.createElement(nom);
+    for (const [k, v] of Object.entries(attributs)) {
+      if (v === false || v == null) continue;
+      if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? "" : v);
+    }
+    e.append(...enfants.flat().filter(x => x != null));
+    return e;
+  };
+  async function api(methode, chemin, corps) {
+    const r = await fetchOriginal(chemin, corps === undefined ? { method: methode } : {
+      method: methode, headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps),
+    });
+    const valeur = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(valeur.erreur || `Erreur ${r.status}.`);
+    return valeur;
+  }
+  const champ = (etiquette, nom, attributs = {}) =>
+    el("label", {}, etiquette, el("input", { name: nom, autocomplete: "off", spellcheck: "false", ...attributs }));
+  const message = () => el("p", { class: "message", role: "status" });
+  function dire(p, texte, erreur = false) {
+    p.textContent = texte;
+    p.classList.toggle("erreur", erreur);
+  }
+  // Envoie un formulaire, montre le résultat dans sa ligne de message.
+  function soumettre(formulaire, action) {
+    const ligne = formulaire.querySelector(".message");
+    formulaire.addEventListener("submit", async e => {
+      e.preventDefault();
+      const bouton = formulaire.querySelector("button[type=submit]");
+      bouton.disabled = true;
+      try { dire(ligne, await action(formulaire) || "Enregistré."); } catch (x) { dire(ligne, x.message, true); }
+      bouton.disabled = false;
+    });
+  }
+
+  let moi = null;
+  const fenetre = el("dialog", { id: "compte", "aria-label": "Mon compte" });
+
+  // Réglages : un secret déjà enregistré n'est jamais renvoyé ; champ vide = on le garde.
+  function formulaireReglages(titre, explication, champs) {
+    const f = el("form", { class: "bloc" }, el("h3", {}, titre), el("p", { class: "discret" }, explication));
+    for (const [etiquette, nom, secret, aide] of champs) {
+      const defini = moi.secrets_definis.includes(nom);
+      f.append(champ(etiquette, nom, secret
+        ? { type: "password", placeholder: defini ? "enregistré (laisser vide pour le garder)" : "", autocomplete: "new-password" }
+        : { value: moi.reglages[nom] || "", placeholder: aide || "" }));
+      if (secret && defini) {
+        f.append(el("label", { class: "case" }, el("input", { type: "checkbox", name: `effacer_${nom}` }), " Effacer celui enregistré"));
+      }
+    }
+    f.append(el("div", { class: "actions" }, el("button", { type: "submit" }, "Enregistrer")), message());
+    soumettre(f, async form => {
+      const corps = {};
+      for (const [, nom, secret] of champs) {
+        const v = form.elements[nom].value.trim();
+        if (secret) {
+          if (form.elements[`effacer_${nom}`]?.checked) corps[nom] = "";
+          else if (v) corps[nom] = v;
+        } else if (v !== (moi.reglages[nom] || "")) corps[nom] = v;
+      }
+      if (!Object.keys(corps).length) return "Rien n'a changé.";
+      moi = { ...moi, ...(await api("PATCH", "/api/compte/reglages", corps)) };
+      construire();
+      return "Enregistré. Recharge la page pour que Hemji en tienne compte.";
+    });
+    return f;
+  }
+
+  function formulaireMotDePasse() {
+    const f = el("form", { class: "bloc" }, el("h3", {}, "Mot de passe"),
+      champ("Mot de passe actuel", "actuel", { type: "password", autocomplete: "current-password", required: true }),
+      champ("Nouveau (10 caractères au moins)", "nouveau", { type: "password", autocomplete: "new-password", minlength: "10", required: true }),
+      champ("Encore", "encore", { type: "password", autocomplete: "new-password", required: true }),
+      el("div", { class: "actions" }, el("button", { type: "submit" }, "Changer")), message());
+    soumettre(f, async form => {
+      if (form.nouveau.value !== form.encore.value) throw new Error("Les deux nouveaux mots de passe diffèrent.");
+      await api("POST", "/api/compte/mot-de-passe", { actuel: form.actuel.value, nouveau: form.nouveau.value });
+      form.reset();
+      return "Changé. Tes autres appareils devront se reconnecter.";
+    });
+    return f;
+  }
+
+  async function blocAdministration() {
+    const bloc = el("section", { class: "bloc" }, el("h3", {}, "Comptes"));
+    const liste = el("ul", { class: "comptes" });
+    const ligne = message();
+    async function remplir() {
+      const { comptes } = await api("GET", "/api/comptes");
+      liste.replaceChildren(...comptes.map(c => el("li", {},
+        el("span", {}, el("strong", {}, c.id), c.admin ? " · administrateur" : "",
+          c.parties === "serveur" ? " · parties du serveur" : ""),
+        c.id === moi.id ? el("span", { class: "discret" }, "toi") : el("button", {
+          type: "button", class: "discret",
+          onclick: async () => {
+            if (!confirm(`Supprimer le compte ${c.id} ? Ses parties restent sur le serveur.`)) return;
+            try { await api("DELETE", `/api/comptes/${encodeURIComponent(c.id)}`, {}); dire(ligne, `Compte ${c.id} supprimé.`); remplir(); }
+            catch (x) { dire(ligne, x.message, true); }
+          },
+        }, "Supprimer"))));
+    }
+    const ajout = el("form", { class: "ajout" },
+      champ("Identifiant", "id", { required: true, pattern: "[a-z0-9][a-z0-9\\-]{1,31}", placeholder: "minuscules, chiffres, tirets" }),
+      champ("Mot de passe provisoire", "mot_de_passe", { type: "password", autocomplete: "new-password", minlength: "10", required: true }),
+      el("label", { class: "case" }, el("input", { type: "checkbox", name: "admin" }), " Administrateur"),
+      el("div", { class: "actions" }, el("button", { type: "submit" }, "Créer le compte")), message());
+    soumettre(ajout, async form => {
+      const c = await api("POST", "/api/comptes", { id: form.id.value.trim(), mot_de_passe: form.mot_de_passe.value, admin: form.admin.checked });
+      form.reset();
+      remplir();
+      return `Compte ${c.id} créé : donne-lui son mot de passe, il pourra le changer.`;
+    });
+    bloc.append(liste, ligne, el("h3", {}, "Nouveau compte"), ajout);
+    try { await remplir(); } catch (x) { dire(ligne, x.message, true); }
+    return bloc;
+  }
+
+  async function construire() {
+    const fermer = el("button", { type: "button", class: "fermer", "aria-label": "Fermer", onclick: () => fenetre.close() }, "×");
+    const sortir = el("button", {
+      type: "button", onclick: async () => { await api("POST", "/api/deconnexion", {}).catch(() => {}); location.replace("/"); },
+    }, "Se déconnecter");
+    fenetre.replaceChildren(
+      el("header", {}, el("h2", {}, "Mon compte"), fermer),
+      el("section", { class: "bloc identite-compte" },
+        el("p", {}, "Connecté en tant que ", el("strong", {}, moi.id), moi.admin ? " (administrateur)" : "", "."),
+        el("p", { class: "discret" }, moi.parties === "serveur" ? "Tes parties sont celles du serveur (donnees/)."
+          : "Tes parties sont à toi : les autres comptes ne les voient pas."), sortir),
+      formulaireMotDePasse(),
+      formulaireReglages("Intelligence artificielle", "Ta propre IA, compatible OpenAI. Sans elle, Hemji utilise celle du serveur.", [
+        ["Adresse de l'API", "ia_url", false, "https://…/v1"], ["Clé", "ia_cle", true],
+        ["Modèle par défaut", "ia_modele", false], ["Modèles proposés (séparés par des virgules)", "ia_modeles", false, "tous"]]),
+      formulaireReglages("Nextcloud", "Pour garder tes parties dans ton Nextcloud. Crée un mot de passe d'application : Paramètres, Sécurité.", [
+        ["Adresse", "nextcloud_url", false, "https://cloud.exemple.fr"], ["Identifiant", "nextcloud_utilisateur", false],
+        ["Mot de passe d'application", "nextcloud_mot_de_passe", true], ["Dossier", "nextcloud_dossier", false, "Hemji"]]),
+      moi.admin ? await blocAdministration() : null);
+  }
+
+  (async () => {
+    let etat;
+    try { etat = await api("GET", "/api/compte"); } catch { return; }
+    if (!etat.comptes || !etat.connecte) return;
+    moi = etat;
+    document.body.append(fenetre);
+    const bouton = el("button", { type: "button", id: "ouvrir-compte", title: "Mon compte",
+      onclick: async () => { await construire(); fenetre.showModal(); } }, moi.id);
+    document.querySelector("body > header")?.append(bouton);
+  })();
+})();

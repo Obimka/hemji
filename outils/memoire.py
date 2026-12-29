@@ -18,7 +18,7 @@ from datetime import datetime
 import combat
 import fiche
 import temps
-from commun import Campagne, Erreur, ecrire_json, lire_json
+from commun import Campagne, Erreur, ecrire_json, lire_json, maintenant
 
 LIGNES_MAX = 40
 
@@ -43,7 +43,7 @@ def ajouter_fait(c, texte, sujets, connu):
     faits = lire_faits(c)
     n = max((f["n"] for f in faits), default=0) + 1
     faits.append({"n": n, "texte": texte.strip(), "sujets": sujets, "connu": connu, "scenario": c.lire().get("scenario"),
-                  "date": datetime.now().isoformat(timespec="seconds"), "moment": (temps.presenter(c) or {}).get("texte")})
+                  "date": maintenant().isoformat(timespec="seconds"), "moment": (temps.presenter(c) or {}).get("texte")})
     ecrire_json(fichier_faits(c), faits)
     return faits[-1]
 

@@ -1,5 +1,6 @@
 {
   "nom": "In Nomine Satanis / Magna Veritas",
+  "description": "Humour noir et satire dans le Paris d'aujourd'hui : démons et anges incarnés, en mission sur Terre pour leur Prince ou leur Archange.",
   "requis": [
     "espece",
     "superieur",

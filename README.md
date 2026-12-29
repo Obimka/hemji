@@ -24,6 +24,42 @@ Le site affiche ce que le joueur connaît, jamais les secrets du MJ. Chaque jeu 
 
 ![Fiche d'une prétirée de Pathfinder](docs/captures/pathfinder.jpg)
 
+Survolez le nom d'un personnage, d'un lieu ou d'une compétence dans la conversation : une bulle rappelle ce que le joueur en sait. Une campagne se supprime en bas de sa page, après avoir recopié son titre ; elle part à la corbeille (`donnees/.corbeille/`, `secrets/.corbeille/`), d'où on peut la remettre à la main.
+
+## Hemji dans le site
+
+Le site peut aussi mener la partie lui-même, sans agent installé : un panneau « Hemji » à droite de la page, où l'on joue dans le navigateur. Le meneur a les mêmes consignes que dans Claude Code (`.claude/agents/hemji.md`, plus `site/meneur.md`) et les mêmes outils : un shell et Python tournent dans la page, en WebAssembly ([hardness](https://github.com/Bornholm/hardness)). Le serveur garde la clé de l'IA et relaie les appels au modèle.
+
+```sh
+python3 site/preparer.py      # une fois : hardness et Python pour le navigateur (28 Mo, dans site/vendor/)
+HEMJI_IA_URL=https://…/v1 HEMJI_IA_CLE=… HEMJI_IA_MODELE=… python3 site/serveur.py
+```
+
+Toute API compatible OpenAI convient (`HEMJI_IA_MODELES` limite la liste des modèles proposés). Dans le panneau :
+
+- **Où garder les parties** (menu ⚙) : sur le serveur (`donnees/` et `secrets/`), dans ce navigateur, ou dans un dossier Nextcloud (`HEMJI_NEXTCLOUD_URL`, `HEMJI_NEXTCLOUD_UTILISATEUR`, `HEMJI_NEXTCLOUD_MOT_DE_PASSE` avec un mot de passe d'application, `HEMJI_NEXTCLOUD_DOSSIER`).
+- **Debug** montre les commandes du shell ; sinon, une ligne dit ce que fait Hemji (« lance les dés… »).
+- Hemji propose une action dans le champ de saisie ; les dés roulent sur la page ; le texte hors jeu et les rappels de règles sont mis à part.
+- Une liste des jeux et de leurs personnages prêts à jouer ouvre chaque nouvelle conversation.
+
+Images : `HEMJI_IMAGES_URL`, `HEMJI_IMAGES_CLE` et `HEMJI_IMAGES_MODELE` pour une API d'images compatible OpenAI ; sinon, le générateur local décrit dans les prérequis.
+
+## Comptes
+
+Sans compte, le site n'accepte que cette machine, sans connexion. Le premier compte l'ouvre à plusieurs joueurs :
+
+```sh
+python3 site/comptes.py ajouter VOTRE-NOM --admin --parties-du-serveur
+```
+
+Il faut alors se connecter. Chaque compte a ses parties (`comptes/ID/`), sauf celui créé avec `--parties-du-serveur`, qui reprend `donnees/` et `secrets/`, ceux que voit Claude Code. Le bouton à son nom, en haut à droite, ouvre « Mon compte » : mot de passe, IA et Nextcloud personnels, et pour les administrateurs, la liste des comptes. Les mots de passe sont hachés (scrypt), les sessions durent trente jours, `comptes/` n'est jamais publié.
+
+Claude Code continue de marcher à côté : Hemji y met le site à jour par `python3 site/serveur.py --api`, qui écrit directement les fichiers, sans connexion.
+
+## Héberger le site
+
+Le site s'héberge en image Docker, derrière Caddy pour le https : voir [`deploiement/LISEZMOI.md`](deploiement/LISEZMOI.md). L'image se construit depuis le dépôt et s'envoie au serveur par SSH, sans registre. Depuis Claude Code, `/deployer` fait tout : construire et envoyer l'image, préparer le serveur, démarrer, vérifier. Vous ne tapez vous-même que le mot de passe du premier compte et, si vous le souhaitez, les clés dans `hemji.env`.
+
 ## Sous Windows, en trois clics
 
 Un installateur s'occupe de tout (Git, Python, Claude Code, le jeu et une icône sur le bureau). Suivez le guide pas à pas : [`windows/LISEZMOI.md`](windows/LISEZMOI.md).
@@ -32,7 +68,7 @@ Un installateur s'occupe de tout (Git, Python, Claude Code, le jeu et une icône
 
 - Python 3.10 ou plus, sans dépendance.
 - Un des agents ci-dessous, avec un modèle capable (les parties sont longues).
-- Facultatif : un générateur d'images pour les portraits et les lieux. Utiliser [cf-image-bridge](https://github.com/Obimka/cf-image-bridge) (génération d'images via Cloudflare Workers AI) : suivre son installation, skill Claude Code comprise. `outils/images.py` appelle `~/.claude/skills/cf-image-bridge/scripts/generate.py`, ou le script indiqué par la variable `HEMJI_IMAGES` (il reçoit `--out CHEMIN` et la description de l'image). Sans lui, tout fonctionne : chaque personnage reçoit un portrait d'attente (ses initiales aux couleurs du jeu), et les lieux restent sans illustration.
+- Facultatif : un générateur d'images pour les portraits et les lieux. Utiliser [cf-image-bridge](https://github.com/Obimka/cf-image-bridge) (génération d'images via Cloudflare Workers AI) : suivre son installation, skill Claude Code comprise. `outils/images.py` appelle `~/.claude/skills/cf-image-bridge/scripts/generate.py`, ou le script indiqué par la variable `HEMJI_IMAGES` (il reçoit `--out CHEMIN` et la description de l'image). Sur un serveur, `HEMJI_IMAGES_URL` (et `HEMJI_IMAGES_CLE`) appellent directement une API d'images compatible OpenAI, cf-image-bridge compris. Sans lui, tout fonctionne : chaque personnage reçoit un portrait d'attente (ses initiales aux couleurs du jeu), et les lieux restent sans illustration.
 
 ```sh
 git clone https://github.com/Obimka/hemji.git
@@ -111,9 +147,11 @@ python3 outils/des.py --help             # dés du jeu de la campagne en cours
 |---|---|
 | `jeux/JEU/` | Ce qui est propre à un jeu : manifeste, règles, dés, prétirés |
 | `outils/` | Outils communs : campagnes, dés, fiches, combats, temps, lieux, mémoire, portraits |
-| `site/` | Le site du joueur |
+| `site/` | Le site du joueur, Hemji intégré (`agent.js`, `meneur.py`), les comptes (`comptes.py`), Nextcloud (`nuage.py`) |
+| `deploiement/` | L'image Docker, Caddy et le guide pour héberger le site |
 | `donnees/` | Les campagnes, côté joueur (créé à la première partie, hors du dépôt) |
 | `secrets/` | Les notes du MJ, jamais servies par le site (hors du dépôt) |
+| `comptes/` | Les comptes du site et leurs parties, s'il y en a (hors du dépôt) |
 
 Tests :
 

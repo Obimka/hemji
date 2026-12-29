@@ -1,0 +1,6 @@
+# HEMJI_DOMAINE (hemji.env) : le nom du site, ex. jdr.exemple.fr, dont le DNS pointe vers ce serveur.
+# Caddy obtient et renouvelle le certificat https tout seul.
+{$HEMJI_DOMAINE} {
+	encode zstd gzip
+	reverse_proxy hemji:8765
+}

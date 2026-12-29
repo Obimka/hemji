@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
-"""Site de suivi des campagnes : python3 site/serveur.py [--port 8765]
+"""Site de suivi des campagnes : python3 site/serveur.py [--port 8765] [--hote 0.0.0.0]
 
-Accessible seulement depuis cette machine. Ne lit et n'écrit que donnees/, jamais secrets/.
+Sans compte, accessible seulement depuis cette machine. Avec des comptes (site/comptes.py), il faut se
+connecter, chaque compte a ses parties, et --hote permet d'écouter au-delà (derrière un proxy https). La page ne lit et n'écrit que donnees/, jamais secrets/ ;
+seul le meneur intégré (site/agent.js, côté serveur dans site/meneur.py) reçoit secrets/.
+Son stockage Nextcloud passe par site/nuage.py (/api/nextcloud).
+
+Sans serveur, la même API en ligne de commande (JSON du corps sur l'entrée standard) :
+  python3 site/serveur.py --api PATCH /api/campagnes/active/scenarios/actif <<'FIN'
 
 API (JSON, en-tête Content-Type: application/json obligatoire pour écrire).
 C = identifiant de campagne ou « active », S = scénario ou « actif », QUI = pj ou un PNJ rencontré.
   GET   /api/etat                                campagnes et scénarios
+  GET   /api/jeux                                jeux disponibles et leurs personnages prêts à jouer
   GET   /api/campagnes/C                         tout ce que le joueur connaît de la campagne
   PATCH /api/campagnes/C                         titre, resume, cadre {ton, eviter[]}
   PATCH /api/campagnes/C/scenarios/S             titre, lieu, chapitre, scene, presents, objectifs, resume, precedemment
@@ -16,15 +23,20 @@ C = identifiant de campagne ou « active », S = scénario ou « actif », QUI =
   POST  /api/campagnes/C/fiches/QUI/ajuster      {"jauge": -3, ...} selon les jauges du jeu
   GET   /api/campagnes/C/notes                   notes du joueur
   PUT   /api/campagnes/C/notes                   {"texte": "...", "version": "..."} (page « Mes notes »)
+  DELETE /api/campagnes/ID                       {"confirmation": "titre exact"} : à la corbeille (page seulement)
+FIN
+Comptes (s'il y en a) : GET /api/compte, POST /api/connexion {id, mot_de_passe}, POST /api/deconnexion,
+  PATCH /api/compte/reglages, POST /api/compte/mot-de-passe {actuel, nouveau} ;
+  administrateurs : GET et POST /api/comptes {id, mot_de_passe, admin}, DELETE /api/comptes/ID
 Créer ou clore une campagne ou un scénario : outils/partie.py. Combats, temps, lieux : combat.py, temps.py, lieu.py.
 """
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import threading
-from datetime import datetime
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -33,21 +45,34 @@ from urllib.parse import unquote, urlsplit
 SITE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SITE.parent / "outils"))
 from commun import (Campagne, Erreur, Jeu, ecrire_json, ecrire_texte, id_active, lire_json,  # noqa: E402
-                    liste_campagnes, verifier_id)
+                    liste_campagnes, liste_jeux, maintenant, verifier_id)
 from fiche import ajuster, controler, marquer_scenario, noter, valeurs  # noqa: E402
 import temps  # noqa: E402
 
 FICHIERS = {"/": ("index.html", "text/html; charset=utf-8"),
             "/style.css": ("style.css", "text/css; charset=utf-8"),
             "/app.js": ("app.js", "text/javascript; charset=utf-8"),
-            "/des.js": ("des.js", "text/javascript; charset=utf-8")}
+            "/des.js": ("des.js", "text/javascript; charset=utf-8"),
+            "/agent.js": ("agent.js", "text/javascript; charset=utf-8"),
+            "/agent.css": ("agent.css", "text/css; charset=utf-8"),
+            "/compte.js": ("compte.js", "text/javascript; charset=utf-8"),
+            "/connexion.js": ("connexion.js", "text/javascript; charset=utf-8"),
+            "/logo.svg": ("logo.svg", "image/svg+xml")}
+# Avec des comptes, sans session : la page de connexion, et ce qu'il lui faut.
+PUBLICS = {"/connexion.js", "/style.css", "/logo.svg"}
+COMPTE = re.compile(r"/api/comptes/([a-z0-9-]+)")
+VENDOR = SITE / "vendor" / "hardness"
+TYPES_VENDOR = {".js": "text/javascript; charset=utf-8", ".wasm": "application/wasm", ".gz": "application/gzip"}
 IMAGES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
           ".svg": "image/svg+xml"}
 PORTRAIT = re.compile(r"/campagnes/([a-z0-9-]+)/(portraits|lieux)/([a-z0-9-]+\.(?:jpg|jpeg|png|webp|svg))")
 CARTE = re.compile(r"/jeux/([a-z0-9-]+)/carte")
+PRETIRE = re.compile(r"/jeux/([a-z0-9-]+)/pretires/([a-z0-9-]+)/portrait")
 CACHES = ("portrait_description", "image_description", "carte_description", "secret", "secrets")
 JETS_AFFICHES = 40
 TAILLE_MAX = 1_000_000
+# Le meneur intégré envoie des portraits et toute sa conversation.
+TAILLES = {"/api/espace": 64_000_000, "/api/nextcloud/espace": 64_000_000, "/api/ia/chat": 16_000_000}
 CHAMPS_CAMPAGNE = {"titre", "resume", "cadre"}
 CHAMPS_SCENARIO = {"titre", "lieu", "chapitre", "scene", "presents", "objectifs", "resume", "precedemment"}
 CHAMPS_DOCUMENT = {"titre", "texte", "type", "provenance"}
@@ -152,7 +177,7 @@ def ecrire_document(c, ident, corps):
     ancien = lire_json(chemin) or {}
     # Trouvé une fois pour toutes : une correction garde le scénario et le moment d'origine.
     origine = {k: ancien[k] for k in ("scenario", "date", "moment") if k in ancien} or {
-        "scenario": c.lire().get("scenario"), "date": datetime.now().isoformat(timespec="seconds"),
+        "scenario": c.lire().get("scenario"), "date": maintenant().isoformat(timespec="seconds"),
         "moment": (temps.presenter(c) or {}).get("texte")}
     ecrire_json(chemin, {**corps, **origine})
     return {"ok": True}
@@ -189,8 +214,31 @@ def ecrire_fiche(methode, c, qui, corps):
     return {"ok": True, "jauges": jauges, "avertissements": avertissements}
 
 
+CORBEILLE = ".corbeille"
+
+
+def supprimer_campagne(c, corps):
+    """Met la campagne à la corbeille : donnees/.corbeille/ID-DATE et secrets/.corbeille/ID-DATE.
+    Pour la récupérer, remettre ces deux dossiers à leur place sous le nom ID. Il faut recopier son titre :
+    une demande vient du joueur, sur la page, jamais du meneur."""
+    titre = c.lire().get("titre", "")
+    if not isinstance(corps.get("confirmation"), str) or corps["confirmation"].strip() != titre.strip():
+        raise Refus(400, "Pour confirmer, recopier exactement le titre de la campagne.")
+    nom = f"{c.id}-{maintenant().strftime('%Y%m%d-%H%M%S')}"
+    for dossier in (c.donnees, c.secrets):
+        if dossier.exists():
+            bac = dossier.parent / CORBEILLE
+            bac.mkdir(parents=True, exist_ok=True)
+            dossier.rename(bac / nom)
+    actif = c.donnees.parent / "actif.json"
+    if id_active() == c.id:
+        actif.unlink(missing_ok=True)
+    return {"ok": True, "corbeille": f"{CORBEILLE}/{nom}"}
+
+
 C = r"/api/campagnes/([^/]+)"
 ROUTES = [
+    ("DELETE", r"/api/campagnes/([a-z0-9-]+)", supprimer_campagne),
     ("PATCH", C, ecrire_campagne),
     ("PUT", C + "/notes", ecrire_notes),
     ("PATCH", C + "/scenarios/([^/]+)", ecrire_scenario),
@@ -200,6 +248,50 @@ ROUTES = [
     ("PUT", C + "/fiches/([^/]+)", partial(ecrire_fiche, "PUT")),
     ("POST", C + "/fiches/([^/]+)/ajuster", partial(ecrire_fiche, "POST")),
 ]
+
+
+def appeler(methode, chemin, corps=None):
+    """L'API sans HTTP : (code, réponse). Sert au serveur et à --api."""
+    try:
+        if methode == "GET":
+            if chemin == "/api/etat":
+                return 200, etat()
+            if chemin == "/api/jeux":
+                return 200, jeux()
+            m = re.fullmatch(C + "(/notes)?", chemin)
+            if m:
+                return 200, (lire_notes if m[2] else etat_campagne)(Campagne(m[1]))
+            raise Refus(404, "Adresse inconnue. Voir l'en-tête de site/serveur.py.")
+        if not isinstance(corps, dict):
+            raise Refus(400, "Objet JSON attendu.")
+        for methode_route, motif, fonction in ROUTES:
+            m = re.fullmatch(motif, chemin)
+            if m and methode == methode_route:
+                with VERROU:
+                    campagne, *suite = m.groups()
+                    return 200, fonction(Campagne(campagne), *suite, corps)
+        raise Refus(404, "Adresse ou méthode inconnue. Voir l'en-tête de site/serveur.py.")
+    except Refus as e:
+        return e.code, e.corps
+    except Erreur as e:
+        return (404 if methode == "GET" else 400), {"erreur": str(e)}
+    except (OSError, ValueError, KeyError) as e:
+        return 500, {"erreur": f"{'Lecture' if methode == 'GET' else 'Écriture'} impossible : {e}"}
+
+
+def ligne_de_commande(methode, chemin):
+    corps = None
+    if methode != "GET":
+        try:
+            corps = json.loads(sys.stdin.read() or "{}")
+        except ValueError as e:
+            corps = e
+    code, reponse = (400, {"erreur": f"JSON incorrect : {corps}"}) if isinstance(corps, ValueError) \
+        else appeler(methode.upper(), urlsplit(chemin).path, corps)
+    print(json.dumps(reponse, ensure_ascii=False, indent=1))
+    if code != 200:
+        print(f"HTTP {code}", file=sys.stderr)
+    return 0 if code == 200 else 1
 
 
 # ---------- Lecture ----------
@@ -248,6 +340,22 @@ def etat():
     return {"active": id_active(), "campagnes": campagnes, "erreurs": erreurs}
 
 
+def jeux():
+    """Les jeux et leurs personnages prêts à jouer, pour choisir avant de commencer."""
+    sortie = []
+    for ident in liste_jeux():
+        j = Jeu(ident)
+        pretires = []
+        for d in sorted((j.dossier / "pretires").glob("*/personnage.json")):
+            f = lire_json(d)
+            portrait = d.parent / "portraits" / (f.get("portrait") or "-")
+            pretires.append({"id": d.parent.name, "nom": f.get("nom"), "description": f.get("description"),
+                             "portrait": f"/jeux/{ident}/pretires/{d.parent.name}/portrait" if portrait.is_file() else None})
+        sortie.append({"id": ident, "nom": j.manifeste.get("nom", ident), "description": j.manifeste.get("description"),
+                       "accent": (j.manifeste.get("theme") or {}).get("accent"), "pretires": pretires})
+    return {"jeux": sortie}
+
+
 def etat_campagne(c):
     erreurs = []
 
@@ -284,24 +392,84 @@ def etat_campagne(c):
 
 class Requete(BaseHTTPRequestHandler):
     def hote_local(self):
-        """Refuse les pages d'autres sites qui viseraient ce serveur par un faux nom de domaine."""
+        """Refuse les pages d'autres sites. Sans compte : aussi tout nom autre que cette machine (une page
+        d'un autre site pourrait viser ce serveur par un faux nom de domaine)."""
+        import comptes
         hote = self.headers.get("Host") or ""
         origine = self.headers.get("Origin")
+        if comptes.actifs():
+            return origine in (None, f"http://{hote}", f"https://{hote}")
         return (hote.rsplit(":", 1)[0] in ("127.0.0.1", "localhost")
                 and origine in (None, f"http://{hote}"))
+
+    def identifier(self):
+        """Le compte de la requête, d'après son cookie ; (avec_comptes, compte)."""
+        import comptes
+        self.jeton, self.cookie = None, None
+        for morceau in (self.headers.get("Cookie") or "").split(";"):
+            nom, _, valeur = morceau.strip().partition("=")
+            if nom == comptes.COOKIE:
+                self.jeton = valeur
+        avec = comptes.actifs()
+        compte = comptes.session(self.jeton) if avec else None
+        comptes.utiliser(compte)
+        return avec, compte
+
+    def adresse_client(self):
+        """Derrière un proxy (HEMJI_PROXY=1), l'adresse qu'il a vue : la dernière de X-Forwarded-For."""
+        transmises = self.headers.get("X-Forwarded-For") if os.environ.get("HEMJI_PROXY") == "1" else None
+        return transmises.split(",")[-1].strip() if transmises else self.client_address[0]
+
+    def poser_cookie(self, jeton, duree):
+        import comptes
+        securise = "https" in ((self.headers.get("X-Forwarded-Proto") or "") + (self.headers.get("Origin") or "")[:5])
+        self.cookie = (f"{comptes.COOKIE}={jeton}; Path=/; HttpOnly; SameSite=Strict; Max-Age={duree}"
+                       + ("; Secure" if securise else ""))
+
+    def api_comptes(self, chemin, corps, compte):
+        """Routes des comptes ; None si le chemin n'en est pas une."""
+        import comptes
+        methode = self.command
+        if methode == "POST" and chemin == "/api/connexion":
+            jeton, c = comptes.connexion(corps, self.adresse_client())
+            self.poser_cookie(jeton, comptes.DUREE_SESSION)
+            return comptes.public(c)
+        if compte is None:
+            raise comptes.Refus(401, "Connexion nécessaire.")
+        if methode == "POST" and chemin == "/api/deconnexion":
+            comptes.deconnexion(self.jeton)
+            self.poser_cookie("", 0)
+            return {"ok": True}
+        if methode == "PATCH" and chemin == "/api/compte/reglages":
+            return comptes.modifier_reglages(compte, corps)
+        if methode == "POST" and chemin == "/api/compte/mot-de-passe":
+            return comptes.changer_mot_de_passe(compte, corps, self.jeton)
+        if chemin.startswith("/api/comptes"):
+            if not compte.get("admin"):
+                raise comptes.Refus(403, "Réservé aux administrateurs.")
+            if methode == "POST" and chemin == "/api/comptes":
+                return comptes.creer(corps.get("id"), corps.get("mot_de_passe"), corps.get("admin") is True)
+            m = COMPTE.fullmatch(chemin)
+            if methode == "DELETE" and m:
+                return comptes.supprimer(m[1], par=compte)
+        return None
 
     def json(self, code, valeur):
         self.envoyer(code, "application/json; charset=utf-8", json.dumps(valeur, ensure_ascii=False).encode())
 
     def ecrire(self):
+        import comptes
+        import meneur
         try:
             if not self.hote_local():
                 raise Refus(403, "Accès refusé.")
+            avec_comptes, compte = self.identifier()
             # Ce type oblige un navigateur à demander l'accord du serveur, qui ne le donne pas aux autres sites.
             if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
                 raise Refus(415, "En-tête Content-Type: application/json attendu.")
+            chemin = unquote(urlsplit(self.path).path)
             taille = self.headers.get("Content-Length") or ""
-            if not taille.isdigit() or int(taille) > TAILLE_MAX:
+            if not taille.isdigit() or int(taille) > TAILLES.get(chemin, TAILLE_MAX):
                 raise Refus(413, "Contenu absent ou trop volumineux.")
             try:
                 corps = json.loads(self.rfile.read(int(taille)))
@@ -309,39 +477,85 @@ class Requete(BaseHTTPRequestHandler):
                 raise Refus(400, "JSON incorrect.")
             if not isinstance(corps, dict):
                 raise Refus(400, "Objet JSON attendu.")
-            chemin = unquote(urlsplit(self.path).path)
-            for methode, motif, fonction in ROUTES:
-                m = re.fullmatch(motif, chemin)
-                if m and methode == self.command:
-                    with VERROU:
-                        campagne, *suite = m.groups()
-                        return self.json(200, fonction(Campagne(campagne), *suite, corps))
-            raise Refus(404, "Adresse ou méthode inconnue. Voir l'en-tête de site/serveur.py.")
+            if avec_comptes:
+                reponse = self.api_comptes(chemin, corps, compte)
+                if reponse is not None:
+                    return self.json(200, reponse)
+            elif chemin in ("/api/connexion", "/api/deconnexion") or chemin.startswith("/api/compte"):
+                raise Refus(404, "Ce site n'a pas de comptes (voir site/comptes.py).")
+            if self.command == "POST" and chemin == "/api/espace":
+                return self.json(200, meneur.appliquer(corps))
+            if self.command == "POST" and chemin == "/api/nextcloud/espace":
+                import nuage
+                return self.json(200, nuage.appliquer(corps))
+            if self.command == "POST" and chemin == "/api/ia/chat":
+                return self.json(200, meneur.discuter(corps))
+            if self.command == "POST" and chemin.startswith("/api/commandes/"):
+                return self.json(200, meneur.lancer_commande(chemin.removeprefix("/api/commandes/"), corps))
+            code, reponse = appeler(self.command, chemin, corps)
+            if code >= 400:
+                self.close_connection = True
+            self.json(code, reponse)
         except Refus as e:
             self.close_connection = True
             self.json(e.code, e.corps)
-        except Erreur as e:
-            self.json(400, {"erreur": str(e)})
+        except (meneur.Refus, comptes.Refus) as e:
+            self.json(e.code, {"erreur": str(e)})
         except (OSError, ValueError) as e:
             self.json(500, {"erreur": f"Écriture impossible : {e}"})
 
-    do_POST = do_PUT = do_PATCH = ecrire
+    do_POST = do_PUT = do_PATCH = do_DELETE = ecrire
 
     def do_GET(self):
         if not self.hote_local():
             return self.envoyer(403, "text/plain; charset=utf-8", "Accès refusé".encode())
         chemin = unquote(urlsplit(self.path).path)
+        import comptes
+        import meneur
+        avec_comptes, compte = self.identifier()
+        if chemin == "/api/compte":
+            return self.json(200, {"comptes": avec_comptes, "connecte": compte is not None,
+                                   **(comptes.public(compte) if compte else {})})
+        if avec_comptes and compte is None:
+            # Sans session : la page de connexion, les fichiers de hardness et les images des jeux.
+            if chemin == "/":
+                return self.envoyer(200, "text/html; charset=utf-8", (SITE / "connexion.html").read_bytes())
+            if not (chemin in PUBLICS or chemin.startswith("/vendor/hardness/")
+                    or PRETIRE.fullmatch(chemin) or CARTE.fullmatch(chemin)):
+                return self.json(401, {"erreur": "Connexion nécessaire."})
         try:
-            if chemin == "/api/etat":
-                return self.json(200, etat())
-            m = re.fullmatch(C + "(/notes)?", chemin)
-            if m:
-                return self.json(200, (lire_notes if m[2] else etat_campagne)(Campagne(m[1])))
+            if chemin == "/api/comptes" and compte:
+                if not compte.get("admin"):
+                    return self.json(403, {"erreur": "Réservé aux administrateurs."})
+                return self.json(200, {"comptes": comptes.liste()})
+            if chemin == "/api/espace":
+                return self.json(200, meneur.instantane())
+            if chemin in ("/api/nextcloud", "/api/nextcloud/espace"):
+                import nuage
+                return self.json(200, nuage.etat() if chemin == "/api/nextcloud" else nuage.instantane())
+            if chemin == "/api/espace/base.tar.gz":
+                return self.envoyer(200, "application/gzip", meneur.archive_base())
+            if chemin == "/api/commandes/":
+                return self.json(200, meneur.liste_commandes())
+            if chemin == "/api/ia/modeles":
+                return self.json(200, meneur.modeles())
+            if chemin in ("/api/etat", "/api/jeux") or re.fullmatch(C + "(/notes)?", chemin):
+                return self.json(*appeler("GET", chemin))
+            if chemin.startswith("/vendor/hardness/"):
+                fichier = VENDOR / chemin.removeprefix("/vendor/hardness/")
+                if fichier.parent == VENDOR and fichier.is_file():
+                    # Fichiers d'une version précise de hardness : le navigateur les garde.
+                    return self.envoyer(200, TYPES_VENDOR.get(fichier.suffix, "text/plain; charset=utf-8"),
+                                        fichier.read_bytes(), cache="public, max-age=86400")
             if chemin in FICHIERS:
                 nom, mime = FICHIERS[chemin]
                 return self.envoyer(200, mime, (SITE / nom).read_bytes())
             m = PORTRAIT.fullmatch(chemin)
             image = Campagne(m[1]).donnees / m[2] / m[3] if m else None
+            m = PRETIRE.fullmatch(chemin)
+            if m:
+                f = lire_json(Jeu(m[1]).dossier / "pretires" / verifier_id(m[2]) / "personnage.json") or {}
+                image = Jeu(m[1]).dossier / "pretires" / m[2] / "portraits" / Path(f.get("portrait") or "-").name
             m = CARTE.fullmatch(chemin)
             if m and Jeu(m[1]).manifeste.get("carte"):
                 image = Jeu(m[1]).dossier / Jeu(m[1]).manifeste["carte"]["fichier"]
@@ -349,17 +563,23 @@ class Requete(BaseHTTPRequestHandler):
                 return self.envoyer(200, IMAGES[image.suffix], image.read_bytes())
         except Erreur as e:
             return self.json(404, {"erreur": str(e)})
+        except meneur.Refus as e:
+            return self.json(e.code, {"erreur": str(e)})
         except (OSError, ValueError, KeyError) as e:
             return self.json(500, {"erreur": f"Lecture impossible : {e}"})
         self.envoyer(404, "text/plain; charset=utf-8", "Page introuvable".encode())
 
-    def envoyer(self, code, mime, corps):
+    def envoyer(self, code, mime, corps, cache="no-cache"):
         self.send_response(code)
+        if getattr(self, "cookie", None):
+            self.send_header("Set-Cookie", self.cookie)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(corps)))
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", cache)
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'")
+        # wasm-unsafe-eval : le shell et Python du meneur intégré sont en WebAssembly.
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; "
+                                                    "img-src 'self' data: blob:; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(corps)
 
@@ -370,12 +590,22 @@ class Requete(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--port", type=int, default=8765)
-    port = p.parse_args().port
+    p.add_argument("--hote", default="127.0.0.1", help="adresse d'écoute ; autre que 127.0.0.1 : comptes obligatoires")
+    p.add_argument("--api", nargs=2, metavar=("METHODE", "CHEMIN"), help="appeler l'API sans serveur")
+    a = p.parse_args()
+    if a.api:
+        sys.exit(ligne_de_commande(*a.api))
+    port = a.port
+    import comptes
+    if a.hote not in ("127.0.0.1", "localhost", "::1") and not comptes.actifs():
+        raise SystemExit("Écouter au-delà de cette machine demande des comptes : "
+                         "python3 site/comptes.py ajouter NOM --admin")
     try:
-        serveur = ThreadingHTTPServer(("127.0.0.1", port), Requete)
+        serveur = ThreadingHTTPServer((a.hote, port), Requete)
     except OSError as e:
         raise SystemExit(f"Port {port} indisponible ({e.strerror}). Essayer --port {port + 1}.")
-    print(f"Site des campagnes : http://127.0.0.1:{port}  (Ctrl+C pour arrêter)", flush=True)
+    print(f"Site des campagnes : http://{'127.0.0.1' if a.hote == '0.0.0.0' else a.hote}:{port}"
+          f"{'  (avec comptes)' if comptes.actifs() else ''}  (Ctrl+C pour arrêter)", flush=True)
     try:
         serveur.serve_forever()
     except KeyboardInterrupt:

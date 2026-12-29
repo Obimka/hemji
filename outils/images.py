@@ -1,5 +1,15 @@
-"""Appel au générateur d'images, commun aux portraits et aux lieux."""
+"""Appel au générateur d'images, commun aux portraits et aux lieux.
+
+Deux façons de générer, dans cet ordre :
+  HEMJI_IMAGES_URL    une API d'images compatible OpenAI (…/v1), avec HEMJI_IMAGES_CLE et HEMJI_IMAGES_MODELE
+                      (défaut flux-2-klein-4b) : c'est ce qui sert sur un serveur hébergé ;
+  HEMJI_IMAGES        un script local (défaut : celui de la compétence cf-image-bridge de Claude Code).
+"""
+import base64
+import json
 import os
+import urllib.error
+import urllib.request
 import re
 import subprocess
 import sys
@@ -25,6 +35,16 @@ def generer(jeu, style, description):
     """
     if not jeu.manifeste.get(style):
         raise Erreur(f"Le jeu ne définit pas « {style} » dans jeu.json.")
+    if os.environ.get("HEMJI_IMAGE_FICHIER"):
+        return image_fournie(Path(os.environ["HEMJI_IMAGE_FICHIER"]))
+    if sys.platform == "wasi":
+        # Meneur intégré au site : Python tourne dans le navigateur, sans réseau ni sous-processus.
+        raise Erreur(f"Ici, l'image se génère d'abord avec la commande du shell `image`, puis se donne à "
+                     f"cet outil : image --jeu {jeu.id} --style {style.removeprefix('style_')} "
+                     f"--description \"…\" > .images/derniere, puis relance cette commande précédée de "
+                     f"HEMJI_IMAGE_FICHIER=.images/derniere")
+    if os.environ.get("HEMJI_IMAGES_URL"):
+        return par_api(f"{description.strip().rstrip('.')}. {jeu.manifeste[style]}")
     if not GENERATEUR.exists():
         raise SansGenerateur(f"Pas de générateur d'images sur cet ordinateur ({GENERATEUR}) : "
                      "joue sans images, sans le redire au joueur à chaque fois.")
@@ -36,6 +56,47 @@ def generer(jeu, style, description):
         if r.returncode or not images:
             raise Erreur("Image non créée : " + (r.stderr.strip() or r.stdout.strip()))
         return images[0].suffix, images[0].read_bytes()
+
+
+def par_api(invite):
+    """POST {url}/images/generations (format OpenAI, réponse en b64_json) : (extension, octets)."""
+    url = os.environ["HEMJI_IMAGES_URL"].rstrip("/") + "/images/generations"
+    cle = os.environ.get("HEMJI_IMAGES_CLE", "")
+    corps = {"model": os.environ.get("HEMJI_IMAGES_MODELE", "flux-2-klein-4b"), "prompt": invite,
+             "size": "1024x1024", "response_format": "b64_json"}
+    requete = urllib.request.Request(url, data=json.dumps(corps).encode(), headers={
+        "Content-Type": "application/json", **({"Authorization": f"Bearer {cle}"} if cle else {}),
+        # Cloudflare répond 403 (code 1010) au User-Agent par défaut de Python.
+        "User-Agent": "hemji/1"})
+    try:
+        with urllib.request.urlopen(requete, timeout=300) as r:
+            d = json.load(r)
+    except urllib.error.HTTPError as e:
+        raise Erreur(f"Image non créée : HTTP {e.code} {e.read()[:300].decode(errors='replace')}")
+    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+        raise Erreur(f"Image non créée : {getattr(e, 'reason', e)}")
+    try:
+        item = d["data"][0]
+        octets = base64.b64decode(item["b64_json"])
+    except (KeyError, IndexError, TypeError, ValueError):
+        raise Erreur("Image non créée : réponse sans b64_json.")
+    type_ = item.get("media_type") or d.get("media_type") or ""
+    extension = {"image/png": ".png", "image/webp": ".webp"}.get(type_)
+    if not extension:
+        extension = ".png" if octets.startswith(b"\x89PNG") else ".webp" if octets.startswith(b"RIFF") else ".jpg"
+    return extension, octets
+
+
+def image_fournie(chemin):
+    """Image déjà générée ailleurs (meneur intégré au site : commande `image` du shell) : (extension, octets)."""
+    if not chemin.is_file():
+        raise Erreur(f"HEMJI_IMAGE_FICHIER : {chemin} n'existe pas.")
+    octets = chemin.read_bytes()
+    for debut, extension in ((b"\x89PNG", ".png"), (b"\xff\xd8", ".jpg"), (b"RIFF", ".webp")):
+        if octets.startswith(debut):
+            return extension, octets
+    raise Erreur(f"HEMJI_IMAGE_FICHIER : {chemin} n'est pas une image (JPEG, PNG ou WebP) : "
+                 + octets[:200].decode(errors="replace"))
 
 
 def initiales(nom):

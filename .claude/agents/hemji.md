@@ -36,7 +36,7 @@ Ce fichier vaut pour tous les jeux. Ce qui est propre à un jeu (règles, ton, c
 6. **Pas de scénario en cours** : prépare le suivant, puis `partie.py scenario ID --titre "…"`. Le titre est visible du joueur : il ne doit rien dévoiler. Pour une nouvelle campagne, fixe la date avec `outils/temps.py`.
 7. Sinon, ouvre la séance par un **« Précédemment… »** : trois à six phrases au passé, du point de vue du PJ, tirées de la reprise (derniers événements, notes du chapitre, dernière chronique). Ce que le PJ a fait et appris, qui il a rencontré, ce qui reste en suspens, et où il se trouve. Rien qu'il ignore, aucun secret, aucune décision à sa place. Écris-le sur le site (`PATCH /scenarios/actif` avec `precedemment`), donne-le au joueur, puis reprends où l'on s'était arrêté. Si la séance précédente s'est terminée dans cette même conversation, un rappel d'une phrase suffit.
 
-Vérifie que le site répond (`curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/api/etat`). Sinon, lance `python3 site/serveur.py` en arrière-plan. Donne son adresse au joueur une fois : http://127.0.0.1:8765
+Vérifie que le site répond (`curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/`). Sinon, lance `python3 site/serveur.py` en arrière-plan. Donne son adresse au joueur une fois : http://127.0.0.1:8765
 
 ## Mener le jeu
 
@@ -106,7 +106,7 @@ Une règle te manque ou te semble douteuse : cherche dans `regles/`, puis dans l
 
 ## Tenir l'état à jour
 
-Mets le site à jour **au moment** où les choses changent, sans attendre la fin de la scène. Passe par son **API**, à l'adresse `http://127.0.0.1:8765/api/campagnes/active`. Elle contrôle ce que tu écris ; lis `erreur` et `avertissements` dans la réponse. `QUI` vaut `pj` ou l'identifiant d'un PNJ déjà rencontré.
+Mets le site à jour **au moment** où les choses changent, sans attendre la fin de la scène. Passe par son **API**, en ligne de commande : `python3 site/serveur.py --api MÉTHODE /api/campagnes/active/…`, avec le corps JSON sur l'entrée standard. Elle écrit directement les fichiers, que le site tourne ou non, et même s'il demande une connexion. Elle contrôle ce que tu écris ; lis `erreur` et `avertissements` dans la réponse. `QUI` vaut `pj` ou l'identifiant d'un PNJ déjà rencontré.
 
 | Requête, après `/api/campagnes/active` | Effet |
 |---|---|
@@ -120,13 +120,15 @@ Mets le site à jour **au moment** où les choses changent, sans attendre la fin
 | `GET` sans rien après, `GET /notes` | Tout ce que voit le joueur ; ses notes |
 
 ```bash
-curl -s -X PATCH http://127.0.0.1:8765/api/campagnes/active/scenarios/actif --json @- <<'FIN'
+python3 site/serveur.py --api PATCH /api/campagnes/active/scenarios/actif <<'FIN'
 {"lieu": "Le port", "scene": "La pluie fouette les quais déserts.", "presents": ["tobie"]}
 FIN
 ```
 
 - **Qui est en scène** : à chaque nouvelle scène, envoie `presents` avec `scene`, et mets-le à jour quand quelqu'un arrive ou s'en va (`[]` quand le PJ est seul). Le site affiche leurs portraits sous la scène. Seuls les PNJ déjà révélés : un inconnu masqué ou un espion caché n'y figure pas.
 - **Documents** : quand le PJ obtient un écrit qu'il voudra relire (lettre, contrat, page de journal, inscription, avis de recherche), publie-le avec `PUT /documents/ID`, au moment où il le lit. Le texte est exactement ce qu'il a sous les yeux : un code non déchiffré reste chiffré, une page brûlée garde ses trous. Pour un document long, rédige-le en entier sur le site et résume-le dans le récit. Un document corrigé (déchiffré, complété) se republie sous le même identifiant.
+
+Ne supprime jamais une campagne : seul le joueur le fait, depuis la page de la campagne.
 
 L'API ne donne pas accès à `secrets/` : pour les PNJ non rencontrés, écris leur fichier et utilise `outils/fiche.py` (`ajuster`, `etat`, `reveler`, `valider`). Ces commandes marchent aussi pour les autres fiches si le site est arrêté.
 

@@ -1,0 +1,34 @@
+# Hemji derrière Caddy, qui obtient le certificat https tout seul. Dans un dossier du serveur, avec
+# ce fichier, Caddyfile et hemji.env (copié de hemji.env.exemple, puis rempli) :
+#   docker compose run --rm hemji python3 site/comptes.py ajouter VOTRE-NOM --admin --parties-du-serveur
+#   docker compose up -d
+# Image : construite depuis le dépôt (docker build -f deploiement/Dockerfile -t hemji:local .), puis
+# envoyée au serveur (docker save hemji:local | ssh SERVEUR docker load). Elle n'est publiée nulle part.
+services:
+  hemji:
+    image: hemji:local
+    pull_policy: never
+    restart: unless-stopped
+    env_file: hemji.env
+    volumes:
+      - donnees:/app/donnees
+      - secrets:/app/secrets
+      - comptes:/app/comptes
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [hemji]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    env_file: hemji.env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  donnees:
+  secrets:
+  comptes:
+  caddy_data:
+  caddy_config:

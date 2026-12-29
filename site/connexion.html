@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion : Hemji</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="connexion">
+<main>
+  <form id="connexion" class="panneau">
+    <img class="logo" src="/logo.svg" alt="" width="72" height="72">
+    <h1>Hemji</h1>
+    <p class="discret">Connecte-toi pour retrouver tes parties.</p>
+    <label>Identifiant <input name="id" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
+    <label>Mot de passe <input name="mot_de_passe" type="password" autocomplete="current-password" required></label>
+    <p id="erreur" class="erreur" role="alert" hidden></p>
+    <button type="submit">Se connecter</button>
+    <p class="discret petit">Pas de compte ? Demande-le à la personne qui héberge ce site.</p>
+  </form>
+</main>
+<script defer src="/connexion.js"></script>
+</body>
+</html>

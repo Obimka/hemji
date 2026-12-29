@@ -1,0 +1,14 @@
+# Jamais dans l'image : parties, comptes, livres scannés, jeux sous droits.
+.git
+donnees
+secrets
+comptes
+Fading suns
+jeux/fading-suns
+**/*.pdf
+site/vendor
+**/__pycache__
+**/*.pyc
+windows
+.claude/settings.local.json
+deploiement/hemji.env

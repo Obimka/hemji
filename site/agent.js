@@ -1,0 +1,826 @@
+// Meneur intégré : Hemji dans la page, avec un shell et Python dans le navigateur (hardness, en WebAssembly).
+//
+// La boucle de l'agent tourne ici : elle appelle le modèle par le serveur (/api/ia/chat, la clé reste
+// sur le serveur) et exécute ses outils dans le shell. Les fichiers de la partie vivent selon le stockage :
+//   serveur : donnees/ et secrets/ du serveur, chargés au démarrage, chaque changement renvoyé (/api/espace) ;
+//   local   : dans ce navigateur (IndexedDB). La page lit alors la partie ici même, par le même serveur.py ;
+//   nextcloud : dans un dossier Nextcloud, par le serveur qui relaie (/api/nextcloud/espace, site/nuage.py).
+//               La page lit la partie ici même, comme en mode local.
+// Les outils et les jeux viennent du serveur, en lecture seule (/api/espace/base.tar.gz).
+import { HardnessWorker, hardnessTools } from "/vendor/hardness/hardness-async.js";
+import { IndexedDBStore } from "/vendor/hardness/stores.js";
+
+const ACCUEIL = "/home/user";
+const MAX_TOURS = 80;           // appels au modèle pour une seule réponse au joueur
+const MAX_SORTIE = 12000;       // caractères d'une sortie d'outil renvoyés au modèle
+// Avec des comptes, chacun a ses réglages, ses conversations et ses parties locales dans ce navigateur.
+const moi = await window.fetch("/api/compte").then(r => r.json()).catch(() => ({}));
+const CLE = "hemji.meneur." + (moi.connecte ? `${moi.id}.` : "");
+// Nextcloud n'est proposé que si le serveur en a la configuration.
+const nuage = await window.fetch("/api/nextcloud").then(r => r.json()).catch(() => ({}));
+const STOCKAGES = {
+  serveur: "Sur le serveur",
+  local: "Dans ce navigateur",
+  ...(nuage.configure ? { nextcloud: `Sur Nextcloud (${nuage.dossier})` } : {}),
+};
+const stockage = Object.hasOwn(STOCKAGES, localStorage[CLE + "stockage"]) ? localStorage[CLE + "stockage"] : "serveur";
+const pageIci = stockage !== "serveur";  // la page lit la partie dans le navigateur
+const adresse = chemin => new URL(chemin, location.href).href;
+
+/* ---------- Le shell ---------- */
+async function json(chemin, corps, signal) {
+  const r = await fetchServeur(chemin, corps === undefined ? { signal } : {
+    method: "POST", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps),
+  });
+  const valeur = await r.json().catch(() => ({ erreur: `HTTP ${r.status}` }));
+  if (!r.ok) throw new Error(valeur.erreur || `HTTP ${r.status}`);
+  return valeur;
+}
+
+// Stockage « serveur » : le serveur garde donnees/ et secrets/ ; le reste ne vit qu'ici.
+const magasinServeur = {
+  load: () => json("/api/espace"),
+  apply: changes => json("/api/espace", changes),
+  clear: async () => {},  // jamais : le serveur garde la partie
+};
+// Stockage « nextcloud » : pareil, mais le serveur relaie vers un dossier Nextcloud.
+const magasinNextcloud = {
+  load: () => json("/api/nextcloud/espace"),
+  apply: changes => json("/api/nextcloud/espace", changes),
+  clear: async () => {},
+};
+const MAGASINS = { serveur: () => magasinServeur, local: () => new IndexedDBStore(moi.connecte ? `hemji-${moi.id}` : "hemji"), nextcloud: () => magasinNextcloud };
+
+const fetchServeur = window.fetch.bind(window);
+let shell = null;
+let instantanes = new Map();  // adresse de l'API -> promesse de {code, corps}, en mode local
+let pret = null;  // promesse du shell, lancée une fois le panneau en place
+
+async function demarrer() {
+  statut("Préparation du shell et de Python…");
+  shell = await HardnessWorker.start({
+    wasmURL: adresse("/vendor/hardness/hardness.wasm"),
+    workerURL: adresse("/vendor/hardness/hardness-worker.js"),
+    store: MAGASINS[stockage](),
+    modules: {
+      python3: { source: adresse("/vendor/hardness/python.wasm"), description: "CPython 3.15" },
+      ...hardnessTools(adresse("/vendor/hardness/hardness-tools.wasm")),
+    },
+    base: [
+      { path: "/usr/local/lib", source: adresse("/vendor/hardness/python-lib-compiled.tar.gz") },
+      { path: ACCUEIL, source: adresse("/api/espace/base.tar.gz") },
+    ],
+    remoteCommands: { url: adresse("/api/commandes"), timeout: 180000 },
+    config: { timeout_ms: 120000 },
+    onChanges: () => { instantanes = new Map(); },
+    onStoreError: e => statut(`Partie non enregistrée ${stockage === "nextcloud" ? "sur Nextcloud" : "sur le serveur"} : ${e.message}`, true),
+  });
+  await shell.exec("mkdir -p donnees secrets .images");
+  statut("");
+  return shell;
+}
+
+// Python ne connaît que l'heure UTC dans le navigateur : chaque script reçoit le décalage de la page.
+async function executer(script, { signal, onOutput } = {}) {
+  await pret;
+  const decalage = -new Date().getTimezoneOffset();
+  return shell.exec(`export HEMJI_DECALAGE_MINUTES=${decalage}\n${script}`, { signal, onOutput });
+}
+
+/* ---------- Mode local : la page lit la partie dans le navigateur ---------- */
+const CORPS = "FIN_DU_CORPS_HEMJI";
+async function api(methode, chemin, corps) {
+  const entree = methode === "GET" ? "" : ` <<'${CORPS}'\n${corps || "{}"}\n${CORPS}`;
+  const r = await executer(`python3 -B site/serveur.py --api ${methode} '${chemin.replace(/'/g, "")}'${entree}`);
+  const code = r.exit_code === 0 ? 200 : Number(/HTTP (\d+)/.exec(r.stderr)?.[1] || 500);
+  try {
+    return { code, corps: await images(JSON.parse(r.stdout)) };
+  } catch {
+    return { code: 500, corps: { erreur: r.stderr || "Réponse illisible." } };
+  }
+}
+
+// Les portraits et les lieux sont dans le navigateur : la page les reçoit en adresses blob:.
+const blobs = new Map();
+const IMAGE = /^\/campagnes\/([a-z0-9-]+)\/(portraits|lieux)\/([a-z0-9-]+\.(jpg|jpeg|png|webp|svg))(\?.*)?$/;
+async function images(valeur) {
+  if (typeof valeur === "string") {
+    const m = IMAGE.exec(valeur);
+    if (!m) return valeur;
+    if (!blobs.has(valeur)) {
+      const type = { svg: "image/svg+xml", png: "image/png", webp: "image/webp" }[m[4]] || "image/jpeg";
+      blobs.set(valeur, shell.readBytes(`${ACCUEIL}/donnees/${m[1]}/${m[2]}/${m[3]}`)
+        .then(o => URL.createObjectURL(new Blob([o], { type }))).catch(() => null));
+    }
+    return blobs.get(valeur);
+  }
+  if (Array.isArray(valeur)) return Promise.all(valeur.map(images));
+  if (valeur && typeof valeur === "object") {
+    const sortie = {};
+    for (const [k, v] of Object.entries(valeur)) sortie[k] = await images(v);
+    return sortie;
+  }
+  return valeur;
+}
+
+if (pageIci) {
+  window.fetch = async (entree, init = {}) => {
+    const url = new URL(typeof entree === "string" ? entree : entree.url, location.href);
+    if (url.origin !== location.origin || !/^\/api\/(etat$|campagnes\/)/.test(url.pathname)) {
+      return fetchServeur(entree, init);
+    }
+    await pret;
+    const methode = (init.method || "GET").toUpperCase();
+    let reponse;
+    if (methode === "GET") {
+      if (!instantanes.has(url.pathname)) instantanes.set(url.pathname, api("GET", url.pathname));
+      reponse = await instantanes.get(url.pathname);
+    } else {
+      reponse = await api(methode, url.pathname, init.body);
+    }
+    return new Response(JSON.stringify(reponse.corps), { status: reponse.code, headers: { "Content-Type": "application/json" } });
+  };
+}
+
+// Mode serveur : les notes du joueur changent sur le serveur, par la page ; le meneur doit lire les dernières.
+async function rafraichirNotes() {
+  if (stockage !== "serveur") return;
+  const etat = await json("/api/etat");
+  for (const c of etat.campagnes || []) {
+    const { texte } = await json(`/api/campagnes/${encodeURIComponent(c.id)}/notes`);
+    const chemin = `${ACCUEIL}/donnees/${c.id}/notes.md`;
+    const actuel = await shell.readFile(chemin).catch(() => "");
+    if (texte && texte !== actuel) await shell.writeFile(chemin, texte);
+  }
+}
+
+/* ---------- Dés ---------- */
+// La page n'anime un jet que sur la page de la campagne. Ici, on suit la campagne active où que soit le joueur :
+// des.js (Des.arrivee) retient les jets déjà vus, et n'anime que les nouveaux.
+async function suivreDes() {
+  if (typeof Des === "undefined") return;
+  try {
+    await shell.flush();  // mode serveur : que le jet soit arrivé sur le serveur avant de relire
+    const r = await window.fetch("/api/campagnes/active");
+    if (r.ok) Des.arrivee(await r.json());
+  } catch { /* pas de campagne active, ou site injoignable : rien à animer */ }
+}
+
+/* ---------- Outils du modèle ---------- */
+const fonction = (name, description, properties, required) =>
+  ({ type: "function", function: { name, description, parameters: { type: "object", properties, required } } });
+const OUTILS = [
+  fonction("shell", "Exécute un script dans le shell POSIX (python3, outils courants, sans réseau), dans /home/user. " +
+    "Renvoie le code de sortie, la sortie et les erreurs.", { script: { type: "string" } }, ["script"]),
+  fonction("lire", "Lit un fichier texte, en entier ou à partir d'une ligne.", {
+    chemin: { type: "string", description: "Relatif à /home/user, ou absolu." },
+    debut: { type: "integer", description: "Première ligne, à partir de 1." },
+    nombre: { type: "integer", description: "Nombre de lignes (défaut : 2000)." },
+  }, ["chemin"]),
+  fonction("ecrire", "Écrit un fichier texte en entier (dossiers créés au besoin).", {
+    chemin: { type: "string" }, contenu: { type: "string" },
+  }, ["chemin", "contenu"]),
+  fonction("agent", "Confie une tâche à un subagent de .claude/agents/ (par exemple chroniqueur), avec les mêmes " +
+    "outils. Renvoie son compte rendu.", {
+    nom: { type: "string" }, consigne: { type: "string", description: "Tout ce dont il a besoin : il ne voit pas la conversation." },
+  }, ["nom", "consigne"]),
+];
+
+const absolu = chemin => (chemin.startsWith("/") ? chemin : `${ACCUEIL}/${chemin}`);
+const guillemets = s => `'${String(s).replace(/'/g, "'\\''")}'`;
+function couper(texte) {
+  if (texte.length <= MAX_SORTIE) return texte;
+  const moitie = MAX_SORTIE / 2;
+  return `${texte.slice(0, moitie)}\n[… ${texte.length - MAX_SORTIE} caractères coupés …]\n${texte.slice(-moitie)}`;
+}
+
+async function outil(nom, args, signal, profondeur) {
+  try {
+    if (nom === "shell") {
+      const r = await executer(String(args.script ?? ""), { signal });
+      if (/\bdes\.py\b|\bcombat\.py\b/.test(args.script)) await suivreDes();
+      return couper(`code de sortie ${r.exit_code}\n${r.stdout}${r.stderr ? `\n[erreurs]\n${r.stderr}` : ""}`);
+    }
+    if (nom === "lire") {
+      await pret;
+      const lignes = (await shell.readFile(absolu(args.chemin))).split("\n");
+      const debut = Math.max(1, Number(args.debut) || 1);
+      const extrait = lignes.slice(debut - 1, debut - 1 + (Number(args.nombre) || 2000));
+      return couper(extrait.join("\n") + (debut - 1 + extrait.length < lignes.length ? `\n[… ${lignes.length} lignes en tout]` : ""));
+    }
+    if (nom === "ecrire") {
+      const chemin = absolu(args.chemin);
+      await executer(`mkdir -p ${guillemets(chemin.replace(/\/[^/]*$/, "") || "/")}`);
+      await shell.writeFile(chemin, String(args.contenu ?? ""));
+      return `${chemin} écrit.`;
+    }
+    if (nom === "agent") {
+      if (profondeur > 0) return "Un subagent ne peut pas en lancer un autre.";
+      if (!/^[a-z0-9-]+$/.test(args.nom || "")) return "Nom de subagent incorrect.";
+      const consignes = await shell.readFile(`${ACCUEIL}/.claude/agents/${args.nom}.md`).catch(() => null);
+      if (!consignes) return `Pas de subagent « ${args.nom} » dans .claude/agents/.`;
+      const fil = [{ role: "user", content: String(args.consigne ?? "") }];
+      return await boucle(await systeme(consignes), fil, OUTILS.filter(o => o.function.name !== "agent"),
+        signal, profondeur + 1, `Le ${args.nom}`);
+    }
+    return `Outil inconnu : ${nom}.`;
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    return `Erreur : ${e.message}`;
+  }
+}
+
+// Ce que fait le meneur, en mots du joueur : la ligne d'activité sous la conversation.
+const ACTIVITES = [
+  [/\bdes\.py\b/, "lance les dés"],
+  [/\bimage\b[^\n]*--style\s+lieu/, "dessine le lieu"],
+  [/\bimage\b[^\n]*--style\s+carte/, "dessine une carte"],
+  [/(^|[\s;&|(])image\s+--/, "dessine un portrait"],
+  [/\b(portrait|lieu)\.py\b/, "accroche l'image à la fiche"],
+  [/(^|[\s;&|(])wiki\s/, "consulte le wiki des règles"],
+  [/\bmemoire\.py\s+(fait|corriger)/, "note ce qui vient d'être établi"],
+  [/\bmemoire\.py\s+controle/, "vérifie la cohérence de l'histoire"],
+  [/\bmemoire\.py/, "fouille sa mémoire"],
+  [/\bcombat\.py/, "gère le combat"],
+  [/\btemps\.py/, "fait avancer le temps"],
+  [/\bfiche\.py/, "tient la fiche à jour"],
+  [/\bpartie\.py\s+(campagne|scenario|pretire)/, "prépare la partie"],
+  [/\bpartie\.py/, "regarde où en est la partie"],
+  [/serveur\.py\s+--api\s+GET/, "regarde la page de la campagne"],
+  [/serveur\.py\s+--api/, "met la page de la campagne à jour"],
+  [/\/chroniques\//, "écrit la chronique"],
+  [/\bsecrets\/[^\s]*\/notes\//, "prend ses notes de MJ"],
+  [/\bsecrets\//, "relit ses secrets de MJ"],
+  [/\bregles\/|\bmj\.md\b/, "consulte les règles"],
+  [/\bpretires\//, "regarde le personnage prêt à jouer"],
+  [/\bjeux\//, "consulte le livre du jeu"],
+];
+function decrire(nom, args, acteur) {
+  if (nom === "agent") return `${acteur} confie la suite au ${args.nom || "subagent"}…`;
+  const texte = String(nom === "shell" ? args.script : args.chemin ?? "");
+  const trouve = ACTIVITES.find(([motif]) => motif.test(texte));
+  if (trouve) return `${acteur} ${trouve[1]}…`;
+  return `${acteur} ${nom === "ecrire" ? "écrit" : nom === "lire" ? "relit ses documents" : "prépare la suite"}…`;
+}
+const majuscule = t => t.charAt(0).toUpperCase() + t.slice(1);
+
+const sansEntete = texte => texte.replace(/^---\n[\s\S]*?\n---\n/, "");
+async function systeme(consignes, fin = "") {
+  await pret;
+  const ici = await shell.readFile(`${ACCUEIL}/site/meneur.md`);
+  return `${ici}\n\n---\n\n${sansEntete(consignes)}${fin ? `\n\n---\n\n${fin}` : ""}`;
+}
+
+async function boucle(invite, fil, outils, signal, profondeur = 0, acteur = "Hemji") {
+  for (let tour = 0; tour < MAX_TOURS; tour++) {
+    indiquer(`${majuscule(acteur)} réfléchit…`);
+    const r = await json("/api/ia/chat", {
+      model: choixModele.value, max_tokens: 16384, tools: outils,
+      messages: [{ role: "system", content: invite }, ...fil],
+    }, signal);
+    const m = r.choices?.[0]?.message;
+    if (!m) throw new Error("Réponse vide du modèle.");
+    const message = { role: "assistant", content: m.content || "" };
+    if (m.tool_calls?.length) message.tool_calls = m.tool_calls;
+    fil.push(message);
+    montrer(message, profondeur);
+    if (!message.tool_calls) return message.content;
+    for (const appel of message.tool_calls) {
+      let args = null;
+      try { args = JSON.parse(appel.function.arguments || "{}"); } catch { /* signalé au modèle */ }
+      if (args) indiquer(decrire(appel.function.name, args, majuscule(acteur)));
+      const sortie = args ? await outil(appel.function.name, args, signal, profondeur) : "Arguments JSON incorrects.";
+      const reponse = { role: "tool", tool_call_id: appel.id, content: sortie };
+      fil.push(reponse);
+      montrer(reponse, profondeur);
+    }
+  }
+  return "J'ai atteint le nombre maximal d'étapes pour une seule réponse.";
+}
+
+/* ---------- Action proposée ---------- */
+// Hemji termine sa réponse par « Suggestion : … » : retirée du récit, elle attend dans le champ de saisie.
+const SUGGESTION = /(?:^|\n)[ \t>*_]*Suggestion[*_]*[ \t\u00a0]*:[ \t\u00a0*_]*([^\n]*\S)\s*$/i;
+const nettoyer = t => t.replace(/^[\s*_«"“\u00a0]+|[\s*_»"”\u00a0]+$/g, "");
+const suggestion = texte => nettoyer(SUGGESTION.exec(texte || "")?.[1] || "");
+const sansSuggestion = texte => (texte || "").replace(SUGGESTION, "").trimEnd();
+
+const SOUFFLEUR = "Tu souffles au joueur d'une partie de jeu de rôle sa prochaine réplique à Hemji, le maître de jeu. " +
+  "Écris ce que le joueur pourrait répondre maintenant : à la première personne, en une phrase de moins de vingt mots. " +
+  "En jeu, c'est ce que fait ou dit son personnage, d'après ce qu'il sait et ce qu'il cherche, sans solution qu'il ignore. " +
+  "Si Hemji vient de poser une question, c'est une réponse simple à cette question. " +
+  "Réponds seulement par cette phrase, sans guillemets ni commentaire.";
+// Le modèle a oublié la suggestion : un court appel à part, sur la fin de la conversation, sans outils.
+async function suggerer(signal) {
+  const visibles = conversation.filter(m => (m.role === "user" || m.role === "assistant") && m.content?.trim())
+    .slice(-6).map(m => `${m.role === "user" ? "Joueur" : "Hemji"} : ${sansSuggestion(m.content)}`).join("\n\n");
+  try {
+    const r = await json("/api/ia/chat", {
+      model: choixModele.value, max_tokens: 200,
+      messages: [
+        { role: "system", content: SOUFFLEUR },
+        { role: "user", content: `Fin de la conversation :\n\n${visibles}\n\nRéplique du joueur :` },
+      ],
+    }, signal);
+    const texte = r.choices?.[0]?.message?.content || "";
+    return suggestion(texte) || nettoyer(texte.split("\n").find(l => l.trim()) || "");
+  } catch {
+    return "";
+  }
+}
+
+function proposer(texte) {
+  if (!texte || (saisie.value.trim() && !saisie.classList.contains("suggestion"))) return;
+  saisie.value = texte;
+  saisie.classList.add("suggestion");
+  if (document.activeElement === saisie) saisie.select();
+}
+
+/* ---------- Conversation ---------- */
+let conversation = [];
+try { conversation = JSON.parse(localStorage[CLE + "conversation." + stockage] || "[]"); } catch { conversation = []; }
+const garder = () => {
+  try { localStorage[CLE + "conversation." + stockage] = JSON.stringify(conversation); }
+  catch { statut("Conversation trop longue pour être gardée dans ce navigateur : ouvre-en une nouvelle.", true); }
+};
+
+let enCours = null;
+async function envoyer(texte) {
+  enCours = new AbortController();
+  basculer(true);
+  conversation.push({ role: "user", content: texte });
+  suivre = true;
+  montrer(conversation.at(-1));
+  garder();
+  try {
+    await pret;
+    await rafraichirNotes();
+    const consignes = await shell.readFile(`${ACCUEIL}/.claude/agents/hemji.md`);
+    await suivreDes();  // retient les jets déjà faits, pour n'animer que ceux de ce tour
+    const fin = await shell.readFile(`${ACCUEIL}/site/meneur-suggestion.md`).catch(() => "");
+    const reponse = await boucle(await systeme(consignes, fin), conversation, OUTILS, enCours.signal);
+    proposer(suggestion(reponse) || await suggerer(enCours.signal));
+  } catch (e) {
+    if (!enCours.signal.aborted) statut(e.message, true);
+  } finally {
+    // Un appel d'outil sans réponse rendrait la conversation invalide pour le modèle.
+    const dernier = conversation.at(-1);
+    if (dernier?.tool_calls) {
+      for (const a of dernier.tool_calls) conversation.push({ role: "tool", tool_call_id: a.id, content: "Interrompu par le joueur." });
+    }
+    garder();
+    enCours = null;
+    basculer(false);
+    chargerGlossaire();  // nouveaux PNJ, lieux ou compétences de ce tour
+  }
+}
+
+/* ---------- Panneau ---------- */
+function el(balise, attributs = {}, ...enfants) {
+  const e = document.createElement(balise);
+  for (const [k, v] of Object.entries(attributs)) if (v != null) e.setAttribute(k, v);
+  e.append(...enfants.filter(x => x != null));
+  return e;
+}
+
+// Markdown réduit : gras, italique, code, citations et listes. Tout passe par textContent.
+function enLigne(texte) {
+  const morceaux = [];
+  const motif = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`)/g;
+  let fin = 0;
+  for (const m of texte.matchAll(motif)) {
+    morceaux.push(texte.slice(fin, m.index));
+    const t = m[0];
+    morceaux.push(t.startsWith("**") ? el("strong", {}, t.slice(2, -2)) : t.startsWith("`") ? el("code", {}, t.slice(1, -1)) : el("em", {}, t.slice(1, -1)));
+    fin = m.index + t.length;
+  }
+  morceaux.push(texte.slice(fin));
+  return morceaux;
+}
+// Hors jeu, selon les consignes de Hemji : entre parenthèses, en italique, ou annoncé « Hors jeu : ».
+// La première parenthèse ferme-t-elle à la toute fin ? « (a) et (b) » : non.
+function entoure(t) {
+  let profondeur = 0;
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === "(") profondeur++;
+    else if (t[i] === ")" && --profondeur === 0 && i < t.length - 1) return false;
+  }
+  return profondeur === 0;
+}
+function horsJeu(paragraphe) {
+  let t = paragraphe.trim(), vu = false;
+  const italique = /^\*([^*]+)\*$/.exec(t) || /^_([^_]+)_$/.exec(t);
+  if (italique) { t = italique[1].trim(); vu = true; }
+  if (t.startsWith("(") && t.endsWith(")") && entoure(t)) { t = t.slice(1, -1).trim(); vu = true; }
+  const annonce = /^(?:\*\*)?hors[- ]jeu(?:\*\*)?\s*[:,—–-]\s*/i.exec(t);
+  if (annonce) { t = t.slice(annonce[0].length); vu = true; }
+  return vu ? t : null;
+}
+
+function rendre(texte) {
+  const bloc = el("div", { class: "texte" });
+  for (const paragraphe of texte.trim().split(/\n\s*\n/)) {
+    const lignes = paragraphe.split("\n");
+    if (lignes.every(l => l.startsWith(">"))) {
+      let cite = lignes.map(l => l.replace(/^>\s?/, "")).join(" ");
+      const regle = /^\s*\*\*R[èe]gle\*\*\s*:\s*/i.exec(cite);
+      if (regle) cite = cite.slice(regle[0].length);
+      bloc.append(el("blockquote", regle ? { class: "regle" } : {}, ...enLigne(cite)));
+      continue;
+    }
+    const hj = horsJeu(paragraphe);
+    if (hj !== null) {
+      const boite = el("div", { class: "hors-jeu" });
+      lignesVers(boite, hj.split("\n"));
+      bloc.append(boite);
+      continue;
+    }
+    lignesVers(bloc, lignes);
+  }
+  return bloc;
+}
+
+// Lignes de texte et listes (« - », « * », « 1. ») peuvent alterner dans un même paragraphe.
+function lignesVers(bloc, lignes) {
+    let p = null, liste = null;
+    for (const l of lignes) {
+      const puce = /^\s*(?:[-*]|\d+[.)])\s+(.*)$/.exec(l);
+      if (puce) {
+        if (!liste) bloc.append(liste = el(/^\s*\d/.test(l) ? "ol" : "ul"));
+        liste.append(el("li", {}, ...enLigne(puce[1])));
+        p = null;
+      } else {
+        if (p) p.append(el("br")); else bloc.append(p = el("p"));
+        p.append(...enLigne(l));
+        liste = null;
+      }
+    }
+}
+
+/* ---------- Ce que le joueur sait, au survol ---------- */
+// Tiré de la campagne active telle que la page la montre (jamais de secrets) : personnages, lieux, documents,
+// compétences, dons et capacités du PJ. Les noms en gras, et certains termes du texte, deviennent survolables.
+let glossaire = new Map();   // nom normalisé -> fiche
+let motifTermes = null;      // termes reconnus aussi hors du gras
+const normaliser = t => t.normalize("NFC").toLowerCase().replace(/[«»"“”*_]/g, "").replace(/\s+/g, " ").trim();
+const PETITS_MOTS = new Set(["de", "du", "des", "la", "le", "les", "l", "d", "et", "au", "aux", "sur", "en"]);
+// Une valeur de fiche lisible : 5 → « +5 », { total: 5, rangs: 1 } → « +5 », null → rien.
+function valeurLisible(v, avecSigne = true) {
+  if (v == null || v === "") return null;
+  if (typeof v === "number") return avecSigne && v >= 0 ? `+${v}` : String(v);
+  if (typeof v === "string") return v;
+  if (typeof v === "object" && !Array.isArray(v)) {
+    for (const k of ["total", "bonus", "valeur", "score", "niveau", "rang"]) if (v[k] != null) return valeurLisible(v[k], avecSigne);
+    const morceaux = Object.entries(v).filter(([, x]) => x != null && typeof x !== "object").map(([k, x]) => `${k} ${x}`);
+    return morceaux.length ? morceaux.join(", ") : null;
+  }
+  return null;
+}
+
+async function chargerGlossaire() {
+  let c;
+  try {
+    const r = await window.fetch("/api/campagnes/active");
+    if (!r.ok) return;
+    c = await r.json();
+  } catch { return; }
+  const g = new Map(), termes = [];
+  const ajouter = (nom, fiche, { alias = false, texte = false } = {}) => {
+    if (!nom || typeof nom !== "string") return;
+    const n = normaliser(nom);
+    if (!n) return;
+    if (!g.has(n)) g.set(n, fiche);
+    if (texte && n.length >= 4) termes.push(nom.trim());
+    if (!alias) return;
+    for (const surnom of nom.match(/«\s*[^»]+?\s*»/g) || []) if (!g.has(normaliser(surnom))) g.set(normaliser(surnom), fiche);
+    for (const mot of nom.replace(/«[^»]*»/g, " ").split(/[\s'’-]+/)) {
+      const a = normaliser(mot);
+      if (a.length >= 3 && !PETITS_MOTS.has(a) && !g.has(a)) g.set(a, fiche);
+    }
+  };
+  const pj = c.personnage;
+  const personne = (f, type) => ({
+    type, titre: f.nom, image: f.portrait,
+    sous: [f.race || f.espece, f.classe, f.niveau && `niveau ${f.niveau}`].filter(Boolean).join(", "),
+    texte: f.description, note: f.relation || (f.statut && f.statut !== "vivant" ? f.statut : null),
+  });
+  if (pj) ajouter(pj.nom, personne(pj, "Ton personnage"), { alias: true, texte: true });
+  for (const f of c.pnj || []) ajouter(f.nom, personne(f, "Personnage"), { alias: true, texte: true });
+  for (const l of c.lieux || []) ajouter(l.nom, { type: "Lieu", titre: l.nom, texte: l.description, image: l.image }, { alias: true, texte: true });
+  for (const d of c.documents || []) ajouter(d.titre, { type: "Document", titre: d.titre, texte: d.provenance }, { texte: true });
+  if (pj) {
+    const de = pj.nom?.split(" ")[0];
+    const scores = x => (x && typeof x === "object" && !Array.isArray(x) ? Object.entries(x) : []);
+    for (const [nom, v] of scores(pj.competences)) {
+      const t = valeurLisible(v);
+      if (t) ajouter(nom, { type: "Compétence", titre: nom, texte: `${de} : ${t}` }, { texte: true });
+    }
+    for (const [nom, v] of scores(pj.caracs)) {
+      const t = valeurLisible(v, false);
+      if (t) ajouter(nom, { type: "Caractéristique", titre: nom, texte: `${de} : ${t}` });
+    }
+    // « Robustesse (+3 pv) », « Domaine de l'Artisanat : réparation… » : le nom, puis le détail.
+    for (const [type, liste] of [["Don", pj.dons], ["Capacité", pj.capacites]]) {
+      for (const x of Array.isArray(liste) ? liste : []) {
+        const brut = typeof x === "string" ? x : x?.nom;
+        const m = /^(.+?)(?:\s*\((.+)\)|\s*:\s*(.+))?$/.exec(brut || "");
+        if (m) ajouter(m[1], { type, titre: m[1], texte: m[2] || m[3] || x?.description }, { texte: true });
+      }
+    }
+    for (const x of Array.isArray(pj.sorts) ? pj.sorts : [])
+      if (x?.nom) ajouter(x.nom, { type: "Sort", titre: x.nom, sous: x.niveau != null ? `niveau ${x.niveau}` : null, texte: x.notes });
+  }
+  glossaire = g;
+  const echapper = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const tries = [...new Set(termes)].sort((a, b) => b.length - a.length).map(echapper);
+  motifTermes = tries.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${tries.join("|")})(?![\\p{L}\\p{N}])`, "giu") : null;
+  fil.querySelectorAll(".hemji .texte").forEach(annoter);
+}
+
+function marquer(e, cle) {
+  e.classList.add("info");
+  e.dataset.cle = cle;
+  e.tabIndex = 0;
+}
+function annoter(racine) {
+  if (!glossaire.size) return;
+  for (const s of racine.querySelectorAll("strong:not(.info)")) {
+    const cle = normaliser(s.textContent);
+    if (glossaire.has(cle)) marquer(s, cle);
+  }
+  if (!motifTermes) return;
+  const marcheur = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => (n.parentElement.closest(".info, code") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  const noeuds = [];
+  while (marcheur.nextNode()) noeuds.push(marcheur.currentNode);
+  for (const n of noeuds) {
+    const t = n.data, morceaux = [];
+    let fin = 0;
+    for (const m of t.matchAll(motifTermes)) {
+      const cle = normaliser(m[0]);
+      if (!glossaire.has(cle)) continue;
+      const span = el("span", {}, m[0]);
+      marquer(span, cle);
+      morceaux.push(t.slice(fin, m.index), span);
+      fin = m.index + m[0].length;
+    }
+    if (morceaux.length) n.replaceWith(...morceaux, t.slice(fin));
+  }
+}
+
+const bulle = el("div", { id: "infobulle", role: "tooltip", hidden: "" });
+document.body.append(bulle);
+function montrerBulle(cible) {
+  const f = glossaire.get(cible.dataset.cle);
+  if (!f) return;
+  const ok = x => x != null && x !== "" && !/^(null|undefined)$/.test(String(x).trim());
+  bulle.replaceChildren(
+    ok(f.image) ? el("img", { src: f.image, alt: "" }) : null,
+    el("p", { class: "type" }, f.type),
+    el("p", { class: "titre" }, f.titre),
+    ok(f.sous) ? el("p", { class: "sous" }, String(f.sous)) : null,
+    ok(f.texte) ? el("p", {}, String(f.texte)) : null,
+    ok(f.note) ? el("p", { class: "note" }, String(f.note)) : null);
+  bulle.hidden = false;
+  const r = cible.getBoundingClientRect(), b = bulle.getBoundingClientRect();
+  const gauche = Math.min(Math.max(8, r.left), window.innerWidth - b.width - 8);
+  const haut = r.bottom + 6 + b.height > window.innerHeight ? r.top - b.height - 6 : r.bottom + 6;
+  bulle.style.left = `${gauche}px`;
+  bulle.style.top = `${Math.max(8, haut)}px`;
+}
+const cacherBulle = () => { bulle.hidden = true; };
+
+const panneau = el("aside", { id: "meneur", "aria-label": "Conversation avec Hemji" });
+const fil = el("div", { class: "fil", "aria-live": "polite" });
+const ligneStatut = el("p", { class: "statut", role: "status", hidden: "" });
+const choixModele = el("select", { "aria-label": "Modèle" });
+const choixStockage = el("select", { "aria-label": "Où garder les parties" },
+  ...Object.entries(STOCKAGES).map(([k, v]) => el("option", { value: k, ...(k === stockage ? { selected: "" } : {}) }, v)));
+const saisie = el("textarea", { rows: "3", placeholder: "Parle à Hemji… (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)" });
+const bouton = el("button", { type: "submit" }, "Envoyer");
+const nouvelle = el("button", { type: "button", title: "Nouvelle conversation (la partie reste dans ses fichiers)" }, "Nouvelle");
+const caseDebug = el("input", { type: "checkbox" });
+const debug = el("label", { class: "bascule-debug", title: "Afficher les commandes du shell et leurs sorties" }, caseDebug, " Debug");
+// Réglages rares dans un menu, pour garder l'en-tête sur une ligne.
+const reglages = el("details", { class: "reglages" },
+  el("summary", { title: "Réglages", "aria-label": "Réglages" }, "⚙"),
+  el("div", { class: "menu" },
+    el("label", {}, "Parties gardées", choixStockage),
+    debug));
+document.addEventListener("click", e => { if (!reglages.contains(e.target)) reglages.open = false; });
+const fermer = el("button", { type: "button", class: "fermer", "aria-label": "Fermer la conversation" }, "×");
+const activite = el("p", { class: "activite", role: "status", hidden: "" });
+const formulaire = el("form", {}, saisie, el("div", { class: "actions" }, choixModele, bouton));
+panneau.append(
+  el("header", {}, el("strong", {}, "Hemji"), nouvelle, reglages, fermer),
+  ligneStatut, fil, activite, formulaire);
+document.body.append(panneau);
+
+// Largeur du panneau : la poignée du bord gauche se glisse, ou se règle aux flèches du clavier.
+const LARGEUR = { min: 320, defaut: 480 };
+const largeurMax = () => Math.max(LARGEUR.min, Math.round(window.innerWidth * 0.8));
+const poignee = el("div", { class: "poignee", role: "separator", tabindex: "0", "aria-orientation": "vertical",
+  "aria-label": "Largeur de la conversation", title: "Glisser pour changer la largeur (double-clic : largeur par défaut)" });
+panneau.prepend(poignee);
+function regler(largeur, garderLa = true) {
+  const l = Math.round(Math.min(largeurMax(), Math.max(LARGEUR.min, largeur)));
+  document.documentElement.style.setProperty("--largeur-meneur", `${l}px`);
+  poignee.setAttribute("aria-valuenow", String(l));
+  poignee.setAttribute("aria-valuemin", String(LARGEUR.min));
+  poignee.setAttribute("aria-valuemax", String(largeurMax()));
+  if (garderLa) localStorage[CLE + "largeur"] = String(l);
+}
+regler(Number(localStorage[CLE + "largeur"]) || LARGEUR.defaut, false);
+poignee.onpointerdown = e => {
+  e.preventDefault();
+  poignee.setPointerCapture(e.pointerId);
+  document.body.classList.add("redimension");
+  poignee.onpointermove = m => regler(window.innerWidth - m.clientX);
+  poignee.onpointerup = poignee.onpointercancel = () => {
+    poignee.onpointermove = poignee.onpointerup = poignee.onpointercancel = null;
+    document.body.classList.remove("redimension");
+  };
+};
+poignee.ondblclick = () => regler(LARGEUR.defaut);
+poignee.onkeydown = e => {
+  const pas = e.shiftKey ? 80 : 20;
+  const actuelle = panneau.getBoundingClientRect().width;
+  if (e.key === "ArrowLeft") regler(actuelle + pas);
+  else if (e.key === "ArrowRight") regler(actuelle - pas);
+  else return;
+  e.preventDefault();
+};
+window.addEventListener("resize", () => regler(Number(localStorage[CLE + "largeur"]) || LARGEUR.defaut, false));
+
+const ouvrir = el("button", { type: "button", id: "ouvrir-meneur", "aria-controls": "meneur" }, "Hemji");
+document.querySelector("header")?.append(ouvrir);
+// Défilement : le fil suit les derniers messages, sauf si le joueur remonte lire ; il reprend en bas.
+let suivre = true;
+function enBas() { fil.scrollTop = fil.scrollHeight; }
+fil.addEventListener("scroll", () => { suivre = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60; });
+new MutationObserver(() => { if (suivre) enBas(); }).observe(fil, { childList: true, subtree: true, characterData: true });
+new ResizeObserver(() => { if (suivre) enBas(); }).observe(fil);
+// Le panneau masque ou montre des éléments (Debug, ligne d'activité) : rester en bas.
+new MutationObserver(() => { if (suivre) requestAnimationFrame(enBas); })
+  .observe(panneau, { attributes: true, attributeFilter: ["class"] });
+
+function afficherPanneau(ouvert) {
+  document.body.classList.toggle("meneur-ouvert", ouvert);
+  ouvrir.setAttribute("aria-expanded", String(ouvert));
+  localStorage[CLE + "ouvert"] = ouvert ? "1" : "";
+  if (ouvert) { enBas(); saisie.focus(); }
+}
+// La page défile dans <body> quand le panneau est ouvert : remonter aussi là à chaque changement de vue.
+addEventListener("hashchange", () => document.body.scrollTo(0, 0));
+ouvrir.onclick = () => afficherPanneau(!document.body.classList.contains("meneur-ouvert"));
+fermer.onclick = () => afficherPanneau(false);
+afficherPanneau(localStorage[CLE + "ouvert"] !== "");
+
+function statut(texte, erreur = false) {
+  ligneStatut.textContent = texte;
+  ligneStatut.hidden = !texte;
+  ligneStatut.classList.toggle("erreur", erreur);
+}
+
+function indiquer(texte) {
+  activite.textContent = texte;
+  activite.hidden = !texte;
+}
+
+function basculer(occupe) {
+  if (!occupe) indiquer("");
+  bouton.textContent = occupe ? "Arrêter" : "Envoyer";
+  bouton.classList.toggle("arreter", occupe);
+  panneau.classList.toggle("occupe", occupe);
+  if (!occupe) saisie.focus();
+}
+
+fil.addEventListener("mouseover", e => { const c = e.target.closest?.(".info"); if (c) montrerBulle(c); });
+fil.addEventListener("mouseout", e => { if (e.target.closest?.(".info")) cacherBulle(); });
+fil.addEventListener("focusin", e => { const c = e.target.closest?.(".info"); if (c) montrerBulle(c); });
+fil.addEventListener("focusout", cacherBulle);
+fil.addEventListener("scroll", cacherBulle);
+
+const appels = new Map();  // id d'un appel d'outil -> son élément, pour y ajouter la sortie
+function montrer(message, profondeur = 0) {
+  const classe = profondeur ? " sous" : "";
+  if (message.role === "user") {
+    fil.append(el("div", { class: "joueur" + classe }, rendre(message.content)));
+  } else if (message.role === "assistant") {
+    const texte = profondeur ? message.content : sansSuggestion(message.content);
+    if (texte?.trim()) {
+      const rendu = rendre(texte);
+      annoter(rendu);
+      fil.append(el("div", { class: "hemji" + classe }, rendu));
+    }
+    for (const a of message.tool_calls || []) {
+      let args = {};
+      try { args = JSON.parse(a.function.arguments || "{}"); } catch { /* affiché brut */ }
+      const resume = args.script?.split("\n")[0] ?? args.chemin ?? args.nom ?? "";
+      const details = el("details", { class: "outil" + classe },
+        el("summary", {}, el("b", {}, a.function.name), " ", resume),
+        el("pre", {}, args.script ?? args.contenu ?? args.consigne ?? a.function.arguments));
+      appels.set(a.id, details);
+      fil.append(details);
+    }
+  } else if (message.role === "tool") {
+    const details = appels.get(message.tool_call_id);
+    if (details) {
+      details.append(el("pre", { class: "sortie" }, message.content.slice(0, 6000)));
+      details.classList.toggle("echec", /^(code de sortie [1-9]|Erreur|Interrompu)/.test(message.content));
+    }
+  }
+}
+
+// Conversation vide : les jeux disponibles et leurs personnages prêts à jouer. Un clic prépare la demande.
+function choisir(texte) {
+  saisie.value = "";
+  saisie.classList.remove("suggestion");
+  proposer(texte);
+  saisie.focus();
+  saisie.select();
+}
+async function accueil() {
+  const intro = el("p", { class: "discret" },
+    "Dis bonjour à Hemji pour reprendre une partie, ou choisis un jeu pour en commencer une.");
+  fil.replaceChildren(intro);
+  let jeux = [];
+  try { ({ jeux } = await json("/api/jeux")); } catch { return; }
+  if (conversation.length || !jeux.length) return;
+  const liste = el("div", { class: "jeux" });
+  for (const j of jeux) {
+    const carte = el("section", { class: "jeu" },
+      el("h3", {}, j.nom), j.description ? el("p", {}, j.description) : null);
+    if (j.accent) carte.style.setProperty("--accent-jeu", j.accent);  // pas d'attribut style : la CSP le bloque
+    const bouton = el("button", { type: "button", class: "jouer" }, `Jouer à ${j.nom}`);
+    bouton.onclick = () => choisir(`Je veux commencer une nouvelle partie de ${j.nom}.`);
+    if (j.pretires.length) {
+      const pretires = el("ul", { class: "pretires", "aria-label": "Personnages prêts à jouer" });
+      for (const p of j.pretires) {
+        const choix = el("button", { type: "button", title: p.description || "" },
+          p.portrait ? el("img", { src: p.portrait, alt: "", loading: "lazy" }) : null, el("span", {}, p.nom));
+        choix.onclick = () => choisir(`Je veux commencer une nouvelle partie de ${j.nom} avec ${p.nom}, le personnage prêt à jouer.`);
+        pretires.append(el("li", {}, choix));
+      }
+      carte.append(el("p", { class: "discret" }, "Ou directement avec un personnage prêt à jouer :"), pretires);
+    }
+    carte.append(bouton);
+    liste.append(carte);
+  }
+  suivre = false;  // la liste des jeux se lit depuis le haut
+  fil.append(liste);
+  fil.scrollTop = 0;
+}
+
+formulaire.onsubmit = e => {
+  e.preventDefault();
+  if (enCours) { enCours.abort(); return; }
+  const texte = saisie.value.trim();
+  if (!texte) return;
+  saisie.value = "";
+  saisie.classList.remove("suggestion");
+  if (!conversation.length) fil.replaceChildren();
+  envoyer(texte);
+};
+// Taper remplace la suggestion d'un coup ; la modifier est possible après un clic dedans.
+saisie.addEventListener("focus", () => { if (saisie.classList.contains("suggestion")) saisie.select(); });
+saisie.addEventListener("input", () => saisie.classList.remove("suggestion"));
+saisie.onkeydown = e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); formulaire.requestSubmit(); }
+};
+nouvelle.onclick = () => {
+  if (enCours) return;
+  conversation = [];
+  garder();
+  appels.clear();
+  accueil();
+};
+choixStockage.onchange = () => {
+  if (enCours) return;
+  localStorage[CLE + "stockage"] = choixStockage.value;
+  location.reload();
+};
+function afficherDebug(actif) {
+  caseDebug.checked = actif;
+  panneau.classList.toggle("debug", actif);
+  localStorage[CLE + "debug"] = actif ? "1" : "";
+}
+caseDebug.onchange = () => afficherDebug(caseDebug.checked);
+afficherDebug(localStorage[CLE + "debug"] === "1");
+choixModele.onchange = () => { localStorage[CLE + "modele"] = choixModele.value; };
+
+if (conversation.length) {
+  conversation.forEach(m => montrer(m));
+  const dernier = conversation.at(-1);
+  if (dernier.role === "assistant" && !dernier.tool_calls) proposer(suggestion(dernier.content));
+} else accueil();
+
+json("/api/ia/modeles").then(({ modeles, defaut }) => {
+  const garde = localStorage[CLE + "modele"];
+  choixModele.replaceChildren(...modeles.map(m => el("option", { value: m }, m)));
+  choixModele.value = modeles.includes(garde) ? garde : defaut;
+}).catch(e => statut(e.message, true));
+pret = demarrer();
+chargerGlossaire();
+pret.catch(e => statut(`Le shell n'a pas démarré : ${e.message}`, true));

@@ -82,7 +82,7 @@ class Site(unittest.TestCase):
         self.assertEqual(self.requete("PATCH", chemin, [1, 2], JSON)[0], 400)
         self.assertEqual(self.requete("PATCH", chemin, {"inconnu": 1}, JSON)[0], 400)
         self.assertEqual(self.requete("PATCH", chemin + "/scenarios/s1", {"lieu_id": "x"}, JSON)[0], 400)
-        self.assertEqual(self.requete("DELETE", chemin)[0], 501)
+        self.assertEqual(self.requete("DELETE", chemin)[0], 415)  # DELETE ne sert qu'aux comptes, en JSON
         code, _, corps = self.requete("PATCH", chemin + "/scenarios/s1", {"scene": "Il pleut.", "precedemment": "Ada a fui."}, JSON)
         self.assertEqual((code, json.loads(corps)), (200, {"ok": True}))
         scenario = json.loads(self.requete("GET", chemin)[2])["scenarios"][0]
@@ -142,6 +142,297 @@ class Site(unittest.TestCase):
         self.assertEqual(self.requete("PUT", chemin + "lettre", {**lettre, "texte": "Rendez-vous au phare, minuit."}, JSON)[0], 200)
         doc = json.loads(self.requete("GET", f"/api/campagnes/{ID}")[2])["documents"][0]
         self.assertEqual((doc["id"], doc["texte"], doc["date"]), ("lettre", "Rendez-vous au phare, minuit.", premier["date"]))
+
+    # ---------- Meneur intégré (site/meneur.py) ----------
+    def test_meneur_espace(self):
+        import base64
+        import meneur
+        b64 = lambda t: base64.b64encode(t.encode()).decode()
+        chemins = {e["path"]: e for e in meneur.instantane()["entries"]}
+        self.assertIn(f"/home/user/secrets/{ID}/pnj/bob.json", chemins)  # le meneur, lui, reçoit les secrets
+        (commun.DONNEES / ID / "notes.md").write_text("Mes notes", encoding="utf-8")
+        r = meneur.appliquer({"removed": [], "upserts": [
+            {"path": f"/home/user/donnees/{ID}/neuf", "is_dir": True},
+            {"path": f"/home/user/donnees/{ID}/neuf/a.json", "data": b64("{}")},
+            {"path": f"/home/user/donnees/{ID}/notes.md", "data": b64("écrasées")},
+            {"path": "/home/user/outils/commun.py", "data": b64("x")},
+            {"path": "/home/user/donnees/../outils/x.py", "data": b64("x")},
+            {"path": "donnees/relatif.json", "data": b64("x")}]})
+        self.assertEqual((r["ecrits"], r["ignores"]), (2, 4))
+        self.assertTrue((commun.DONNEES / ID / "neuf/a.json").is_file())
+        self.assertEqual((commun.DONNEES / ID / "notes.md").read_text(encoding="utf-8"), "Mes notes")
+        r = meneur.appliquer({"removed": [f"/home/user/donnees/{ID}", "/home/user/donnees",
+                                          f"/home/user/donnees/{ID}/notes.md", f"/home/user/donnees/{ID}/neuf"],
+                              "upserts": []})
+        self.assertEqual((r["ecrits"], r["ignores"]), (1, 3))
+        self.assertFalse((commun.DONNEES / ID / "neuf").exists())
+        self.assertTrue((commun.DONNEES / ID / "campagne.json").is_file())
+        # Une autre page ne peut ni lire ni écrire l'espace.
+        autre = {"Origin": "http://exemple.fr", **JSON}
+        self.assertEqual(self.requete("POST", "/api/espace", {"removed": [], "upserts": []}, autre)[0], 403)
+        self.assertEqual(self.requete("GET", "/api/espace", entetes={"Origin": "http://exemple.fr"})[0], 403)
+
+    def test_nextcloud(self):
+        import base64
+        import nuage
+        from http.server import BaseHTTPRequestHandler
+        from urllib.parse import quote, unquote
+        R = "/remote.php/dav/files/ada/Hemji"
+        fichiers = {"/remote.php/dav/files/ada": None, R: None}  # chemin -> octets, None pour un dossier
+        vus = []
+
+        class Dav(BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def repondre(self, code, corps=b""):
+                self.send_response(code)
+                self.send_header("Content-Length", str(len(corps)))
+                self.end_headers()
+                self.wfile.write(corps)
+
+            def lire(self):
+                return self.rfile.read(int(self.headers.get("Content-Length") or 0))
+
+            def do_PROPFIND(self):
+                self.lire()
+                chemin = unquote(self.path).rstrip("/")
+                vus.append(("PROPFIND", self.headers["Authorization"]))
+                if chemin not in fichiers:
+                    return self.repondre(404)
+                enfants = [c for c in fichiers if c.rsplit("/", 1)[0] == chemin]
+                rep = "".join(
+                    f"<d:response><d:href>{quote(c)}{'/' if fichiers[c] is None else ''}</d:href><d:propstat><d:prop>"
+                    + ("<d:resourcetype><d:collection/></d:resourcetype>" if fichiers[c] is None
+                       else f"<d:resourcetype/><d:getetag>\"{hash(fichiers[c])}\"</d:getetag>")
+                    + "</d:prop></d:propstat></d:response>" for c in [chemin, *enfants])
+                self.repondre(207, f'<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">{rep}</d:multistatus>'.encode())
+
+            def do_GET(self):
+                vus.append(("GET", unquote(self.path)))
+                o = fichiers.get(unquote(self.path))
+                self.repondre(200, o) if o is not None else self.repondre(404)
+
+            def do_PUT(self):
+                chemin = unquote(self.path)
+                if chemin.rsplit("/", 1)[0] not in fichiers:
+                    return self.repondre(409)
+                fichiers[chemin] = self.lire()
+                self.repondre(201)
+
+            def do_MKCOL(self):
+                chemin = unquote(self.path).rstrip("/")
+                if chemin in fichiers:
+                    return self.repondre(405)
+                fichiers[chemin] = None
+                self.repondre(201)
+
+            def do_DELETE(self):
+                chemin = unquote(self.path)
+                for c in [c for c in fichiers if c == chemin or c.startswith(chemin + "/")]:
+                    del fichiers[c]
+                self.repondre(204)
+
+        dav = ThreadingHTTPServer(("127.0.0.1", 0), Dav)
+        threading.Thread(target=dav.serve_forever, daemon=True).start()
+        env = {"HEMJI_NEXTCLOUD_URL": f"http://127.0.0.1:{dav.server_address[1]}",
+               "HEMJI_NEXTCLOUD_UTILISATEUR": "ada", "HEMJI_NEXTCLOUD_MOT_DE_PASSE": "essai"}
+        sauve = {k: os.environ.get(k) for k in env}
+        try:
+            for k in env:
+                os.environ.pop(k, None)
+            self.assertEqual(json.loads(self.requete("GET", "/api/nextcloud")[2]), {"configure": False})
+            self.assertEqual(self.requete("GET", "/api/nextcloud/espace")[0], 503)
+            os.environ.update(env)
+            self.assertEqual(json.loads(self.requete("GET", "/api/nextcloud")[2]), {"configure": True, "dossier": "Hemji"})
+            b64 = lambda t: base64.b64encode(t.encode()).decode()
+            r = nuage.appliquer({"removed": [], "upserts": [
+                {"path": "/home/user/donnees/la-foire", "is_dir": True},
+                {"path": "/home/user/donnees/la-foire/scenarios/un été/scenario.json", "data": b64("{}")},
+                {"path": "/home/user/donnees/la-foire/notes.md", "data": b64("Mes notes")},
+                {"path": "/home/user/secrets/la-foire/pnj/bob.json", "data": b64("traître")},
+                {"path": "/home/user/outils/commun.py", "data": b64("x")},
+                {"path": "/home/user/donnees/../outils/x.py", "data": b64("x")}]})
+            self.assertEqual((r["ecrits"], r["ignores"]), (4, 2))
+            self.assertEqual(fichiers[R + "/donnees/la-foire/scenarios/un été/scenario.json"], b"{}")
+            self.assertNotIn(R + "/outils", fichiers)
+            vus.clear()
+            entrees = {e["path"]: e for e in json.loads(self.requete("GET", "/api/nextcloud/espace")[2])["entries"]}
+            self.assertEqual(base64.b64decode(entrees["/home/user/secrets/la-foire/pnj/bob.json"]["data"]), "traître".encode())
+            self.assertTrue(entrees["/home/user/donnees/la-foire/scenarios/un été"]["is_dir"])
+            self.assertEqual(vus[0][1], "Basic " + base64.b64encode(b"ada:essai").decode())
+            # Relu sans changement : rien n'est retéléchargé.
+            vus.clear()
+            nuage.instantane()
+            self.assertFalse([v for v in vus if v[0] == "GET"])
+            # Une campagne entière ne s'efface pas ; un fichier, si.
+            r = nuage.appliquer({"removed": ["/home/user/donnees/la-foire", "/home/user/donnees/la-foire/notes.md"],
+                                 "upserts": []})
+            self.assertEqual((r["ecrits"], r["ignores"]), (1, 1))
+            self.assertNotIn(R + "/donnees/la-foire/notes.md", fichiers)
+            self.assertIn(R + "/donnees/la-foire/scenarios/un été/scenario.json", fichiers)
+            # Une autre page ne peut ni lire ni écrire.
+            self.assertEqual(self.requete("GET", "/api/nextcloud/espace", entetes={"Origin": "http://exemple.fr"})[0], 403)
+        finally:
+            for k, v in sauve.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+            dav.shutdown()
+            dav.server_close()
+
+    def test_comptes(self):
+        import comptes
+        dossier = Path(TMP.name) / "comptes"
+        os.environ["HEMJI_COMPTES"] = str(dossier)
+        try:
+            self.assertEqual(json.loads(self.requete("GET", "/api/compte")[2]), {"comptes": False, "connecte": False})
+            self.assertEqual(self.requete("POST", "/api/connexion", {"id": "x"}, JSON)[0], 404)
+            comptes.creer("ada", "un mot de passe", admin=True, parties="serveur")
+            comptes.creer("bob", "autre mot de passe")
+            # Sans session : la page de connexion, rien des parties.
+            code, entetes, corps = self.requete("GET", "/")
+            self.assertIn(b"connexion.js", corps)
+            self.assertEqual(self.requete("GET", "/api/etat")[0], 401)
+            self.assertEqual(self.requete("GET", f"/campagnes/{ID}/portraits/pj.jpg")[0], 401)
+            self.assertEqual(self.requete("GET", "/api/espace")[0], 401)
+            self.assertEqual(self.requete("PATCH", f"/api/campagnes/{ID}", {"resume": "x"}, JSON)[0], 401)
+            self.assertEqual(self.requete("POST", "/api/connexion", {"id": "ada", "mot_de_passe": "faux"}, JSON)[0], 401)
+            self.assertEqual(self.requete("POST", "/api/connexion", {"id": "zoe", "mot_de_passe": "faux"}, JSON)[0], 401)
+
+            def connecter(ident, mot):
+                code, entetes, _ = self.requete("POST", "/api/connexion", {"id": ident, "mot_de_passe": mot}, JSON)
+                self.assertEqual(code, 200)
+                self.assertIn("HttpOnly", entetes["Set-Cookie"])
+                self.assertIn("SameSite=Strict", entetes["Set-Cookie"])
+                return {"Cookie": entetes["Set-Cookie"].split(";")[0]}
+            ada, bob = connecter("ada", "un mot de passe"), connecter("bob", "autre mot de passe")
+            # Chacun ses parties : ada a celles du serveur, bob les siennes, vides.
+            ids = lambda qui: [c["id"] for c in json.loads(self.requete("GET", "/api/etat", entetes=qui)[2])["campagnes"]]
+            self.assertIn(ID, ids(ada))
+            self.assertEqual(ids(bob), [])
+            self.assertEqual(self.requete("GET", f"/api/campagnes/{ID}", entetes=bob)[0], 404)
+            self.assertTrue((dossier / "bob" / "donnees").is_dir())
+            # Réglages : les secrets ne reviennent jamais à la page.
+            r = json.loads(self.requete("PATCH", "/api/compte/reglages", {"ia_url": "https://ia.exemple.fr/v1", "ia_cle": "sk-secret"},
+                                        {**JSON, **bob})[2])
+            self.assertEqual(r["secrets_definis"], ["ia_cle"])
+            self.assertNotIn("sk-secret", self.requete("GET", "/api/compte", entetes=bob)[2].decode())
+            self.assertEqual(self.requete("PATCH", "/api/compte/reglages", {"inconnu": "x"}, {**JSON, **bob})[0], 400)
+            # Une IA de compte vers le réseau privé est refusée.
+            self.requete("PATCH", "/api/compte/reglages", {"ia_url": "https://127.0.0.1/v1"}, {**JSON, **bob})
+            code, _, corps = self.requete("GET", "/api/ia/modeles", entetes=bob)
+            self.assertEqual(code, 400, corps)
+            # Le Nextcloud du serveur n'est pas pour bob.
+            os.environ["HEMJI_NEXTCLOUD_URL"], os.environ["HEMJI_NEXTCLOUD_UTILISATEUR"] = "https://nc.exemple.fr", "ada"
+            try:
+                self.assertFalse(json.loads(self.requete("GET", "/api/nextcloud", entetes=bob)[2])["configure"])
+                self.assertTrue(json.loads(self.requete("GET", "/api/nextcloud", entetes=ada)[2])["configure"])
+            finally:
+                del os.environ["HEMJI_NEXTCLOUD_URL"], os.environ["HEMJI_NEXTCLOUD_UTILISATEUR"]
+            # Administration.
+            self.assertEqual(self.requete("GET", "/api/comptes", entetes=bob)[0], 403)
+            self.assertEqual(self.requete("POST", "/api/comptes", {"id": "eve", "mot_de_passe": "court"}, {**JSON, **ada})[0], 400)
+            self.assertEqual(self.requete("POST", "/api/comptes", {"id": "eve", "mot_de_passe": "assez long !"}, {**JSON, **ada})[0], 200)
+            self.assertEqual(len(json.loads(self.requete("GET", "/api/comptes", entetes=ada)[2])["comptes"]), 3)
+            self.assertEqual(self.requete("DELETE", "/api/comptes/ada", {}, {**JSON, **ada})[0], 400)
+            # Mot de passe changé : les autres sessions sont fermées, pas celle-ci.
+            bob2 = connecter("bob", "autre mot de passe")
+            self.assertEqual(self.requete("POST", "/api/compte/mot-de-passe", {"actuel": "faux", "nouveau": "nouveau mot de passe"},
+                                          {**JSON, **bob})[0], 403)
+            self.assertEqual(self.requete("POST", "/api/compte/mot-de-passe", {"actuel": "autre mot de passe", "nouveau": "nouveau mot de passe"},
+                                          {**JSON, **bob})[0], 200)
+            self.assertEqual(self.requete("GET", "/api/etat", entetes=bob)[0], 200)
+            self.assertEqual(self.requete("GET", "/api/etat", entetes=bob2)[0], 401)
+            # Supprimé : sa session ne vaut plus rien.
+            self.assertEqual(self.requete("DELETE", "/api/comptes/bob", {}, {**JSON, **ada})[0], 200)
+            self.assertEqual(self.requete("GET", "/api/etat", entetes=bob)[0], 401)
+            # Déconnexion.
+            self.assertEqual(self.requete("POST", "/api/deconnexion", {}, {**JSON, **ada})[0], 200)
+            self.assertEqual(self.requete("GET", "/api/etat", entetes=ada)[0], 401)
+            # Une autre page ne peut pas se connecter à la place du joueur.
+            self.assertEqual(self.requete("POST", "/api/connexion", {"id": "ada", "mot_de_passe": "un mot de passe"},
+                                          {**JSON, "Origin": "http://exemple.fr"})[0], 403)
+            if os.name != "nt":  # Windows n'a pas ces droits
+                self.assertEqual(oct((dossier / "comptes.json").stat().st_mode & 0o777), "0o600")
+        finally:
+            os.environ.pop("HEMJI_COMPTES", None)
+            import shutil
+            shutil.rmtree(dossier, ignore_errors=True)
+        self.assertEqual(self.requete("GET", "/api/etat")[0], 200)
+
+    def test_suppression_campagne(self):
+        import meneur
+        ident = "a-jeter"
+        ecrire_json(commun.DONNEES / ident / "campagne.json", {"titre": "À jeter", "jeu": "site-essai"})
+        ecrire_json(commun.SECRETS / ident / "pnj/x.json", {"nom": "X"})
+        chemin = f"/api/campagnes/{ident}"
+        self.assertEqual(self.requete("DELETE", chemin, {}, JSON)[0], 400)
+        self.assertEqual(self.requete("DELETE", chemin, {"confirmation": "a-jeter"}, JSON)[0], 400)
+        self.assertTrue((commun.DONNEES / ident).is_dir())
+        code, _, corps = self.requete("DELETE", chemin, {"confirmation": "À jeter "}, JSON)
+        self.assertEqual(code, 200, corps)
+        nom = json.loads(corps)["corbeille"].split("/")[-1]
+        self.assertFalse((commun.DONNEES / ident).exists())
+        self.assertTrue((commun.DONNEES / ".corbeille" / nom / "campagne.json").is_file())
+        self.assertTrue((commun.SECRETS / ".corbeille" / nom / "pnj/x.json").is_file())
+        self.assertNotIn(ident, [c["id"] for c in json.loads(self.requete("GET", "/api/etat")[2])["campagnes"]])
+        self.assertFalse([e for e in meneur.instantane()["entries"] if ".corbeille" in e["path"]])
+        # Depuis le navigateur : effacer une campagne n'est permis que si elle part à la corbeille.
+        ecrire_json(commun.DONNEES / ident / "campagne.json", {"titre": "À jeter", "jeu": "site-essai"})
+        r = meneur.appliquer({"removed": [f"/home/user/donnees/{ident}"], "upserts": []})
+        self.assertEqual(r["ignores"], 1)
+        self.assertTrue((commun.DONNEES / ident).is_dir())
+        r = meneur.appliquer({"removed": [f"/home/user/donnees/{ident}"], "upserts": [
+            {"path": f"/home/user/donnees/.corbeille/{ident}-20261229-120000/campagne.json", "data": "e30="}]})
+        self.assertEqual(r["ignores"], 0)
+        self.assertFalse((commun.DONNEES / ident).exists())
+
+    def test_meneur_base_et_ia(self):
+        import io
+        import tarfile
+        import meneur
+        code, entetes, corps = self.requete("GET", "/api/espace/base.tar.gz")
+        noms = tarfile.open(fileobj=io.BytesIO(corps)).getnames()
+        self.assertIn("outils/commun.py", noms)
+        self.assertIn("site/meneur.md", noms)
+        self.assertNotIn("outils/test_site.py", noms)
+        self.assertFalse([n for n in noms if n.endswith(".pdf") or "__pycache__" in n])
+        self.assertIn("wasm-unsafe-eval", entetes["Content-Security-Policy"])
+        os.environ.pop("HEMJI_IA_URL", None)
+        self.assertEqual(self.requete("GET", "/api/ia/modeles")[0], 503)
+        self.assertEqual({c["name"] for c in meneur.liste_commandes()}, {"image", "wiki"})
+        r = meneur.lancer_commande("wiki", {"args": ["--jeu", "../x"]})
+        self.assertEqual(r["exit_code"], 1)
+
+    def test_jeux_disponibles(self):
+        jeu = commun.JEUX / "site-essai"
+        ecrire_json(jeu / "pretires/ada/personnage.json", {"nom": "Ada", "description": "Une voleuse.", "portrait": "pj.jpg"})
+        (jeu / "pretires/ada/portraits").mkdir(parents=True, exist_ok=True)
+        (jeu / "pretires/ada/portraits/pj.jpg").write_bytes(b"\xff\xd8ada")
+        jeux = {j["id"]: j for j in json.loads(self.requete("GET", "/api/jeux")[2])["jeux"]}
+        self.assertEqual(jeux["site-essai"]["pretires"],
+                         [{"id": "ada", "nom": "Ada", "description": "Une voleuse.",
+                           "portrait": "/jeux/site-essai/pretires/ada/portrait"}])
+        self.assertEqual(self.requete("GET", "/jeux/site-essai/pretires/ada/portrait")[2], b"\xff\xd8ada")
+        for chemin in ("/jeux/site-essai/pretires/..%2F..%2Fx/portrait", "/jeux/site-essai/pretires/bob/portrait"):
+            self.assertEqual(self.requete("GET", chemin)[0], 404, chemin)
+
+    def test_api_en_ligne_de_commande(self):
+        import subprocess
+        serveur_py = str(RACINE / "site/serveur.py")
+        r = subprocess.run([sys.executable, serveur_py, "--api", "GET", "/api/etat"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(ID, [c["id"] for c in json.loads(r.stdout)["campagnes"]])
+        r = subprocess.run([sys.executable, serveur_py, "--api", "PATCH", f"/api/campagnes/{ID}/scenarios/s1"],
+                           input='{"scene": "Au phare."}', capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(lire_json(commun.DONNEES / ID / "scenarios/s1/scenario.json")["scene"], "Au phare.")
+        r = subprocess.run([sys.executable, serveur_py, "--api", "PATCH", f"/api/campagnes/{ID}/scenarios/s1"],
+                           input='{"inconnu": 1}', capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("HTTP 400", r.stderr)
 
 
 if __name__ == "__main__":

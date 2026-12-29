@@ -13,9 +13,8 @@ Les jauges disponibles sont définies par le jeu (jeux/JEU/jeu.json, « jauges �
 import argparse
 import re
 import sys
-from datetime import datetime
 
-from commun import Campagne, Erreur, ecrire_json, lire_json
+from commun import Campagne, Erreur, ecrire_json, lire_json, maintenant
 
 
 def lire_champ(f, chemin):
@@ -101,7 +100,7 @@ def noter(c, dossier, texte):
     from temps import presenter
     s = lire_json(dossier / "scenario.json")
     s.setdefault("journal", []).append(
-        {"moment": (presenter(c) or {}).get("texte"), "date": datetime.now().isoformat(timespec="minutes"),
+        {"moment": (presenter(c) or {}).get("texte"), "date": maintenant().isoformat(timespec="minutes"),
          "chapitre": (s.get("chapitre") or {}).get("numero"), "texte": texte})
     ecrire_json(dossier / "scenario.json", s)
 

@@ -11,9 +11,8 @@ import argparse
 import json
 import re
 import sys
-from datetime import datetime
 
-from commun import Campagne, Erreur, de, id_active, jeu_courant
+from commun import Campagne, Erreur, de, id_active, jeu_courant, maintenant
 
 
 def faire_libre(a):
@@ -61,7 +60,7 @@ def principal(argv=None):
     resultat, texte = a.f(a)
     # Description des dés pour le site, qui les fait rouler sans connaître le jeu.
     animation = resultat.pop("animation", None) or jeu.appeler("animation", a.commande, resultat)
-    entree = {"date": datetime.now().isoformat(timespec="seconds"), "type": a.commande,
+    entree = {"date": maintenant().isoformat(timespec="seconds"), "type": a.commande,
               "qui": a.qui, "raison": a.raison, "texte": texte, "resultat": resultat,
               "animation": animation}
     fichier = journal(a.secret)

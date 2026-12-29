@@ -18,10 +18,15 @@ ul, ol, dl { margin: 0; padding: 0; list-style: none; }
 header { display: flex; align-items: center; gap: .9rem; padding: .8rem clamp(1rem, 4vw, 3rem); border-bottom: 1px solid var(--trait); }
 #astre { width: 42px; flex: none; }
 #astre .disque { fill: var(--accent); opacity: calc(.18 + .82 * var(--vie, 1)); transition: opacity 1s; }
-#astre .halo { fill: var(--accent); opacity: calc(.28 * var(--vie, 1)); transition: opacity 1s; }
+#astre .halo { fill: var(--accent); opacity: calc(.16 + .12 * var(--vie, 1)); transition: opacity 1s; }
+/* Le logo, un d20 : sa face centrale pâlit avec la jauge vitale du personnage. */
+#astre .de { fill: var(--panneau); stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+#astre .facettes { fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-linecap: round; opacity: .7; }
+#astre .disque { stroke: var(--accent); stroke-width: 1.4; stroke-linejoin: round; }
 .marque { font: 600 1.2rem var(--recit); text-decoration: none; margin-right: auto; }
-nav, #onglets { display: flex; gap: clamp(.9rem, 1.6vw, 1.4rem); }
-nav { overflow-x: auto; }
+/* Trop d'onglets pour la largeur : ils passent à la ligne, sans barre de défilement. */
+nav { display: flex; flex-wrap: wrap; column-gap: clamp(.9rem, 1.6vw, 1.4rem); row-gap: 0; }
+#onglets { display: contents; }
 [hidden] { display: none !important; }
 nav a { text-decoration: none; color: var(--discret); white-space: nowrap; padding: .5rem 0; border-bottom: 2px solid transparent; }
 nav a:hover { color: var(--texte); }
@@ -229,3 +234,58 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .annonce:hover { color: var(--accent); }
 .annonce.part { opacity: 0; transform: translateX(1rem); }
 @keyframes arrivee { from { opacity: 0; transform: translateX(1.5rem); } }
+
+/* Comptes : page de connexion et fenêtre « Mon compte » (site/compte.js). */
+body.connexion main { max-width: 26rem; padding-top: 12vh; }
+.connexion .logo { justify-self: center; }
+.connexion h1 { text-align: center; }
+.connexion form, #compte form { display: grid; gap: .8rem; }
+.connexion label, #compte label { display: grid; gap: .25rem; font-size: .9rem; color: var(--discret); }
+.connexion input, #compte input:not([type=checkbox]) { font: inherit; color: var(--texte); background: var(--fond);
+  border: 1px solid var(--trait); border-radius: 5px; padding: .5rem .6rem; }
+.connexion input:focus-visible, #compte input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.connexion button, #compte button { font: inherit; cursor: pointer; border-radius: 5px; padding: .45rem .9rem;
+  border: 1px solid var(--accent); background: var(--accent); color: #1a0f08; font-weight: 600; justify-self: start; }
+#compte button.discret, #compte button.fermer { background: none; color: var(--discret); border-color: var(--trait); font-weight: 400; }
+.connexion button:disabled, #compte button:disabled { opacity: .6; cursor: wait; }
+.erreur { color: var(--echec); }
+.petit { font-size: .85rem; }
+#ouvrir-compte { font: inherit; font-size: .9rem; color: var(--discret); background: none; cursor: pointer;
+  border: 1px solid var(--trait); border-radius: 999px; padding: .3rem .8rem; }
+#ouvrir-compte:hover { color: var(--texte); border-color: var(--discret); }
+#compte { width: min(34rem, calc(100vw - 2rem)); max-height: calc(100vh - 3rem); padding: 0; color: var(--texte);
+  background: var(--panneau); border: 1px solid var(--trait); border-radius: 8px; }
+#compte::backdrop { background: rgb(0 0 0 / .55); }
+#compte > header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center;
+  padding: .9rem 1.2rem; background: var(--panneau); border-bottom: 1px solid var(--trait); }
+#compte > header h2 { margin: 0; }
+#compte .bloc { padding: 1rem 1.2rem; border-bottom: 1px solid var(--trait); }
+#compte .bloc:last-child { border-bottom: 0; }
+#compte h3 { font-size: 1.05rem; margin: 0 0 .2rem; }
+#compte .bloc > p { margin: 0 0 .4rem; }
+#compte label.case { display: flex; align-items: center; gap: .4rem; }
+#compte .actions { display: flex; gap: .6rem; }
+#compte .message { margin: 0; font-size: .9rem; color: var(--succes); min-height: 1.2em; }
+#compte .message.erreur { color: var(--echec); }
+#compte .message:empty { display: none; }
+#compte .comptes li { display: flex; justify-content: space-between; align-items: center; gap: .6rem;
+  padding: .45rem 0; border-bottom: 1px dashed var(--trait); }
+#compte .comptes + .message { margin: .5rem 0; }
+#compte .bloc > h3 + h3, #compte .comptes ~ h3 { margin-top: 1rem; }
+
+/* Suppression d'une campagne */
+.zone-suppression { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--trait); }
+.zone-suppression .supprimer { font: inherit; font-size: .9rem; color: var(--discret); background: none; cursor: pointer;
+  border: 1px solid var(--trait); border-radius: 5px; padding: .4rem .8rem; }
+.zone-suppression .supprimer:hover { color: var(--echec); border-color: var(--echec); }
+dialog.confirmation { width: min(30rem, calc(100vw - 2rem)); color: var(--texte); background: var(--panneau);
+  border: 1px solid var(--echec); border-radius: 8px; padding: 1.2rem 1.3rem; }
+dialog.confirmation::backdrop { background: rgb(0 0 0 / .6); }
+dialog.confirmation label { display: grid; gap: .35rem; margin: .4rem 0 .8rem; color: var(--discret); font-size: .9rem; }
+dialog.confirmation input { font: inherit; color: var(--texte); background: var(--fond); border: 1px solid var(--trait);
+  border-radius: 5px; padding: .5rem .6rem; }
+dialog.confirmation .actions { display: flex; justify-content: flex-end; gap: .6rem; }
+dialog.confirmation button { font: inherit; cursor: pointer; border-radius: 5px; padding: .45rem .9rem;
+  border: 1px solid var(--trait); background: none; color: var(--texte); }
+dialog.confirmation button.danger { background: var(--echec); border-color: var(--echec); color: #1a0806; font-weight: 600; }
+dialog.confirmation button.danger:disabled { opacity: .4; cursor: not-allowed; }

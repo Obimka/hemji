@@ -51,7 +51,8 @@ function enScene(s) {
 /* ---------- Campagnes ---------- */
 function vueCampagnes(etat) {
   if (!etat.campagnes.length)
-    return vide("Aucune campagne", "Lance ", h("code", {}, "/jouer"), " dans Claude Code : Hemji t'aidera à en commencer une.");
+    return vide("Aucune campagne", "Parle à Hemji dans le panneau de droite (bouton « Hemji »), ou lance ",
+    h("code", {}, "/jouer"), " dans Claude Code : il t'aidera à en commencer une.");
   const tri = [...etat.campagnes].sort((a, b) => (b.id === etat.active) - (a.id === etat.active));
   return h("div", {}, h("h1", {}, "Mes campagnes"), h("div", { class: "campagnes" }, tri.map(c => {
     const s = c.scenarios.find(x => x.etat === "en cours");
@@ -79,7 +80,52 @@ function vueCampagne() {
           h("span", { class: "rang" }, String(s.numero)),
           h("div", {}, h("h3", {}, s.titre), s.resume && h("p", { class: "discret" }, s.resume)),
           h("span", { class: "discret" }, s.etat)))))
-        : h("p", { class: "discret" }, "Le premier scénario apparaîtra ici dès que Hemji l'aura commencé.")));
+        : h("p", { class: "discret" }, "Le premier scénario apparaîtra ici dès que Hemji l'aura commencé.")),
+    boutonSupprimer());
+}
+
+/* ---------- Suppression d'une campagne : à la corbeille, après avoir recopié son titre ---------- */
+function boutonSupprimer() {
+  const b = h("button", { type: "button", class: "supprimer" }, "Supprimer cette campagne…");
+  b.addEventListener("click", () => confirmerSuppression(camp));
+  return h("section", { class: "zone-suppression" }, b);
+}
+function confirmerSuppression(c) {
+  const saisie = h("input", { autocomplete: "off", spellcheck: "false", "aria-label": "Titre de la campagne" });
+  const valider = h("button", { type: "submit", class: "danger", disabled: "" }, "Supprimer");
+  const annuler = h("button", { type: "button" }, "Annuler");
+  const erreur = h("p", { class: "erreur", role: "alert", hidden: "" });
+  const fenetre = h("dialog", { class: "confirmation", "aria-label": "Supprimer la campagne" },
+    h("form", { method: "dialog" },
+      h("h2", {}, "Supprimer la campagne ?"),
+      h("p", {}, "« ", h("strong", {}, c.titre), " » disparaîtra du site, avec ses scénarios, son personnage, ses notes et ce que Hemji garde secret."),
+      h("p", { class: "discret" }, "Elle part à la corbeille du serveur (dossier .corbeille) : on peut encore la récupérer à la main, pas depuis le site."),
+      h("label", {}, "Pour confirmer, recopie son titre :", saisie),
+      erreur, h("div", { class: "actions" }, annuler, valider)));
+  saisie.addEventListener("input", () => { valider.disabled = saisie.value.trim() !== c.titre.trim(); });
+  annuler.addEventListener("click", () => fenetre.close());
+  fenetre.addEventListener("close", () => fenetre.remove());
+  fenetre.querySelector("form").addEventListener("submit", async e => {
+    e.preventDefault();
+    valider.disabled = true;
+    try {
+      const r = await fetch(`/api/campagnes/${encodeURIComponent(c.id)}`, {
+        method: "DELETE", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: saisie.value }),
+      });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erreur || `Erreur ${r.status}.`);
+      // Recharger : le meneur repart d'une partie sans cette campagne.
+      location.hash = "";
+      location.reload();
+    } catch (x) {
+      erreur.textContent = x.message;
+      erreur.hidden = false;
+      valider.disabled = false;
+    }
+  });
+  document.body.append(fenetre);
+  fenetre.showModal();
+  saisie.focus();
 }
 
 /* ---------- Scénario ---------- */
@@ -489,7 +535,7 @@ function habiller() {
   document.getElementById("accueil").hidden = !camp;
 }
 function onglets(vue) {
-  document.getElementById("onglets").replaceChildren(...(camp ? ONGLETS : []).filter(([k]) => (k !== "carte" || camp.jeu.carte) && (k !== "documents" || camp.documents.length)).map(([k, nom]) =>
+  document.getElementById("onglets").replaceChildren(...(camp ? ONGLETS : []).filter(([k]) => (k !== "carte" || camp.jeu.carte)).map(([k, nom]) =>
     h("a", { href: k ? lien(camp.id, k) : lien(camp.id), "aria-current": (k === vue || (!k && vue === "scenarios")) && "page" }, nom)));
 }
 function afficher(forcer = false) {

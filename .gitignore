@@ -9,3 +9,7 @@ jeux/fading-suns/
 __pycache__/
 *.pyc
 .claude/settings.local.json
+
+# Meneur intégré : hardness et Python, téléchargés par site/preparer.py
+site/vendor/
+comptes/
