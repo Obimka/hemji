@@ -33,7 +33,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path, PurePosixPath
 
-from commun import JEUX, RACINE, Erreur, Jeu, dossiers, liste_campagnes, verifier_id
+from commun import JEUX, RACINE, Erreur, Jeu, dossiers, jeu_permis, liste_campagnes, verifier_id
 
 ACCUEIL = PurePosixPath("/home/user")
 RACINES = ("donnees", "secrets")  # sous /home/user, comme dans les dossiers de la partie
@@ -45,7 +45,8 @@ def _racines():
 BASE = ["CLAUDE.md", ".claude/agents", "outils", "site/serveur.py", "site/meneur.md", "site/meneur-suggestion.md", "jeux"]
 EXCLUS_BASE = (".pdf", ".zip", ".pyc")
 VERROU = threading.Lock()
-_base = {"cle": None, "octets": b""}
+_base = {}  # {liste des fichiers: archive} : deux comptes peuvent avoir droit à des jeux différents
+BASES_GARDEES = 4
 
 
 class Refus(Exception):
@@ -73,6 +74,8 @@ def _fichiers_base():
         elif chemin.is_dir():
             for f in sorted(chemin.rglob("*")):
                 rel = f.relative_to(chemin)
+                if nom == "jeux" and len(rel.parts) > 1 and not jeu_permis(rel.parts[0]):
+                    continue
                 if (f.is_file() and f.suffix not in EXCLUS_BASE and not f.name.startswith("test_")
                         and "__pycache__" not in rel.parts):
                     yield f, f"{nom}/{rel.as_posix()}"
@@ -83,13 +86,15 @@ def archive_base():
     fichiers = list(_fichiers_base())
     cle = tuple((n, f.stat().st_mtime_ns, f.stat().st_size) for f, n in fichiers)
     with VERROU:
-        if _base["cle"] != cle:
+        if cle not in _base:
             tampon = io.BytesIO()
             with tarfile.open(fileobj=tampon, mode="w:gz", compresslevel=6) as tar:
                 for f, nom in fichiers:
                     tar.add(f, arcname=nom, recursive=False)
-            _base.update(cle=cle, octets=tampon.getvalue())
-        return _base["octets"]
+            while len(_base) >= BASES_GARDEES:
+                del _base[next(iter(_base))]
+            _base[cle] = tampon.getvalue()
+        return _base[cle]
 
 
 def instantane():
@@ -207,7 +212,7 @@ def _image(args, _stdin):
 def _wiki(args, _stdin):
     if len(args) < 2 or args[0] != "--jeu":
         raise Erreur("Usage : wiki --jeu JEU ARGUMENTS… (ceux de jeux/JEU/wiki.py)")
-    script = JEUX / verifier_id(args[1]) / "wiki.py"
+    script = Jeu(args[1]).dossier / "wiki.py"
     if not script.is_file():
         raise Erreur(f"Pas de wiki pour le jeu {args[1]}.")
     r = subprocess.run([sys.executable, str(script), *args[2:]], capture_output=True, timeout=90,

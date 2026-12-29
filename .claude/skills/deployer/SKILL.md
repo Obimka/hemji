@@ -36,6 +36,10 @@ Montre chaque commande qui touche au serveur avant de la lancer, et arrête-toi 
 
 Mêmes étapes 1, 3 et 6 : l'image nouvelle remplace l'ancienne, les volumes (parties, comptes, certificats) restent.
 
+## Ajouter un jeu gardé hors du dépôt
+
+Seulement si l'utilisateur le demande, pour un jeu dont il a le livre (dossier de `jeux/` ignoré par git) : suis « Ajouter un jeu gardé hors du dépôt » du guide. Le dossier va par SSH sur son serveur, jamais dans l'image ni dans git, et sans les PDF. Avant l'envoi, vérifie que son `jeu.json` contient `"reserve": true` et mets d'abord l'image du serveur à jour : une ancienne image ignore `reserve` et montrerait le jeu à tous. Confirme le jeu, le serveur et les comptes qui y auront droit, puis ouvre-le à ceux-là seulement (`site/comptes.py ouvrir-jeu NOM JEU`). Si `compose.override.yaml` existe déjà, complète-le sans le remplacer. Vérifie ensuite : `docker compose exec -T hemji python3 outils/livre.py --jeu JEU`.
+
 ## Reprendre des parties de cet ordinateur
 
 Seulement si l'utilisateur le demande : cela envoie `donnees/` et `secrets/` (les secrets du MJ) sur le serveur. Confirme d'abord quelles campagnes, et vers quel serveur. Elles iront aux parties du serveur, celles du compte créé avec `--parties-du-serveur` :
@@ -46,6 +50,6 @@ Ne remplace pas une campagne qui existe déjà sur le serveur sans le demander.
 
 ## À ne jamais faire
 
-- Copier sur le serveur `comptes/`, `Fading suns/`, `jeux/fading-suns/` ou les livres scannés : l'image les exclut (`.dockerignore`), ne les ajoute pas autrement.
+- Copier sur le serveur `comptes/` ou les livres scannés (PDF, `Fading suns/`), ni mettre dans l'image un jeu gardé hors du dépôt : `.dockerignore` les exclut, n'y change rien. Un tel jeu ne va sur le serveur que par la section « Ajouter un jeu gardé hors du dépôt », à la demande de l'utilisateur.
 - Ouvrir le port 8765 de Hemji au-delà du serveur : seul Caddy est exposé.
 - Supprimer les volumes (`docker compose down -v`) : ils contiennent les parties.

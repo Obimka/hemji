@@ -10,6 +10,8 @@ comptes/ID/secrets ; un compte créé avec --parties-du-serveur reprend donnees/
   python3 site/comptes.py liste
   python3 site/comptes.py mot-de-passe NOM
   python3 site/comptes.py supprimer NOM                                  (ses parties restent sur le disque)
+  python3 site/comptes.py ouvrir-jeu NOM JEU                             (jeu réservé : "reserve" dans jeu.json)
+  python3 site/comptes.py fermer-jeu NOM JEU
 
 Réglages d'un compte (page « Mon compte ») : son IA (adresse, clé, modèles) et son Nextcloud. Sans IA à
 lui, un compte utilise celle du serveur (HEMJI_IA_*), sauf avec HEMJI_IA_PERSONNELLE=1 : chacun sa clé. Le Nextcloud du serveur (HEMJI_NEXTCLOUD_*) ne sert
@@ -39,7 +41,7 @@ from urllib.parse import urlsplit
 
 SITE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SITE.parent / "outils"))
-from commun import DONNEES, RACINE, SECRETS  # noqa: E402
+from commun import DONNEES, RACINE, SECRETS, Erreur  # noqa: E402
 
 COOKIE = "hemji_session"
 DUREE_SESSION = 30 * 24 * 3600
@@ -139,6 +141,8 @@ def utiliser(compte):
     """Pour la suite de la requête : le compte connecté, et ses dossiers de parties."""
     import commun
     _COURANT.set(compte)
+    # Un jeu réservé ne s'ouvre qu'aux comptes choisis, administrateurs compris ; à personne sans connexion.
+    commun.ouvrir_jeux((compte.get("jeux") or []) if compte else [] if actifs() else None)
     if compte:
         commun.utiliser_dossiers(*dossiers_parties(compte))
     else:
@@ -259,6 +263,7 @@ def _fermer_sessions(ident, sauf=None):
 def public(compte):
     r = compte.get("reglages") or {}
     return {"id": compte["id"], "admin": bool(compte.get("admin")), "parties": compte.get("parties", "compte"),
+            "jeux": compte.get("jeux") or [],
             "reglages": {k: v for k, v in r.items() if k not in SECRETS_REGLAGES},
             "secrets_definis": sorted(k for k in SECRETS_REGLAGES if r.get(k)),
             "ia_personnelle": os.environ.get("HEMJI_IA_PERSONNELLE") == "1",
@@ -355,6 +360,20 @@ def redefinir_mot_de_passe(ident, mot_de_passe):
     _fermer_sessions(ident)
 
 
+def ouvrir_jeu(ident, jeu, ouvert=True):
+    """Donne ou retire à un compte l'accès à un jeu réservé."""
+    from commun import Jeu
+    if ouvert:
+        Jeu(jeu)  # refuse un jeu inconnu
+    with VERROU:
+        comptes = dict(_comptes())
+        if ident not in comptes:
+            raise Refus(404, f"Compte inconnu : {ident}.")
+        permis = set(comptes[ident].get("jeux") or [])
+        comptes[ident] = {**comptes[ident], "jeux": sorted(permis | {jeu} if ouvert else permis - {jeu})}
+        _enregistrer(comptes)
+
+
 # ---------- Ligne de commande ----------
 def _demander():
     mot = getpass.getpass("Mot de passe : ")
@@ -373,6 +392,10 @@ def main():
     sous.add_parser("liste")
     sous.add_parser("mot-de-passe").add_argument("nom")
     sous.add_parser("supprimer").add_argument("nom")
+    for commande in ("ouvrir-jeu", "fermer-jeu"):
+        a = sous.add_parser(commande)
+        a.add_argument("nom")
+        a.add_argument("jeu")
     args = p.parse_args()
     try:
         if args.commande == "ajouter":
@@ -381,14 +404,18 @@ def main():
         elif args.commande == "liste":
             for c in liste():
                 print(f"{c['id']}{'  administrateur' if c['admin'] else ''}"
-                      f"{'  parties du serveur' if c['parties'] == 'serveur' else ''}")
+                      f"{'  parties du serveur' if c['parties'] == 'serveur' else ''}"
+                      f"{'  jeux réservés : ' + ', '.join(c['jeux']) if c['jeux'] else ''}")
         elif args.commande == "mot-de-passe":
             redefinir_mot_de_passe(args.nom, _demander())
             print("Mot de passe changé ; ses sessions sont fermées.")
         elif args.commande == "supprimer":
             supprimer(args.nom)
             print(f"Compte {args.nom} supprimé ; ses parties restent dans {dossier() / args.nom}.")
-    except Refus as e:
+        else:
+            ouvrir_jeu(args.nom, args.jeu, args.commande == "ouvrir-jeu")
+            print(f"Jeu {args.jeu} {'ouvert' if args.commande == 'ouvrir-jeu' else 'fermé'} pour {args.nom}.")
+    except (Refus, Erreur) as e:
         raise SystemExit(str(e))
 
 

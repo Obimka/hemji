@@ -52,6 +52,24 @@ def dossiers():
 def utiliser_dossiers(donnees, secrets):
     """Pour la suite du fil d'exécution courant (une requête du site)."""
     _DOSSIERS.set((Path(donnees), Path(secrets)))
+
+
+# Jeux réservés ("reserve": true dans jeu.json) ouverts au compte de la requête. None : pas de compte, tout
+# est ouvert (outils, site d'une seule personne).
+_JEUX_OUVERTS = contextvars.ContextVar("hemji_jeux_ouverts", default=None)
+
+
+def ouvrir_jeux(idents):
+    """Pour la suite du fil d'exécution courant : les jeux réservés permis, ou None pour ne rien restreindre."""
+    _JEUX_OUVERTS.set(None if idents is None else frozenset(idents))
+
+
+def jeu_permis(ident):
+    ouverts = _JEUX_OUVERTS.get()
+    return (ouverts is None or ident in ouverts
+            or not (lire_json(JEUX / ident / "jeu.json") or {}).get("reserve"))
+
+
 ID_VALIDE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 RESERVES = {"active", "actif", "pj"}
 HASARD = random.SystemRandom()
@@ -166,7 +184,8 @@ class Jeu:
     def __init__(self, ident):
         self.id = verifier_id(ident)
         self.dossier = JEUX / ident
-        if not (self.dossier / "jeu.json").is_file():
+        # Un jeu réservé à d'autres comptes est inconnu pour celui-ci.
+        if not (self.dossier / "jeu.json").is_file() or not jeu_permis(ident):
             raise Erreur(f"Jeu inconnu : {ident}. Jeux installés : {', '.join(liste_jeux()) or 'aucun'}.")
 
     @cached_property
@@ -193,7 +212,7 @@ def charger_module(chemin):
 
 
 def liste_jeux():
-    return sorted(c.parent.name for c in JEUX.glob("*/jeu.json"))
+    return sorted(c.parent.name for c in JEUX.glob("*/jeu.json") if jeu_permis(c.parent.name))
 
 
 # ---------- Campagne ----------

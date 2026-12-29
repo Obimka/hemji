@@ -48,6 +48,35 @@ Si le serveur a déjà un proxy https (Traefik, nginx…) sur les ports 80 et 44
 - `HEMJI_DOMAINE` réglé sur le nom du site, `HEMJI_PROXY=1` ;
 - le proxy transmet `Host`, et règle lui-même `X-Forwarded-For` et `X-Forwarded-Proto`.
 
+## Ajouter un jeu gardé hors du dépôt
+
+Un jeu sous droits, dont vous avez le livre, n'est ni dans git ni dans l'image. Pour en disposer sur votre serveur, copiez son dossier à côté de `compose.yaml`, sans PDF :
+
+```sh
+# sur votre ordinateur, à la racine du dépôt :
+tar czf - --exclude='*.pdf' --exclude=__pycache__ --exclude='test_*' jeux/JEU | ssh SERVEUR 'tar xzf - -C ~/hemji'
+```
+
+Puis branchez-le en lecture seule, dans un fichier `compose.override.yaml` du même dossier, que Docker Compose lit tout seul :
+
+```yaml
+services:
+  hemji:
+    volumes:
+      - ./jeux/JEU:/app/jeux/JEU:ro
+```
+
+`docker compose up -d` applique le changement. Mettre l'image à jour ne touche pas ce dossier ; pour mettre le jeu à jour, relancez la copie, puis `docker compose restart hemji`.
+
+**Qui y a accès** : avec `"reserve": true` dans son `jeu.json`, personne tant que vous n'avez pas choisi les comptes, administrateurs compris. Ces comptes reçoivent le texte des livres dans leur navigateur : à réserver à ceux qui y ont droit.
+
+```sh
+docker compose run --rm hemji python3 site/comptes.py ouvrir-jeu NOM JEU
+docker compose run --rm hemji python3 site/comptes.py fermer-jeu NOM JEU    # ce qui a déjà été reçu reste chez lui
+```
+
+Sans `reserve`, le jeu est ouvert à tous les comptes, et sa carte et ses portraits se voient sans connexion. L'image du serveur doit être assez récente pour connaître `reserve` : la mettre à jour avant de copier le jeu.
+
 ## Réglages (`hemji.env`)
 
 | Variable | Rôle |
