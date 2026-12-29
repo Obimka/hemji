@@ -1,0 +1,78 @@
+{
+  "nom": "Pathfinder",
+  "requis": ["race", "description"],
+  "style_portrait": "Waist-up character portrait of an adult, subject centered, heroic high fantasy. Richly detailed painterly digital illustration, confident brushwork, warm torchlight against cool shadows, worn leather and engraved metal, palette of forest green, copper and old gold, softly blurred adventurous background. No text, no letters, no logo, no frame.",
+  "style_lieu": "Wide establishing shot of a place, main subject in the middle band of the image, tiny figures at most, heroic high fantasy. Richly detailed painterly digital illustration, confident brushwork, warm light against cool shadows, palette of forest green, copper and old gold. No text, no letters, no logo, no frame.",
+  "style_carte": "Hand-painted fantasy map seen straight from above on aged parchment, ink outlines and watercolor washes, forest green, copper and old gold. No text, no letters, no labels, no frame.",
+  "rappels_temps": [
+    {"jours": 1, "texte": "une nuit de repos (8 h) : pv rendus égaux au niveau, 1 point par caractéristique affaiblie, sorts et pouvoirs quotidiens renouvelés (REGLES.md, section 5)."}
+  ],
+  "calendrier": {
+    "mois": [["abadius", 31], ["calistril", 28], ["pharast", 31], ["gozran", 30], ["desnus", 31], ["sarénith", 30],
+             ["érastus", 31], ["arodus", 31], ["rova", 30], ["lamashan", 31], ["neth", 30], ["kuthona", 31]]
+  },
+  "theme": {
+    "fond": "#0f1512",
+    "panneau": "#18211c",
+    "trait": "#33443a",
+    "texte": "#ece7d8",
+    "discret": "#a9b3a3",
+    "accent": "#d99a4e",
+    "perte": "#5a2f24"
+  },
+  "jauge_astre": "pv",
+  "jauges": {
+    "pv": {"nom": "Points de vie", "valeur": "pv.actuels", "max": "pv.max", "debordement": "pv.agonie", "perte_bornee": true},
+    "heros": {"nom": "Points héroïques", "valeur": "heros.actuels", "max": "heros.max", "points": "losange"},
+    "nonletal": {"nom": "Dégâts non létaux", "valeur": "nonletal", "perte_bornee": true},
+    "px": {"nom": "Expérience", "valeur": "px"},
+    "po": {"nom": "Pièces d'or", "valeur": "po"}
+  },
+  "noms": {
+    "force": "Force",
+    "dexterite": "Dextérité",
+    "constitution": "Constitution",
+    "intelligence": "Intelligence",
+    "sagesse": "Sagesse",
+    "charisme": "Charisme",
+    "vigueur": "Vigueur",
+    "reflexes": "Réflexes",
+    "volonte": "Volonté"
+  },
+  "fiche": {
+    "identite": ["{race}", "{classe}", "niveau {niveau}", "FP {fp}", "{alignement}", "{dieu}", "{age} ans"],
+    "resume": ["{race}", "{classe}"],
+    "blocs": [
+      {"titre": "Caractéristiques", "contenu": [{"champ": "caracs", "type": "scores"}]},
+      {"titre": "Défense", "contenu": [
+        {"type": "valeurs", "lignes": [["Points de vie", "{pv.actuels} / {pv.max}"], ["Dégâts non létaux", "{nonletal}"], ["Classe d'armure", "{ca.totale}"], ["Contact", "{ca.contact}"], ["Pris au dépourvu", "{ca.depourvu}"], ["Manœuvre défensive", "{dmd}"]]},
+        {"champ": "sauvegardes", "type": "scores", "titre": "Jets de sauvegarde"},
+        {"champ": "defenses", "type": "liste"}
+      ]},
+      {"titre": "Attaque", "contenu": [
+        {"champ": "armes", "type": "objets", "format": "{nom}", "details": ["{attaque}", "{degats}", "{critique}"], "note": "{notes}"},
+        {"type": "valeurs", "lignes": [["Initiative", "{initiative}"], ["Bonus de base", "{bba}"], ["Manœuvre offensive", "{bmo}"], ["Vitesse", "{vitesse}"]]}
+      ]},
+      {"titre": "Compétences", "contenu": [
+        {"champ": "competences", "type": "scores"},
+        {"champ": "langues", "type": "liste", "titre": "Langues"}
+      ]},
+      {"titre": "Dons et capacités", "contenu": [
+        {"champ": "dons", "type": "liste", "titre": "Dons"},
+        {"champ": "capacites", "type": "liste", "titre": "Capacités"}
+      ]},
+      {"titre": "Sorts", "contenu": [
+        {"champ": "sorts", "type": "objets", "format": "{nom}", "details": ["niveau {niveau}", "{jet}"], "note": "{notes}"}
+      ]},
+      {"titre": "Équipement", "contenu": [
+        {"type": "valeurs", "lignes": [["Pièces d'or", "{po}"]]},
+        {"champ": "equipement", "type": "liste"}
+      ]},
+      {"titre": "Expérience", "pj": true, "contenu": [
+        {"type": "valeurs", "lignes": [["Points d'expérience", "{px}"], ["Niveau suivant", "{px_suivant}"]]}
+      ]},
+      {"titre": "Histoire", "contenu": [{"champ": "histoire", "type": "recit"}]},
+      {"titre": "Notes", "contenu": [{"champ": "notes", "type": "texte"}]}
+    ]
+  }
+}

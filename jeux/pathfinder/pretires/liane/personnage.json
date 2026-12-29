@@ -1,0 +1,115 @@
+{
+  "type": "pj",
+  "nom": "Liane Corvemer",
+  "race": "Humaine",
+  "classe": "Roublarde",
+  "niveau": 1,
+  "alignement": "Chaotique bon",
+  "dieu": "fidèle de Desna",
+  "age": 27,
+  "description": "Une ancienne funambule aux doigts vifs, qui sourit avant de mentir et vérifie toujours où sont les sorties.",
+  "histoire": "Liane marchait sur un fil au-dessus des foires de Varisie, pendant que son frère Tavin faisait les poches du public. À Magnimar, il a pris la mauvaise bourse. Elle contenait une clef gravée de runes et le lendemain Tavin avait disparu, laissant leur roulotte retournée.\n\nLiane a gardé la clef. Elle n'ouvre rien de ce qu'elle a essayé, et elle a beaucoup essayé. Elle suit la route des foires en posant des questions prudentes, paie ses dettes, et jette une pièce aux carrefours pour Desna.",
+  "portrait": "pj.jpg",
+  "caracs": {
+    "force": 10,
+    "dexterite": 18,
+    "constitution": 13,
+    "intelligence": 13,
+    "sagesse": 12,
+    "charisme": 12
+  },
+  "sauvegardes": {
+    "vigueur": 1,
+    "reflexes": 6,
+    "volonte": 1
+  },
+  "ca": {
+    "totale": 16,
+    "contact": 14,
+    "depourvu": 12
+  },
+  "bba": 0,
+  "bmo": "+0",
+  "dmd": 14,
+  "initiative": 8,
+  "vitesse": "9 m",
+  "defenses": [],
+  "armes": [
+    {
+      "nom": "Rapière",
+      "attaque": "+4",
+      "degats": "1d6",
+      "critique": "18-20x2",
+      "notes": "Attaque en finesse"
+    },
+    {
+      "nom": "Arc court",
+      "attaque": "+4",
+      "degats": "1d6",
+      "critique": "x3",
+      "notes": "Attaque sournoise à 9 m au plus"
+    },
+    {
+      "nom": "Dague",
+      "attaque": "+4",
+      "degats": "1d4",
+      "critique": "19-20x2",
+      "notes": "Au contact ou lancée, 3 m"
+    }
+  ],
+  "competences": {
+    "Acrobaties": 8,
+    "Bluff": 5,
+    "Connaissances (folklore local)": 5,
+    "Diplomatie": 5,
+    "Discrétion": 8,
+    "Escalade": 4,
+    "Escamotage": 8,
+    "Perception": 5,
+    "Psychologie": 5,
+    "Sabotage": 9
+  },
+  "langues": [
+    "Commun",
+    "Varisien",
+    "Gobelin"
+  ],
+  "dons": [
+    "Attaque en finesse",
+    "Science de l'initiative (+4, compris)"
+  ],
+  "capacites": [
+    "Attaque sournoise +1d6 : cible privée de sa Dextérité ou prise en tenaille",
+    "Recherche des pièges : +1 en Perception contre les pièges, +1 en Sabotage (compris)"
+  ],
+  "sorts": [],
+  "compteurs": {
+    "Flèches": {
+      "reste": 20,
+      "max": 20
+    }
+  },
+  "equipement": [
+    "Armure de cuir (+2)",
+    "Outils de cambrioleur",
+    "Sac à dos",
+    "Corde de chanvre, 15 m",
+    "Trois torches et un briquet à silex",
+    "Clef gravée de runes",
+    "Papillon de bois de Desna"
+  ],
+  "pv": {
+    "max": 10,
+    "actuels": 10,
+    "agonie": 0
+  },
+  "heros": {
+    "max": 3,
+    "actuels": 1
+  },
+  "nonletal": 0,
+  "px": 0,
+  "px_suivant": 1300,
+  "po": 40,
+  "portrait_description": "a lithe 27-year-old human woman rogue, former tightrope walker, olive skin, dark curly hair tied with a green scarf, sly half-smile, leather armor with copper buckles, rapier at the hip, short bow on the back, small rune-engraved key hanging from her neck"
+}

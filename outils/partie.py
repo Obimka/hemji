@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Gère les campagnes et leurs scénarios.
+
+  partie.py                                      campagnes, scénario en cours, fichiers utiles
+  partie.py campagne ID --titre T [--jeu JEU] [--ton "…"] [--eviter "sujet, sujet"]
+                                                 crée une campagne et la choisit
+  partie.py scenario ID --titre T                crée un scénario dans la campagne en cours
+  partie.py reprendre CAMPAGNE [SCENARIO]        change de campagne ou de scénario
+  partie.py clore [terminé|abandonné]            clôt le scénario en cours
+  partie.py pretire NOM                          donne au joueur un personnage prêt à jouer
+"""
+import argparse
+import shutil
+import sys
+
+from commun import (DONNEES, RACINE, RESERVES, SECRETS, Campagne, Erreur, Jeu, ecrire_json, id_active,
+                    lire_json, liste_campagnes, liste_jeux, verifier_id)
+
+
+def nouvel_id(ident):
+    if verifier_id(ident) in RESERVES:
+        raise Erreur(f"« {ident} » est réservé : choisir un autre identifiant.")
+    return ident
+
+
+def creer_campagne(ident, titre, jeu=None, ton="", eviter=""):
+    nouvel_id(ident)
+    if (DONNEES / ident).exists():
+        raise Erreur(f"La campagne {ident} existe déjà.")
+    jeux = liste_jeux()
+    if not jeu and len(jeux) != 1:
+        raise Erreur(f"Préciser --jeu : {', '.join(jeux)}.")
+    jeu = Jeu(jeu or jeux[0])
+    ecrire_json(DONNEES / ident / "campagne.json", {"titre": titre, "jeu": jeu.id, "scenario": None, "resume": "",
+                                                      "cadre": {"ton": ton, "eviter": [x.strip() for x in eviter.split(",") if x.strip()]}})
+    (SECRETS / ident / "pnj").mkdir(parents=True, exist_ok=True)
+    ecrire_json(DONNEES / "actif.json", {"campagne": ident})
+    return Campagne(ident)
+
+
+def choisir_scenario(c, ident):
+    d = c.lire()
+    d["scenario"] = ident
+    ecrire_json(c.fichier, d)
+
+
+def creer_scenario(c, ident, titre):
+    dossier = c.donnees / "scenarios" / nouvel_id(ident)
+    if dossier.exists():
+        raise Erreur(f"Le scénario {ident} existe déjà.")
+    actuel = c.lire().get("scenario")
+    if actuel:
+        raise Erreur(f"Le scénario {actuel} est en cours : le clore d'abord avec « partie.py clore ».")
+    numero = max((s.get("numero", 0) for s, _ in c.scenarios()), default=0) + 1
+    ecrire_json(dossier / "scenario.json", {
+        "titre": titre, "numero": numero, "etat": "en cours", "date_univers": "", "lieu": "",
+        "chapitre": {"numero": 1, "titre": ""}, "scene": "", "objectifs": [], "resume": "", "journal": []})
+    (c.secrets / "scenarios" / ident / "notes").mkdir(parents=True, exist_ok=True)
+    choisir_scenario(c, ident)
+    return dossier
+
+
+def changer_etat(dossier, etat):
+    s = lire_json(dossier / "scenario.json")
+    s["etat"] = etat
+    ecrire_json(dossier / "scenario.json", s)
+
+
+def reprendre(ident, scenario=None):
+    c = Campagne(ident)
+    if scenario:
+        changer_etat(c.scenario(scenario), "en cours")
+        choisir_scenario(c, scenario)
+    ecrire_json(DONNEES / "actif.json", {"campagne": c.id})
+    return c
+
+
+def donner_pretire(c, nom):
+    source = c.jeu.dossier / "pretires" / verifier_id(nom)
+    if not (source / "personnage.json").is_file():
+        raise Erreur(f"Personnage inconnu : {nom}.")
+    if (c.donnees / "personnage.json").exists():
+        raise Erreur("La campagne a déjà un personnage joueur.")
+    shutil.copytree(source, c.donnees, dirs_exist_ok=True)
+
+
+def court(chemin):
+    return chemin.relative_to(RACINE) if chemin.is_relative_to(RACINE) else chemin
+
+
+def afficher():
+    campagnes, active = liste_campagnes(), id_active()
+    print("Jeux :", ", ".join(f"{Jeu(j).manifeste['nom']} ({j})" for j in liste_jeux()) or "aucun")
+    if not campagnes:
+        print("Aucune campagne. En créer une : partie.py campagne ID --titre \"Titre\"")
+        return
+    for ident in campagnes:
+        c = Campagne(ident)
+        d = c.lire()
+        print(f"\n{'[en cours] ' if ident == active else ''}{d['titre']} ({ident}), {c.jeu.manifeste['nom']}")
+        for s, dossier in c.scenarios():
+            print(f"  {s['numero']}. {s['titre']} ({dossier.name}) : {s['etat']}")
+    if active:
+        c = Campagne("active")
+        jeu, s = c.jeu.dossier, c.lire().get("scenario")
+        print("\nFichiers de la campagne en cours")
+        print("  jeu       ", court(jeu), "(lire mj.md)")
+        print("  joueur    ", court(c.donnees))
+        print("  secrets   ", court(c.secrets))
+        print("  scénario  ", s or "aucun : partie.py scenario ID --titre \"Titre\"")
+        pretires = sorted(x.parent.name for x in (jeu / "pretires").glob("*/personnage.json"))
+        print("  personnage", "prêt" if c.fiche_connue("pj").exists() else f"à créer (prêts à jouer : {', '.join(pretires) or 'aucun'})")
+
+
+def principal():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sp = p.add_subparsers(dest="cmd")
+    s = sp.add_parser("campagne")
+    s.add_argument("id")
+    s.add_argument("--titre", required=True)
+    s.add_argument("--jeu")
+    s.add_argument("--ton", default="")
+    s.add_argument("--eviter", default="", help="sujets que le joueur ne veut pas voir")
+    s = sp.add_parser("scenario")
+    s.add_argument("id")
+    s.add_argument("--titre", required=True)
+    s = sp.add_parser("reprendre")
+    s.add_argument("campagne")
+    s.add_argument("scenario", nargs="?")
+    sp.add_parser("clore").add_argument("etat", nargs="?", default="terminé", choices=["terminé", "abandonné"])
+    sp.add_parser("pretire").add_argument("nom")
+    a = p.parse_args()
+    if a.cmd == "campagne":
+        creer_campagne(a.id, a.titre, a.jeu, a.ton, a.eviter)
+    elif a.cmd == "scenario":
+        creer_scenario(Campagne("active"), a.id, a.titre)
+    elif a.cmd == "reprendre":
+        reprendre(a.campagne, a.scenario)
+    elif a.cmd == "clore":
+        c = Campagne("active")
+        changer_etat(c.scenario(), a.etat)
+        choisir_scenario(c, None)
+    elif a.cmd == "pretire":
+        donner_pretire(Campagne("active"), a.nom)
+    afficher()
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(principal())
+    except Erreur as e:
+        sys.exit(str(e))

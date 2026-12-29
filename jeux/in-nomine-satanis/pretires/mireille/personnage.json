@@ -1,0 +1,104 @@
+{
+  "type": "pj",
+  "nom": "Mireille Combaluzier",
+  "superieur": "Belial, Prince du feu",
+  "couverture": "Patronne d'un grand restaurant",
+  "age": 44,
+  "description": "Une cheffe aux avant-bras brûlés, qui dirige sa brigade comme une armée et flambe tout ce qui passe à portée.",
+  "portrait": "pj.jpg",
+  "portrait_description": "a sturdy 44-year-old French woman chef, broad shoulders, burn scars on her forearms, dark hair tied in a bun, white double-breasted chef jacket, commanding smirk, a small red flame dancing above her open palm",
+  "espece": "Démon",
+  "grade": "Sans grade",
+  "caracs": {
+    "force": "4",
+    "agilite": "3+",
+    "perception": "3+",
+    "volonte": "2+",
+    "presence": "2+",
+    "foi": "2"
+  },
+  "talents": {
+    "Acrobatie": "1+",
+    "Aisance sociale": "2",
+    "Athlétisme": "5",
+    "Baratin": "1",
+    "Combat": "2+",
+    "Combat (couteaux)": "6+",
+    "Corps à corps": "3+",
+    "Défense": "4+",
+    "Discrétion": "1+",
+    "Discussion": "1",
+    "Enquête": "1",
+    "Fouille": "1+",
+    "Intimidation": "5",
+    "Métier (cuisinière)": "4",
+    "Savoir militaire": "2",
+    "Savoir militaire (stratégie)": "3",
+    "Séduction": "1",
+    "Tir": "1+",
+    "Tir (armes de poing)": "4+"
+  },
+  "seuils": {
+    "BL": 6,
+    "BG": 12,
+    "BF": 18,
+    "MS": 24
+  },
+  "pf": {
+    "max": 6,
+    "actuels": 6,
+    "en_dessous": 0
+  },
+  "pp": {
+    "max": 10,
+    "actuels": 10,
+    "bonus": 6
+  },
+  "langues": [
+    "Français"
+  ],
+  "histoire": "Mireille Combaluzier s'est étouffée avec un noyau de cerise, seule en cuisine, un soir de fermeture. Le démon qui a pris sa place a trouvé l'endroit parfait : des fourneaux, des couteaux et une clientèle de ministres.\n\nLa Braise, près des Champs-Élysées, affiche complet. On y vient pour la viande, on y revient malgré soi : chaque jour, elle pousse quelqu'un à une bêtise, un pot-de-vin, un adultère, un troisième dessert. Belial apprécie son sens de la discipline. Il aimerait seulement qu'elle brûle un peu plus que des crêpes.",
+  "pouvoirs": [
+    {
+      "nom": "Immunité contre le feu",
+      "cout": "permanent",
+      "notes": "Aucun effet de la chaleur ni du feu naturel ; dommage du feu surnaturel divisé par deux. Page 68."
+    },
+    {
+      "nom": "Incendie",
+      "niveau": 1,
+      "cout": "4 PP pour 10 secondes",
+      "notes": "Tout ce qui est inflammable prend feu à portée courte et la suit. Humain moyen : blessure légère après 5 secondes, grave 10, fatale 15, mort 20. Page 68."
+    },
+    {
+      "nom": "Armure corporelle",
+      "niveau": 1,
+      "cout": "4 PP pour 10 secondes",
+      "notes": "Peau d'acier : protection 2 contre tout ce qui est physique. Page 57."
+    },
+    {
+      "nom": "Augmentation de Force",
+      "niveau": 1,
+      "cout": "1 PP par minute",
+      "notes": "Force +1 rang. Page 57."
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Couteau de boucher",
+      "jet": "Combat (couteaux)",
+      "precision": "+0",
+      "puissance": "+0",
+      "notes": "Force 4 ajoutée au dommage. Se lance : Tir, précision -3, puissance -1"
+    }
+  ],
+  "equipement": [
+    "Veste de cuisine",
+    "Chalumeau de pâtissier",
+    "Break fatigué",
+    "Appartement au-dessus du restaurant",
+    "La Braise, restaurant réputé"
+  ],
+  "euros": 4500,
+  "blessures": []
+}

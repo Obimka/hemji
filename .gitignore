@@ -1,0 +1,11 @@
+# Parties du joueur : jamais publiées
+donnees/
+secrets/
+
+# Fading Suns : livres et données sous droits, gardés en local
+Fading suns/
+jeux/fading-suns/
+
+__pycache__/
+*.pyc
+.claude/settings.local.json

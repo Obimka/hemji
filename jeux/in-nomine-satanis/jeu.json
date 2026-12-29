@@ -1,0 +1,245 @@
+{
+  "nom": "In Nomine Satanis / Magna Veritas",
+  "requis": [
+    "espece",
+    "superieur",
+    "description"
+  ],
+  "livres": {
+    "regles": {
+      "pdf": "jeux/in-nomine-satanis/INS_MV_livrebase_4ed_REGLES.pdf",
+      "decalage": -1,
+      "pages": 130
+    },
+    "demons-debut": {
+      "pdf": "jeux/in-nomine-satanis/INS_MV_livrebase_4ed_INS.pdf",
+      "decalage": -2,
+      "pages": 100
+    },
+    "demons": {
+      "pdf": "jeux/in-nomine-satanis/INS_MV_livrebase_4ed_INS.pdf",
+      "decalage": -3,
+      "pages": 100
+    },
+    "anges": {
+      "pdf": "jeux/in-nomine-satanis/INS_MV_livrebase_4ed_MV.pdf",
+      "decalage": -1,
+      "pages": 98
+    }
+  },
+  "style_portrait": "Waist-up character portrait of an adult, subject centered, early 2000s Paris at night, dark urban fantasy with black humor. European underground comic book illustration in stark black and white ink, heavy solid blacks, precise hatching, one single accent color, blood red. No text, no letters, no logo, no frame.",
+  "style_lieu": "Wide establishing shot of a place, main subject in the middle band of the image, tiny figures at most, early 2000s France, dark urban fantasy with black humor. European underground comic book illustration in stark black and white ink, heavy solid blacks, precise hatching, one single accent color, blood red. No text, no letters, no logo, no frame.",
+  "style_carte": "Bird's-eye view city map seen straight from above, stark black and white ink illustration, heavy solid blacks, precise hatching, one single accent color, blood red. No text, no letters, no labels, no frame.",
+  "rappels_temps": [
+    {
+      "jours": 1,
+      "texte": "un jour de plus : 4 PP pour un ange ou un démon qui n'utilise aucun pouvoir (1 toutes les 6 h ; davantage selon son supérieur, superieurs.md). PF revenus, sauf ceux des blessures ouvertes."
+    },
+    {
+      "jours": 7,
+      "texte": "une semaine de plus : guérison naturelle (REGLES.md, section 3) ; réponse à une demande de récompense."
+    }
+  ],
+  "theme": {
+    "fond": "#120d0e",
+    "panneau": "#1d1516",
+    "trait": "#43302f",
+    "texte": "#ebe3dc",
+    "discret": "#b5a39b",
+    "accent": "#e2463d",
+    "perte": "#5c2523"
+  },
+  "jauge_astre": "pf",
+  "jauges": {
+    "pf": {
+      "nom": "Fatigue",
+      "valeur": "pf.actuels",
+      "max": "pf.max",
+      "debordement": "pf.en_dessous",
+      "perte_bornee": true,
+      "points": "rond"
+    },
+    "pp": {
+      "nom": "Points de pouvoir",
+      "valeur": "pp.actuels",
+      "max": "pp.max",
+      "points": "losange"
+    },
+    "euros": {
+      "nom": "Euros",
+      "valeur": "euros"
+    }
+  },
+  "noms": {
+    "force": "Force",
+    "agilite": "Agilité",
+    "perception": "Perception",
+    "volonte": "Volonté",
+    "presence": "Présence",
+    "foi": "Foi"
+  },
+  "fiche": {
+    "identite": [
+      "{grade}",
+      "{espece}",
+      "{superieur}",
+      "{couverture}",
+      "corps de {age} ans"
+    ],
+    "resume": [
+      "{espece}",
+      "{superieur}"
+    ],
+    "blocs": [
+      {
+        "titre": "Caractéristiques",
+        "contenu": [
+          {
+            "champ": "caracs",
+            "type": "scores"
+          }
+        ]
+      },
+      {
+        "titre": "Résistance",
+        "contenu": [
+          {
+            "type": "valeurs",
+            "lignes": [
+              [
+                "Blessure légère",
+                "{seuils.BL}"
+              ],
+              [
+                "Blessure grave",
+                "{seuils.BG}"
+              ],
+              [
+                "Blessure fatale",
+                "{seuils.BF}"
+              ],
+              [
+                "Mort subite",
+                "{seuils.MS}"
+              ],
+              [
+                "Fatigue sous zéro",
+                "{pf.en_dessous}"
+              ],
+              [
+                "Protection",
+                "{armure.nom} {armure.points}"
+              ]
+            ]
+          },
+          {
+            "champ": "blessures",
+            "type": "objets",
+            "format": "{gravite}",
+            "details": [
+              "{lieu}",
+              "{etat}"
+            ],
+            "note": "{notes}",
+            "titre": "Blessures"
+          }
+        ]
+      },
+      {
+        "titre": "Talents",
+        "contenu": [
+          {
+            "champ": "talents",
+            "type": "scores"
+          },
+          {
+            "champ": "langues",
+            "type": "liste",
+            "titre": "Langues"
+          }
+        ]
+      },
+      {
+        "titre": "Pouvoirs",
+        "contenu": [
+          {
+            "champ": "pouvoirs",
+            "type": "objets",
+            "format": "{nom}",
+            "details": [
+              "niveau {niveau}",
+              "{cout}"
+            ],
+            "note": "{notes}"
+          }
+        ]
+      },
+      {
+        "titre": "Blâmes et limitations",
+        "contenu": [
+          {
+            "champ": "limitations",
+            "type": "liste"
+          }
+        ]
+      },
+      {
+        "titre": "Armes",
+        "contenu": [
+          {
+            "champ": "armes",
+            "type": "objets",
+            "format": "{nom}",
+            "details": [
+              "{jet}",
+              "précision {precision}",
+              "puissance {puissance}"
+            ],
+            "note": "{notes}"
+          }
+        ]
+      },
+      {
+        "titre": "Biens",
+        "contenu": [
+          {
+            "type": "valeurs",
+            "lignes": [
+              [
+                "Euros",
+                "{euros}"
+              ]
+            ]
+          },
+          {
+            "champ": "equipement",
+            "type": "liste"
+          },
+          {
+            "champ": "serviteurs",
+            "type": "liste",
+            "titre": "Serviteurs et relations"
+          }
+        ]
+      },
+      {
+        "titre": "Histoire",
+        "contenu": [
+          {
+            "champ": "histoire",
+            "type": "recit"
+          }
+        ]
+      },
+      {
+        "titre": "Notes",
+        "contenu": [
+          {
+            "champ": "notes",
+            "type": "texte"
+          }
+        ]
+      }
+    ]
+  }
+}

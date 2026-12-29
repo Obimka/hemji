@@ -1,0 +1,116 @@
+{
+  "type": "pj",
+  "nom": "Armand Vauquelin",
+  "superieur": "Malphas, Prince de la discorde",
+  "couverture": "Notaire parisien",
+  "age": 58,
+  "description": "Un notaire sec et courtois, toujours prêt à relire une clause, de préférence devant les deux héritiers à la fois.",
+  "portrait": "pj.jpg",
+  "portrait_description": "a thin 58-year-old French notary, sharp dry face, gold-rimmed round glasses, slicked grey hair, black three-piece suit, polite cruel smile, holding a small snow globe, blood red tie",
+  "espece": "Démon",
+  "grade": "Sans grade",
+  "caracs": {
+    "force": "1+",
+    "agilite": "2+",
+    "perception": "2",
+    "volonte": "4+",
+    "presence": "5",
+    "foi": "2+"
+  },
+  "talents": {
+    "Acrobatie": "2",
+    "Aisance sociale": "6+",
+    "Athlétisme": "1+",
+    "Baratin": "7+",
+    "Combat": "1",
+    "Corps à corps": "2",
+    "Défense": "3",
+    "Discrétion": "2",
+    "Discussion": "5",
+    "Enquête": "2",
+    "Fouille": "1",
+    "Intimidation": "1+",
+    "Savoir d'espion": "2",
+    "Savoir d'espion (infiltration)": "3",
+    "Séduction": "3+",
+    "Tir": "1"
+  },
+  "seuils": {
+    "BL": 3,
+    "BG": 7,
+    "BF": 10,
+    "MS": 14
+  },
+  "pf": {
+    "max": 6,
+    "actuels": 6,
+    "en_dessous": 0
+  },
+  "pp": {
+    "max": 11,
+    "actuels": 11,
+    "bonus": 4
+  },
+  "langues": [
+    "Français",
+    "Anglais",
+    "Allemand",
+    "Italien",
+    "Espagnol",
+    "Latin",
+    "Russe",
+    "Néerlandais",
+    "Portugais"
+  ],
+  "histoire": "Maître Vauquelin est mort d'une crise cardiaque en plein partage de succession, au printemps 2003. Il s'est relevé, a rajusté ses lunettes et a repris la lecture : la famille en est venue aux mains avant la fin du paragraphe. Malphas est satisfait de ce début.\n\nLe démon qui occupe son étude s'y plaît, à un détail près. Il est convaincu que la technologie finira par le tuer : il traverse loin des feux rouges, dicte ses actes à la plume et fuit les distributeurs de boissons. Il a découvert avec soulagement que les objets métalliques glissent sur lui, et avec étonnement que ses mains de notaire savent briser une planche.",
+  "pouvoirs": [
+    {
+      "nom": "Augmentation de Présence",
+      "niveau": 1,
+      "cout": "1 PP par minute",
+      "notes": "Présence +1 rang. Page 57."
+    },
+    {
+      "nom": "Discorde",
+      "niveau": 1,
+      "cout": "4 PP",
+      "notes": "Deux personnes déjà vues, même absentes. Chacune résiste par sa Foi ou sa Chance ; il faut réussir contre les deux. Page 64."
+    },
+    {
+      "nom": "Arts martiaux",
+      "niveau": 1,
+      "cout": "permanent",
+      "notes": "Mains nues : précision +1, puissance +1, non-létal. Options payantes : mortelle 1 PP, multiple 2 PP, paralysante 2 PP, imparable 3 PP. Page 57."
+    },
+    {
+      "nom": "Champ magnétique",
+      "niveau": 1,
+      "cout": "2 PP pour 10 secondes",
+      "notes": "Protection 3 contre le métal et l'électricité. -2 en Combat avec une arme en métal. Page 60."
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Canne-épée",
+      "jet": "Combat",
+      "precision": "+1",
+      "puissance": "+1",
+      "notes": "Comme une épée courte"
+    },
+    {
+      "nom": "Mains nues",
+      "jet": "Corps à corps",
+      "precision": "+1",
+      "puissance": "+1",
+      "notes": "Arts martiaux, non-létal"
+    }
+  ],
+  "equipement": [
+    "Lunettes cerclées d'or",
+    "Sceaux et papier timbré",
+    "Boule à neige musicale",
+    "Bicyclette (sans dynamo)"
+  ],
+  "euros": 1800,
+  "blessures": []
+}

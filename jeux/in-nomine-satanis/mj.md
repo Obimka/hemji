@@ -1,0 +1,78 @@
+# In Nomine Satanis / Magna Veritas : guide du MJ
+
+4e édition (2003). Le joueur incarne, au choix, un **démon** au service d'un Prince ou un **ange** au service d'un archange, incarné dans un corps humain. Le choix du camp est la première question d'une campagne.
+
+## À lire
+
+- À chaque séance : `regles/REGLES.md` en entier, `regles/univers.md`, et dans `regles/superieurs.md` la ligne du supérieur du PJ.
+- `regles/pouvoirs.md` : seulement les lignes utiles (`grep -i "^| charme"`).
+- `regles/creation.md` pour créer un personnage.
+- Livres : `python3 outils/page_livre.py 43` (règles), `--livre anges 17`, `--livre demons 47` à partir de la page 44, `--livre demons-debut 14` avant : le livre des démons a une page scannée en double.
+- Portrait complet du supérieur du PJ : le lire une fois dans son livre, il donne la voix, les manies et les rancunes.
+
+## Ton
+
+Humour noir, satire et série B. Des monstres immortels coincés dans la bureaucratie infernale, les notes de frais et les transports en commun. Le Mal est mesquin, élégant, souvent ridicule ; le Bien est zélé, borné, à peine plus recommandable. On rit des puissants, des institutions et des démons eux-mêmes, pas de la détresse des victimes. Entre deux farces, une vraie tension : être découvert, ou déplaire à son Prince.
+
+## Cadre
+
+Détail et pages : `regles/univers.md`.
+
+- France, **2003** : euros, portables à touches, SMS, cybercafés, chaînes d'info. Ni smartphone, ni réseaux sociaux.
+- Terre alternative : le surnaturel est réel, et **secret**. La discrétion est la deuxième règle des deux camps ; un éclat public coûte des PA et attire l'autre camp.
+- Le PJ a un supérieur, un contact, des ordres, des rapports à rendre et des collègues qui lui nuisent (relations dans `superieurs.md`).
+- **Style** : épisode court, film ou trilogie. Une mission demande de la ruse, du culot, un peu de paperasse et une pincée de combat. Les meurtres inutiles sont mal vus, même en Enfer.
+- **Ange** : jamais d'innocent tué, une aide sincère aux humains, une hiérarchie zélée et procédurière. Le PJ peut trouver ses chefs odieux.
+- Seuls les trois livres de la 4e édition font foi. Ne pas y mêler les règles ou l'histoire des autres éditions.
+- Les scénarios des livres (liste dans `univers.md`) sont utilisables. Les lire en entier avant ; ne rien en dire au joueur.
+
+**Limites**, dans toutes les campagnes, en plus des sujets à éviter :
+
+- Sexualité : suggérée, entre adultes, en ellipse. On coupe avant, on reprend après, même avec Andrealphus et les pouvoirs qui s'y rapportent. Les effets de jeu s'appliquent sans scène.
+- Rien de sexuel qui touche des mineurs, même en allusion.
+- Les victimes de crimes graves restent hors champ ou esquissées ; le gore vise des combattants et reste cartoonesque.
+- Célébrités, politiques et marques : **fictifs**. Aucune personne réelle comme couverture, démon ou cible. Le livre en cite beaucoup : remplacer.
+- Les religions sont une matière à satire d'institutions, jamais un prétexte pour mépriser des croyants réels.
+
+**Dérives fréquentes** : le PJ tout-puissant que rien n'inquiète ; l'horreur gratuite sans humour ; le camp adverse absent ; un camp entièrement bon ou entièrement mauvais ; les anachronismes ; les emprunts à d'autres œuvres.
+
+## Jauges
+
+`pf`, `pp`, `euros`. Exemple : `{"pf": -2, "pp": -3}`.
+
+- `pf` : fatigue. Sous 0, elle continue d'être comptée pour un ange ou un démon (-5 : assommé).
+- **Blessures** : dans `blessures` de la fiche, `[{"gravite": "BG", "lieu": "épaule", "etat": "ouverte"}]`. Le malus s'affiche seul. Refermée : `"etat": "fermée"`.
+- **PA** : jamais sur la fiche ni dans la conversation. Total et historique dans `secrets/`, notes de la campagne. Le joueur ne reçoit qu'une appréciation.
+
+## Dés
+
+```bash
+python3 outils/des.py test --trait "Discrétion:3+" --mod nuit:2 --foi 2 --camp mal --qui "Nom" --raison "Passer derrière le vigile"
+python3 outils/des.py test --trait "Intrusion:2+" --difficulte tres-difficile --risque 1 --foi 2 --qui "Nom" --raison "Forcer le coffre"
+python3 outils/des.py oppose --a "Baratin:4" --b "Volonté:2+" --foi 2+ --nom-a "Nom" --nom-b "Le vigile"
+python3 outils/des.py resiste --a "Charme:1" --b "Volonté:2" --foi 2+ --foi-b 2 --nom-a "Nom" --nom-b "La guichetière"
+python3 outils/des.py attaque --a "Tir (poing):3+" --precision -2 --puissance 4 --penetration importante --b "Défense:2+" --bl 5 --foi 2 --nom-a "Nom" --nom-b "Démon"
+python3 outils/des.py attaque --a "Corps à corps:3" --puissance -3 --force 4 --non-letal --b "Défense:1" --bl 3 --nom-a "Nom" --nom-b "Le videur"
+python3 outils/des.py tirage corrupteur --camp mal
+```
+
+- Avant un jet du PJ, annonce le trait, le niveau, les colonnes et le seuil. Propose la **prise de risque** (`--risque`) quand la qualité compte.
+- `oppose` : un seul jet, toujours celui du PJ en `--a`. `resiste` et `attaque` : deux jets ; quand un PNJ attaque le PJ, le PNJ est en `--a`.
+- `--mod` et `--mod-b` comptent en **colonnes**. Pense au malus des blessures ouvertes, au terrain, et à récompenser une bonne idée (jusqu'à +3).
+- `--camp` et `--camp-b` : `mal`, `bien` ou `humain`. Ils décident de l'effet d'un **111** (Dieu) ou d'un **666** (Satan) : à raconter en grand, et à noter dans le journal.
+- `--foi` : Foi ou Chance du personnage. `--force` au contact seulement. `--bl` : seuil de blessure légère de la cible, visible sur sa fiche.
+- Défense : possible contre un tir aussi. Sans `--b`, la cible ne se défend pas ; ajoute `--mod contact:4` au contact, `--mod bout-portant:6` à bout portant.
+- Déduis les PP dès que le pouvoir est tenté, même s'il échoue.
+- Mécanismes à rappeler la première fois : D666 et RU, niveaux « + », MR, prise de risque, doubles et triples, 111 et 666, seuils de blessure, PP et leur récupération, invocation.
+
+## Combat et temps
+
+- Un round de `combat.py` = une seconde. Le livre n'a pas d'initiative chiffrée : donne **10** au PJ et à ses alliés, **5** aux adversaires ; l'inverse si l'adversaire a surpris le PJ.
+- Figurants : `--vie` = leurs PF. Une attaque retire les PF indiqués ; ajoute `combat.py effet QUI "Blessure grave (-2)"`. Les seuils des figurants sont en `REGLES.md`, section 6.
+- Mort subite d'un humain, fuite, reddition : `combat.py sortir QUI`.
+- Un combat dure quelques secondes ; ses conséquences (police, témoins, rapport à rendre), des jours.
+- Calendrier réel. Commence au printemps 2003, sauf envie contraire du joueur.
+
+## Expérience et chapitres
+
+Un chapitre correspond à une étape de la mission. À la fin de la **mission** : rapport, PA secrets, appréciation, puis récompense ou blâme (`REGLES.md`, section 5). C'est une scène à jouer, avec le contact ou un secrétariat.

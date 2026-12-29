@@ -1,0 +1,109 @@
+{
+  "type": "pj",
+  "nom": "Odile Kermadec",
+  "portrait": "pj.jpg",
+  "espece": "Ange",
+  "grade": "Sans grade",
+  "caracs": {
+    "force": "2+",
+    "agilite": "3",
+    "perception": "3",
+    "volonte": "4+",
+    "presence": "5+",
+    "foi": "3+"
+  },
+  "talents": {
+    "Acrobatie": "1+",
+    "Aisance sociale": "6",
+    "Athlétisme": "1",
+    "Baratin": "4+",
+    "Combat": "1+",
+    "Corps à corps": "1+",
+    "Culture générale": "2",
+    "Culture générale (géographie)": "3",
+    "Défense": "2+",
+    "Discrétion": "1+",
+    "Discussion": "5",
+    "Enquête": "4",
+    "Fouille": "4",
+    "Informatique": "4",
+    "Intimidation": "2",
+    "Intrusion": "3",
+    "Métier (postière)": "2+",
+    "Savoir occulte": "1",
+    "Savoir occulte (hiérarchie angélique)": "3",
+    "Séduction": "5+",
+    "Tir": "1+"
+  },
+  "seuils": {
+    "BL": 5,
+    "BG": 11,
+    "BF": 16,
+    "MS": 22
+  },
+  "pf": {
+    "max": 7,
+    "actuels": 7,
+    "en_dessous": 0
+  },
+  "pp": {
+    "max": 12,
+    "actuels": 12,
+    "bonus": 4
+  },
+  "superieur": "Didier, archange de la communication",
+  "couverture": "Receveuse d'un bureau de poste parisien",
+  "age": 52,
+  "description": "Une postière ronde et souriante, au chignon impeccable, qui sait tout de son quartier et n'a jamais perdu un recommandé.",
+  "histoire": "Odile Kermadec priait chaque matin dans le bus, sans rien demander pour elle. Un jour, on lui a proposé une place au Paradis, avec effet immédiat, contre le prêt de son corps. Elle a demandé si quelqu'un tiendrait le guichet. On lui a promis que oui.\n\nL'ange qui la remplace tient le guichet, le tri et la rancune du syndicat. Il adore les formulaires, même ceux de Notre-Dame, et range les plis du Réticulum entre les colis et les cartes postales. Didier lui confie ce qui ne supporte ni retard ni question. Ses collègues trouvent qu'Odile a rajeuni ; son chat, lui, ne s'y est pas trompé.",
+  "langues": [
+    "Français",
+    "Breton",
+    "Anglais",
+    "Italien",
+    "Espagnol"
+  ],
+  "pouvoirs": [
+    {
+      "nom": "Message officiel",
+      "cout": "1 PP",
+      "notes": "Sceau infalsifiable sur un message, reconnu par tout le camp du Bien. Page 72."
+    },
+    {
+      "nom": "Téléportation",
+      "niveau": 1,
+      "cout": "3 PP",
+      "notes": "1 km au plus, avec 20 kg d'objets, sans passager. Lieu en vue : sans test. Lieu bien connu : test. Lieu mal connu : impossible. Page 79."
+    },
+    {
+      "nom": "Volonté supra-normale",
+      "niveau": 1,
+      "cout": "1 PP",
+      "notes": "Sent toute attaque mentale ; +1 colonne pour y résister. Page 81."
+    },
+    {
+      "nom": "Paralysie",
+      "niveau": 1,
+      "cout": "2 PP",
+      "notes": "Portée très courte, la cible résiste par la Force. MR 0-3 : ralentie 1d6 secondes. MR 4 et plus : paralysée 1d6 secondes. Page 74."
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Tampon dateur en fonte",
+      "jet": "Corps à corps",
+      "precision": "+0",
+      "puissance": "-2",
+      "notes": "Compte comme un poing américain, non-létal"
+    }
+  ],
+  "equipement": [
+    "Sacoche de cuir",
+    "Uniforme de La Poste",
+    "Trousseau de clés de tout le quartier",
+    "Chat méfiant"
+  ],
+  "euros": 650,
+  "portrait_description": "a plump kind 52-year-old French postmistress, neat grey-brown bun, round cheerful face, dark postal uniform jacket with a small red scarf, leather mail satchel across her shoulder, holding a sealed envelope, faint thin halo-like glow behind her head, knowing smile",
+  "blessures": []
+}

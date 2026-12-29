@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""Tient les fiches de la campagne en cours. QUI = 'pj' ou l'identifiant d'un PNJ.
+
+  fiche.py ajuster QUI JAUGE=N…  exemple : ajuster pj sante=-3
+  fiche.py compteur QUI NOM N    munitions, charges… : 6/6 fixe, -1 dépense, +2 ajoute
+  fiche.py etat QUI
+  fiche.py reveler ID            PNJ rencontré : sa fiche et son portrait passent côté joueur
+  fiche.py note "Texte"          journal du scénario en cours, visible sur le site
+  fiche.py valider               contrôle toutes les fiches, portraits compris
+
+Les jauges disponibles sont définies par le jeu (jeux/JEU/jeu.json, « jauges »).
+"""
+import argparse
+import re
+import sys
+from datetime import datetime
+
+from commun import Campagne, Erreur, ecrire_json, lire_json
+
+
+def lire_champ(f, chemin):
+    for cle in chemin.split("."):
+        f = f.get(cle) if isinstance(f, dict) else None
+    return f
+
+
+def ecrire_champ(f, chemin, valeur):
+    *parents, cle = chemin.split(".")
+    for p in parents:
+        f = f.setdefault(p, {})
+    f[cle] = valeur
+
+
+def ajuster(jeu, f, cle, delta):
+    """Modifie une jauge de la fiche en mémoire. Lève Erreur si c'est impossible."""
+    jauge = jeu.manifeste.get("jauges", {}).get(cle)
+    if not jauge:
+        raise Erreur(f"Jauge inconnue : {cle}. Jauges : {', '.join(jeu.manifeste.get('jauges', {}))}.")
+    if not isinstance(delta, int) or isinstance(delta, bool):
+        raise Erreur(f"{cle} : nombre entier attendu.")
+    valeur = lire_champ(f, jauge["valeur"])
+    maxi = lire_champ(f, jauge["max"]) if jauge.get("max") else None
+    if jauge.get("max") and not (isinstance(valeur, int) and isinstance(maxi, int)):
+        raise Erreur(f"{f['nom']} n'a pas de jauge « {jauge['nom']} ».")
+    valeur = valeur or 0
+    nouveau = valeur + delta
+    if jauge.get("debordement"):
+        # La perte en trop est comptée à part (points de vie négatifs) ; une guérison la résorbe d'abord.
+        nouveau -= lire_champ(f, jauge["debordement"]) or 0
+        ecrire_champ(f, jauge["debordement"], max(0, -nouveau))
+        nouveau = max(0, nouveau)
+    if nouveau < 0:
+        # Une dépense impossible est refusée ; une perte subie s'arrête à zéro.
+        if not jauge.get("perte_bornee"):
+            raise Erreur(f"Impossible : {f['nom']} n'a que {valeur} en {jauge['nom']}.")
+        nouveau = 0
+    if maxi is not None:
+        nouveau = min(nouveau, maxi)
+    ecrire_champ(f, jauge["valeur"], nouveau)
+    if jauge.get("cumul") and delta > 0:
+        ecrire_champ(f, jauge["cumul"], (lire_champ(f, jauge["cumul"]) or 0) + delta)
+
+
+def valeurs(jeu, f):
+    """Jauges présentes sur la fiche : {cle: [valeur, max ou None]}."""
+    sortie = {}
+    for cle, j in jeu.manifeste.get("jauges", {}).items():
+        v = lire_champ(f, j["valeur"])
+        if v is not None:
+            sortie[cle] = [v, lire_champ(f, j["max"]) if j.get("max") else None]
+    return sortie
+
+
+def etat(jeu, f):
+    noms = jeu.manifeste.get("jauges", {})
+    s = f"{f['nom']} : " + ", ".join(f"{noms[c]['nom']} {v}" + (f"/{m}" if m is not None else "")
+                                    for c, (v, m) in valeurs(jeu, f).items())
+    alerte = jeu.appeler("presentation", f, defaut={}).get("alerte")
+    return s + (f" - {alerte}" if alerte else "")
+
+
+def compter(f, nom, valeur):
+    """Compteur libre d'une fiche, par exemple les munitions d'une arme."""
+    compteurs = f.setdefault("compteurs", {})
+    m = re.fullmatch(r"(\d+)/(\d+)", valeur)
+    if m and int(m[1]) <= int(m[2]):
+        compteurs[nom] = {"reste": int(m[1]), "max": int(m[2])}
+        return
+    if not re.fullmatch(r"[+-]\d+", valeur):
+        raise Erreur("Valeur attendue : 6/6, -1 ou +2.")
+    if nom not in compteurs:
+        raise Erreur(f"Compteur inconnu : {nom}. Le créer avec une valeur comme 6/6.")
+    x = compteurs[nom]
+    if x["reste"] + int(valeur) < 0:
+        raise Erreur(f"Impossible : {nom} n'a plus que {x['reste']}.")
+    x["reste"] = min(x["max"], x["reste"] + int(valeur))
+
+
+def noter(c, dossier, texte):
+    """Ajoute au journal d'un scénario, daté dans l'univers si le temps est suivi."""
+    from temps import presenter
+    s = lire_json(dossier / "scenario.json")
+    s.setdefault("journal", []).append(
+        {"moment": (presenter(c) or {}).get("texte"), "date": datetime.now().isoformat(timespec="minutes"),
+         "chapitre": (s.get("chapitre") or {}).get("numero"), "texte": texte})
+    ecrire_json(dossier / "scenario.json", s)
+
+
+def marquer_scenario(campagne, f):
+    """Retient dans quels scénarios un PNJ apparaît."""
+    actif = campagne.lire().get("scenario")
+    if actif and actif not in f.setdefault("scenarios", []):
+        f["scenarios"].append(actif)
+
+
+def reveler(c, ident):
+    chemin, f = c.charger_fiche(ident)
+    cible = c.fiche_connue(ident)
+    if {"secret", "secrets"} & set(f):
+        raise Erreur("La fiche contient un champ « secret » : le déplacer dans l'intrigue d'abord.")
+    marquer_scenario(c, f)
+    ecrire_json(cible, f)
+    if chemin == cible:
+        return f"{f['nom']} est déjà connu du joueur ; présence notée dans le scénario en cours."
+    portrait = f.get("portrait")
+    if portrait and (c.secrets / "portraits" / portrait).exists():
+        (c.donnees / "portraits").mkdir(parents=True, exist_ok=True)
+        (c.secrets / "portraits" / portrait).rename(c.donnees / "portraits" / portrait)
+    chemin.unlink()
+    return f"{f['nom']} apparaît maintenant sur le site."
+
+
+# Classement des PNJ sur le site, du plus proche au plus hostile.
+CERCLES = ("proche", "allie", "connaissance", "adversaire")
+
+
+def controler(jeu, ident, f, base):
+    """Défauts d'une fiche : contrôles communs puis ceux du jeu."""
+    err = [f"champ « {c} » manquant" for c in ["nom", *jeu.manifeste.get("requis", [])] if not f.get(c)]
+    for cle, (v, m) in valeurs(jeu, f).items():
+        if not isinstance(v, int) or v < 0 or (m is not None and (not isinstance(m, int) or v > m)):
+            err.append(f"jauge {cle} incorrecte : {v} / {m}")
+    err += jeu.appeler("controler", f, defaut=[])
+    if f.get("cercle") not in (None, *CERCLES):
+        err.append(f"cercle inconnu : {f['cercle']} (attendu : {', '.join(CERCLES)})")
+    if f.get("importance") not in (None, 1, 2, 3, 4, 5):
+        err.append("importance attendue : de 1 (passage) à 5 (central)")
+    p = f.get("portrait")
+    if not p or not (base / "portraits" / p).is_file():
+        err.append(f"portrait manquant : python3 outils/portrait.py {ident} \"description en anglais\"")
+    return err
+
+
+def valider(c):
+    a_voir, total = [], 0
+    pj = lire_json(c.fiche_connue("pj"))
+    if pj:
+        a_voir.append(("pj", pj, c.donnees))
+    for base in (c.donnees, c.secrets):
+        a_voir += [(x.stem, lire_json(x), base) for x in sorted((base / "pnj").glob("*.json"))]
+    for ident, f, base in a_voir:
+        err = controler(c.jeu, ident, f, base)
+        total += len(err)
+        print(f"{'[!]' if err else '[ok]'} {ident} : {f.get('nom', '?')}")
+        for x in err:
+            print("     -", x)
+    if not a_voir:
+        print("Aucune fiche pour le moment.")
+    return 1 if total else 0
+
+
+def principal():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sp = p.add_subparsers(dest="cmd", required=True)
+    s = sp.add_parser("ajuster")
+    s.add_argument("qui")
+    s.add_argument("jauges", nargs="+", metavar="JAUGE=N")
+    s = sp.add_parser("compteur")
+    s.add_argument("qui")
+    s.add_argument("nom")
+    s.add_argument("valeur")
+    sp.add_parser("reveler").add_argument("qui")
+    sp.add_parser("etat").add_argument("qui")
+    sp.add_parser("note").add_argument("texte")
+    sp.add_parser("valider")
+    a = p.parse_args()
+    c = Campagne("active")
+    if a.cmd == "ajuster":
+        chemin, f = c.charger_fiche(a.qui)
+        for x in a.jauges:
+            m = re.fullmatch(r"([a-z_]+)=([+-]?\d+)", x)
+            if not m:
+                raise Erreur(f"Format attendu : jauge=nombre, et non {x!r}.")
+            ajuster(c.jeu, f, m[1], int(m[2]))
+        ecrire_json(chemin, f)
+        print(etat(c.jeu, f))
+    elif a.cmd == "compteur":
+        chemin, f = c.charger_fiche(a.qui)
+        compter(f, a.nom, a.valeur)
+        ecrire_json(chemin, f)
+        print(f"{f['nom']}, {a.nom} : {f['compteurs'][a.nom]['reste']}/{f['compteurs'][a.nom]['max']}")
+    elif a.cmd == "reveler":
+        print(reveler(c, a.qui))
+    elif a.cmd == "etat":
+        print(etat(c.jeu, c.charger_fiche(a.qui)[1]))
+    elif a.cmd == "note":
+        noter(c, c.scenario(), a.texte)
+        print("Noté.")
+    else:
+        return valider(c)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(principal())
+    except Erreur as e:
+        sys.exit(str(e))

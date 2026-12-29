@@ -1,0 +1,167 @@
+"""Campagnes, scénarios et séparation des secrets, dans un dossier temporaire et avec un jeu minimal."""
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TMP = tempfile.TemporaryDirectory()
+BASE = Path(TMP.name)
+os.environ.update(JDR_JEUX=str(BASE / "jeux"), JDR_DONNEES=str(BASE / "donnees"), JDR_SECRETS=str(BASE / "secrets"))
+RACINE = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(RACINE / "outils"), str(RACINE / "site")]
+
+import combat  # noqa: E402
+import des  # noqa: E402
+import fiche  # noqa: E402
+import lieu  # noqa: E402
+import memoire  # noqa: E402
+import partie  # noqa: E402
+import serveur  # noqa: E402
+import temps  # noqa: E402
+from commun import Campagne, Erreur, ecrire_json, lire_json  # noqa: E402
+
+MANIFESTE = {"nom": "Jeu d'essai", "jauge_astre": "pv", "rappels_temps": [{"jours": 7, "texte": "repos"}], "jauges": {
+    "pv": {"nom": "PV", "valeur": "pv.a", "max": "pv.m", "perte_bornee": True},
+    "or": {"nom": "Or", "valeur": "or"}, "xp": {"nom": "XP", "valeur": "xp.d", "cumul": "xp.t"}}}
+
+
+class Partie(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        ecrire_json(BASE / "jeux/essai/jeu.json", MANIFESTE)
+        cls.c = partie.creer_campagne("une", "Une")
+        partie.creer_scenario(cls.c, "s1", "Premier")
+        ecrire_json(cls.c.fiche_connue("pj"), {"nom": "Ada", "pv": {"a": 5, "m": 8}, "or": 3})
+        ecrire_json(cls.c.secrets / "pnj/bob.json", {"nom": "Bob"})
+
+    def test_jauges(self):
+        f = {"nom": "Ada", "pv": {"a": 5, "m": 8}, "or": 3}
+        jeu = self.c.jeu
+        fiche.ajuster(jeu, f, "pv", -9)
+        fiche.ajuster(jeu, f, "xp", 4)
+        fiche.ajuster(jeu, f, "xp", -1)
+        self.assertEqual((f["pv"]["a"], f["xp"]), (0, {"d": 3, "t": 4}))
+        fiche.ajuster(jeu, f, "pv", 99)
+        self.assertEqual(f["pv"]["a"], 8)
+        for cle, n in (("or", -4), ("inconnue", 1), ("or", True), ("or", 1.5)):
+            with self.assertRaises(Erreur):
+                fiche.ajuster(jeu, f, cle, n)
+
+    def test_debordement(self):
+        jeu = type("J", (), {"manifeste": {"jauges": {"pv": {"nom": "PV", "valeur": "pv.a", "max": "pv.m",
+                                                            "debordement": "pv.sous", "perte_bornee": True}}}})
+        f = {"nom": "X", "pv": {"a": 5, "m": 9}}
+        for delta, attendu in ((-3, (2, 0)), (-6, (0, 4)), (-1, (0, 5)), (3, (0, 2)), (6, (4, 0)), (50, (9, 0))):
+            fiche.ajuster(jeu, f, "pv", delta)
+            self.assertEqual((f["pv"]["a"], f["pv"]["sous"]), attendu)
+
+    def test_un_seul_scenario_en_cours(self):
+        with self.assertRaises(Erreur):
+            partie.creer_scenario(self.c, "s2", "Second")
+        for mauvais in ("actif", "../x", "Été"):
+            with self.assertRaises(Erreur):
+                partie.creer_scenario(self.c, mauvais, "x")
+
+    def test_secrets_invisibles(self):
+        des.principal(["libre", "1d6", "--secret", "--raison", "cache"])
+        des.principal(["libre", "1d6", "--raison", "public"])
+        etat = json.dumps(serveur.etat_campagne(self.c))
+        self.assertIn("public", etat)
+        self.assertNotIn("cache", etat)
+        self.assertNotIn("Bob", etat)
+        with self.assertRaises(serveur.Refus):
+            serveur.ecrire_fiche("PATCH", self.c, "bob", {"nom": "x"})
+        fiche.reveler(self.c, "bob")
+        self.assertEqual(lire_json(self.c.fiche_connue("bob"))["scenarios"], ["s1"])
+        self.assertIn("Bob", json.dumps(serveur.etat_campagne(self.c)))
+
+    def test_notes_sans_ecrasement(self):
+        v = serveur.lire_notes(self.c)["version"]
+        serveur.ecrire_notes(self.c, {"texte": "a", "version": v})
+        with self.assertRaises(serveur.Refus):
+            serveur.ecrire_notes(self.c, {"texte": "b", "version": v})
+        self.assertEqual(serveur.lire_notes(Campagne("active"))["texte"], "a")
+
+    def test_combat(self):
+        ecrire_json(self.c.secrets / "pnj/traitre.json", {"nom": "Traitre", "pv": {"a": 4, "m": 4}})
+        k = combat.Combat(self.c, nouveau="Duel")
+        k.ajouter("pj")
+        with self.assertRaises(Erreur):
+            k.ajouter("traitre")
+        k.ajouter("traitre", nom="Inconnu")
+        k.ajouter("garde", figurant="Garde", vie=6, nombre=2)
+        k.nouveau_round({"traitre": 9, "pj": 5, "garde-1": 3, "garde-2": 1})
+        k.effet("garde-1", "Aveuglé", rounds=1)
+        k.modifier_vie("garde-2", -99)
+        k.modifier_vie("garde-1", -4)
+        k.enregistrer()
+        public = json.dumps(serveur.etat_campagne(self.c)["scenarios"][0]["combat"]).lower()
+        self.assertNotIn("traitre", public)
+        self.assertNotIn('"pv"', public)
+        self.assertIn("mal en point", public)
+        tours = [k.d["tour"]]
+        while k.d["tour"]:
+            k.suivant()
+            tours.append(k.d["tour"])
+        self.assertEqual(tours, ["traitre", "pj", "garde-1", None])   # garde-2 est tombé
+        k.nouveau_round({"pj": 12})
+        self.assertEqual((k.d["tour"], k.trouver("garde-1")["effets"]), ("pj", []))
+        k.fin(None)
+        self.assertFalse(k.public.exists() or k.secret.exists())
+
+    def test_temps(self):
+        temps.fixer(self.c, "4999-12-31", "23:00")
+        temps.poser(self.c, "piege", "2j", "Le piège se referme", public=False)
+        temps.poser(self.c, "depart", "3j", "Le navire part", public=True)
+        self.assertEqual(temps.avancer(self.c, "1h"), [])
+        self.assertEqual(temps.presenter(self.c), {"texte": "1er janvier 5000, 0 h 00",
+                                                   "echeances": [{"texte": "Le navire part", "reste": "dans 3 jours"}]})
+        self.assertNotIn("piège", json.dumps(serveur.etat_campagne(self.c), ensure_ascii=False))
+        self.assertEqual(len(temps.avancer(self.c, "1sem")), 3)   # deux échéances et un rappel
+        for mauvais in ("4999-02-29", "4999-13-01", "x"):
+            with self.assertRaises(Erreur):
+                temps.fixer(self.c, mauvais, "10:00")
+
+    def test_lieux(self):
+        lieu.creer(self.c, "fort", "Le fort", "Des murs.")
+        plan = {"pieces": [{"id": "cour", "nom": "Cour", "x": 0, "y": 0, "l": 6, "h": 4},
+                           {"id": "cache", "nom": "Salle au trésor", "x": 6, "y": 1, "l": 3, "h": 5}],
+                "portes": [{"entre": ["cour", "cache"]}],
+                "reperes": [{"piece": "cache", "x": 7, "y": 2, "texte": "Or"}]}
+        fichier = BASE / "plan.json"
+        ecrire_json(fichier, plan)
+        lieu.installer_plan(self.c, "fort", fichier)
+        self.assertNotIn("Le fort", json.dumps(serveur.etat_campagne(self.c)))
+        lieu.reveler(self.c, "fort", aller=True)
+        lieu.montrer_plan(self.c, "fort", ["cour"])
+        vu = serveur.etat_campagne(self.c)["lieux"][0]
+        self.assertEqual(vu["plan"]["portes"], [{"x": 6, "y": 2.5, "sens": "v"}])
+        self.assertNotIn("cache", json.dumps(vu))
+        self.assertNotIn("Or", json.dumps(vu["plan"]))
+        ecrire_json(self.c.donnees / "pnj/ami.json", {"nom": "Ami", "lieu": "Le fort"})
+        lieu.renommer(self.c, "fort", "Le Phare")
+        etat = serveur.etat_campagne(self.c)
+        self.assertEqual((etat["scenarios"][0]["lieu"], etat["pnj"][0]["lieu"]), ("Le Phare", "Le Phare"))
+        ecrire_json(fichier, {"pieces": plan["pieces"] + [{"id": "z", "x": 5, "y": 0, "l": 2, "h": 2}]})
+        with self.assertRaises(Erreur):
+            lieu.installer_plan(self.c, "fort", fichier)
+
+    def test_memoire(self):
+        ecrire_json(self.c.secrets / "pnj/espion.json", {"nom": "Évrard Noir"})
+        f = memoire.ajouter_fait(self.c, "Évrard doit trente pièces à Ada", ["evrard", "dette"], connu=False)
+        self.assertEqual(len([x for x in memoire.chercher(self.c, ["evrard", "trente"]) if x[0] == "faits"]), 1)
+        self.assertEqual(memoire.chercher(self.c, ["introuvable"]), [])
+        memoire.modifier_fait(self.c, f["n"], texte="Évrard doit vingt pièces à Ada")
+        self.assertIn("vingt", memoire.reprise(self.c))
+        self.assertNotIn("trente", memoire.reprise(self.c))
+        fuite = "FUITE possible : « Évrard Noir »"
+        self.assertFalse(any(x.startswith(fuite) for x in memoire.controler(self.c)))
+        fiche.noter(self.c, self.c.scenario(), "On parle d'un certain evrard noir.")
+        self.assertTrue(any(x.startswith(fuite) for x in memoire.controler(self.c)))
+        self.assertNotIn("vingt", json.dumps(serveur.etat_campagne(self.c)))
+
+
+if __name__ == "__main__":
+    unittest.main()

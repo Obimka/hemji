@@ -1,0 +1,158 @@
+{
+  "type": "pj",
+  "nom": "Dorrim Marteclair",
+  "race": "Nain",
+  "classe": "Prêtre",
+  "niveau": 1,
+  "alignement": "Loyal bon",
+  "dieu": "fidèle de Torag",
+  "age": 62,
+  "description": "Un prêtre-forgeron trapu à la barbe cuivrée, qui juge les gens comme le métal : à la façon dont ils sonnent quand on frappe.",
+  "histoire": "Dorrim tenait la forge du temple dans une petite citadelle des montagnes de Varisie. Un hiver, il a vendu une grille de puits qu'il savait mal trempée, faute de temps pour la refaire. Elle a cédé. Personne n'est mort, mais un enfant boite depuis, et Dorrim n'a rien dit avant le printemps.\n\nSon supérieur ne l'a pas puni : il lui a donné un marteau et la route. « Va réparer. Tu sauras quand ce sera fini. » Dorrim répare donc tout ce qu'il croise, des charrettes aux querelles, et supporte mal qu'on lui dise que c'est assez solide.",
+  "portrait": "pj.jpg",
+  "caracs": {
+    "force": 14,
+    "dexterite": 12,
+    "constitution": 16,
+    "intelligence": 10,
+    "sagesse": 17,
+    "charisme": 9
+  },
+  "sauvegardes": {
+    "vigueur": 6,
+    "reflexes": 2,
+    "volonte": 6
+  },
+  "ca": {
+    "totale": 18,
+    "contact": 11,
+    "depourvu": 17
+  },
+  "bba": 0,
+  "bmo": "+2",
+  "dmd": 13,
+  "initiative": 1,
+  "vitesse": "6 m",
+  "defenses": [
+    "+2 aux sauvegardes contre poison, sorts et pouvoirs magiques",
+    "+4 à la CA contre les géants",
+    "DMD +4 contre bousculade et croc-en-jambe",
+    "Vision dans le noir, 18 m"
+  ],
+  "armes": [
+    {
+      "nom": "Marteau de guerre",
+      "attaque": "+2",
+      "degats": "1d8+2",
+      "critique": "x3",
+      "notes": "+1 pour toucher contre orques et gobelinoïdes"
+    },
+    {
+      "nom": "Arbalète légère",
+      "attaque": "+1",
+      "degats": "1d8",
+      "critique": "19-20x2",
+      "notes": "Portée 24 m, recharger est une action de mouvement"
+    }
+  ],
+  "competences": {
+    "Premiers secours": 7,
+    "Connaissances (religion)": 4,
+    "Perception": 3
+  },
+  "langues": [
+    "Commun",
+    "Nain"
+  ],
+  "dons": [
+    "Robustesse (+3 pv, compris)"
+  ],
+  "capacites": [
+    "Canalisation d'énergie positive : 1d6, rayon de 9 m, DD 9 pour les morts-vivants",
+    "Domaine de l'Artisanat : réparation à volonté, toucher de l'artisan (1d6 aux objets)",
+    "Domaine de la Protection : +1 aux sauvegardes (compris), à prêter par toucher de résistance",
+    "Incantation spontanée : tout sort préparé, sauf oraison et domaine, peut devenir soins légers (1d8+1)",
+    "Concentration : +4"
+  ],
+  "sorts": [
+    {
+      "nom": "Assistance divine",
+      "niveau": 0,
+      "notes": "+1 à un jet de la créature touchée"
+    },
+    {
+      "nom": "Lumière",
+      "niveau": 0,
+      "notes": "Un objet éclaire comme une torche, 10 minutes"
+    },
+    {
+      "nom": "Stabilisation",
+      "niveau": 0,
+      "notes": "Un mourant à 7,50 m cesse de perdre des pv"
+    },
+    {
+      "nom": "Bénédiction",
+      "niveau": 1,
+      "notes": "Alliés à 15 m : +1 aux attaques et contre la terreur, 1 minute"
+    },
+    {
+      "nom": "Bouclier de la foi",
+      "niveau": 1,
+      "notes": "+2 à la CA par contact, 1 minute"
+    },
+    {
+      "nom": "Sanctuaire",
+      "niveau": 1,
+      "jet": "Volonté DD 14",
+      "notes": "Sort de domaine. L'agresseur doit réussir pour attaquer ; cesse si le protégé attaque. 1 round"
+    }
+  ],
+  "compteurs": {
+    "Sorts de niveau 1": {
+      "reste": 2,
+      "max": 2
+    },
+    "Sort de domaine": {
+      "reste": 1,
+      "max": 1
+    },
+    "Canalisation": {
+      "reste": 2,
+      "max": 2
+    },
+    "Toucher de l'artisan": {
+      "reste": 6,
+      "max": 6
+    },
+    "Toucher de résistance": {
+      "reste": 6,
+      "max": 6
+    },
+    "Carreaux": {
+      "reste": 10,
+      "max": 10
+    }
+  },
+  "equipement": [
+    "Armure d'écailles (+5, malus -4)",
+    "Écu de bois (+2, malus -2)",
+    "Symbole sacré de Torag, en bois",
+    "Sac à dos",
+    "Petits outils de forgeron",
+    "Couverture et gourde"
+  ],
+  "pv": {
+    "max": 15,
+    "actuels": 15,
+    "agonie": 0
+  },
+  "heros": {
+    "max": 3,
+    "actuels": 1
+  },
+  "nonletal": 0,
+  "px": 0,
+  "px_suivant": 1300,
+  "po": 24,
+  "portrait_description": "a sturdy middle-aged dwarf cleric and blacksmith, braided copper-red beard with iron rings, broad nose, calm stubborn eyes, scale mail armor under a soot-stained leather apron, warhammer resting on the shoulder, wooden holy symbol of a hammer, wooden shield"
+}
