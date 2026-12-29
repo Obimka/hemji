@@ -8,7 +8,7 @@ C = identifiant de campagne ou « active », S = scénario ou « actif », QUI =
   GET   /api/etat                                campagnes et scénarios
   GET   /api/campagnes/C                         tout ce que le joueur connaît de la campagne
   PATCH /api/campagnes/C                         titre, resume, cadre {ton, eviter[]}
-  PATCH /api/campagnes/C/scenarios/S             titre, lieu, chapitre, scene, objectifs, resume
+  PATCH /api/campagnes/C/scenarios/S             titre, lieu, chapitre, scene, objectifs, resume, precedemment
   POST  /api/campagnes/C/scenarios/S/journal     {"texte": "..."}
   PATCH /api/campagnes/C/fiches/QUI              fusionne des champs (null efface, une liste est remplacée)
   PUT   /api/campagnes/C/fiches/QUI              crée ou remplace la fiche entière
@@ -39,14 +39,15 @@ FICHIERS = {"/": ("index.html", "text/html; charset=utf-8"),
             "/style.css": ("style.css", "text/css; charset=utf-8"),
             "/app.js": ("app.js", "text/javascript; charset=utf-8"),
             "/des.js": ("des.js", "text/javascript; charset=utf-8")}
-IMAGES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
-PORTRAIT = re.compile(r"/campagnes/([a-z0-9-]+)/(portraits|lieux)/([a-z0-9-]+\.(?:jpg|jpeg|png|webp))")
+IMAGES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
+          ".svg": "image/svg+xml"}
+PORTRAIT = re.compile(r"/campagnes/([a-z0-9-]+)/(portraits|lieux)/([a-z0-9-]+\.(?:jpg|jpeg|png|webp|svg))")
 CARTE = re.compile(r"/jeux/([a-z0-9-]+)/carte")
 CACHES = ("portrait_description", "image_description", "carte_description", "secret", "secrets")
 JETS_AFFICHES = 40
 TAILLE_MAX = 1_000_000
 CHAMPS_CAMPAGNE = {"titre", "resume", "cadre"}
-CHAMPS_SCENARIO = {"titre", "lieu", "chapitre", "scene", "objectifs", "resume"}
+CHAMPS_SCENARIO = {"titre", "lieu", "chapitre", "scene", "objectifs", "resume", "precedemment"}
 # Ce que la page doit savoir du jeu ; le reste du manifeste ne sert qu'aux outils.
 CHAMPS_JEU = ("nom", "theme", "jauge_astre", "jauges", "noms", "fiche")
 VERROU = threading.Lock()

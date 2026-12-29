@@ -62,6 +62,7 @@ function vueCampagne() {
     actif && h("section", { class: "panneau apercu" }, h("h2", {}, `En cours : ${actif.titre}`),
       h("p", { class: "discret" }, enchainer(titreChapitre(actif), actif.lieu, actif.date_univers)),
       actif.combat && h("p", { class: "en-cours" }, `Combat : ${actif.combat.titre}`),
+      actif.precedemment && h("p", { class: "recit precedemment" }, h("strong", {}, "Précédemment : "), actif.precedemment),
       actif.scene && h("p", { class: "recit" }, actif.scene),
       h("a", { class: "lien", href: lien(camp.id, "scenarios", actif.id) }, "Ouvrir le scénario")),
     h("section", { class: "partie" }, h("h2", {}, "Scénarios"),
@@ -95,6 +96,8 @@ function vueScenario(id, chapitre) {
     s.combat && vueCombat(s.combat),
     h("div", { class: "aventure" },
       h("div", {},
+        s.id === camp.scenario && s.precedemment && h("section", {}, h("h2", {}, "Précédemment"),
+          h("p", { class: "recit" }, s.precedemment)),
         plein(s.objectifs) && h("section", {}, h("h2", {}, "Objectifs"),
           h("ul", { class: "objectifs" }, s.objectifs.map(o => {
             const fini = o.etat && o.etat !== "en cours";

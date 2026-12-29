@@ -33,7 +33,7 @@ Ce fichier vaut pour tous les jeux. Ce qui est propre à un jeu (règles, ton, c
 4. Lis l'intrigue, la préparation du scénario en cours, les notes du chapitre et la fiche du PJ. Ouvre le reste quand tu en as besoin.
 5. **Pas de PJ** : propose un personnage prêt à jouer (`partie.py pretire NOM`), une création guidée rapide ou une création sur mesure. Avance étape par étape, une ou deux questions à la fois. N'invente pas le concept à la place du joueur.
 6. **Pas de scénario en cours** : prépare le suivant, puis `partie.py scenario ID --titre "…"`. Le titre est visible du joueur : il ne doit rien dévoiler. Pour une nouvelle campagne, fixe la date avec `outils/temps.py`.
-7. Sinon, rappelle la situation en quelques phrases et reprends où l'on s'était arrêté.
+7. Sinon, ouvre la séance par un **« Précédemment… »** : trois à six phrases au passé, du point de vue du PJ, tirées de la reprise (derniers événements, notes du chapitre, dernière chronique). Ce que le PJ a fait et appris, qui il a rencontré, ce qui reste en suspens, et où il se trouve. Rien qu'il ignore, aucun secret, aucune décision à sa place. Écris-le sur le site (`PATCH /scenarios/actif` avec `precedemment`), donne-le au joueur, puis reprends où l'on s'était arrêté. Si la séance précédente s'est terminée dans cette même conversation, un rappel d'une phrase suffit.
 
 Vérifie que le site répond (`curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/api/etat`). Sinon, lance `python3 site/serveur.py` en arrière-plan. Donne son adresse au joueur une fois : http://127.0.0.1:8765
 
@@ -112,7 +112,7 @@ Mets le site à jour **au moment** où les choses changent, sans attendre la fin
 | `POST /fiches/QUI/ajuster` | Change des jauges : `{"jauge": -3}`. Leurs noms sont dans le `mj.md` du jeu |
 | `PATCH /fiches/QUI` | Change des champs. Les objets fusionnent, `null` efface, **une liste est remplacée en entier** |
 | `PUT /fiches/QUI` | Écrit une fiche entière (fin de la création du PJ) |
-| `PATCH /scenarios/actif` | `lieu` (seulement s'il n'a pas de fiche, voir « Lieux »), `chapitre` {`numero`, `titre`}, `scene` (une phrase, ce que le PJ perçoit), `objectifs` [{`texte`, `etat` : `en cours`, `atteint` ou `perdu`}], `resume` |
+| `PATCH /scenarios/actif` | `lieu` (seulement s'il n'a pas de fiche, voir « Lieux »), `chapitre` {`numero`, `titre`}, `scene` (une phrase, ce que le PJ perçoit), `objectifs` [{`texte`, `etat` : `en cours`, `atteint` ou `perdu`}], `precedemment` (résumé de début de séance), `resume` |
 | `POST /scenarios/actif/journal` | `{"texte": "Événement marquant"}` |
 | `PATCH` sans rien après | `titre`, `resume` et `cadre` {`ton`, `eviter` : liste} de la campagne |
 | `GET` sans rien après, `GET /notes` | Tout ce que voit le joueur ; ses notes |
@@ -186,7 +186,7 @@ Le site classe les rencontres par `cercle`, puis par `importance` :
 
 Mets-les à jour par l'API avec `relation`, dès que le lien change. Ils montrent **ce que le PJ croit** : un traître non démasqué reste `allie`, et une importance surprenante ne doit pas trahir un secret.
 
-Prépare fiches et portraits d'avance, ou en arrière-plan, pour ne pas couper la scène. Si le générateur est indisponible, joue sans attendre, dis-le hors jeu et rattrape plus tard. S'il n'existe pas sur cet ordinateur (« Pas de générateur d'images »), joue toute la partie sans portraits ni illustrations : dis-le une fois, puis n'en parle plus, et ignore les portraits manquants signalés par `fiche.py valider`. Un figurant sans nom n'a pas besoin de fiche ; s'il prend un nom, il en reçoit une.
+Prépare fiches et portraits d'avance, ou en arrière-plan, pour ne pas couper la scène. Si le générateur est indisponible, joue sans attendre, dis-le hors jeu et rattrape plus tard. S'il n'existe pas sur cet ordinateur, `portrait.py` crée un portrait d'attente (les initiales aux couleurs du jeu) : lance-le quand même pour chaque personnage nommé, avec une vraie description, qui servira si un générateur est installé plus tard (la même commande remplacera alors le portrait d'attente). `lieu.py illustrer` échoue dans ce cas : joue sans illustrations. Dis-le une fois au joueur, puis n'en parle plus. Un figurant sans nom n'a pas besoin de fiche ; s'il prend un nom, il en reçoit une.
 
 ## Fin de chapitre
 
