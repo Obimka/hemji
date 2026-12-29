@@ -243,6 +243,10 @@ def _api(methode, chemin, corps=None, delai=300):
     try:
         with urllib.request.urlopen(requete, timeout=delai) as r:
             return json.loads(r.read())
+    except ValueError:
+        # Souvent une page web : l'adresse ne mène pas à l'API (il manque /v1, ou /api/v1).
+        raise Refus(502, f"L'IA n'a pas répondu en JSON à {url}{chemin} : vérifier son adresse "
+                         f"(celle de l'API, qui finit souvent par /v1 ou /api/v1).")
     except urllib.error.HTTPError as e:
         texte = e.read().decode(errors="replace")
         try:

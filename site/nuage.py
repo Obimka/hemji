@@ -106,7 +106,12 @@ def _lister(base, relatif):
                              {"Depth": "1", "Content-Type": "application/xml"}, accepter=(404,))
         if code == 404:
             continue
-        for reponse in ET.fromstring(xml).iter(DAV + "response"):
+        try:
+            racine_xml = ET.fromstring(xml)
+        except ET.ParseError:
+            raise Refus(502, "Nextcloud n'a pas répondu en WebDAV : vérifier son adresse (celle du site, "
+                             "ex. https://cloud.exemple.fr).")
+        for reponse in racine_xml.iter(DAV + "response"):
             chemin = unquote(urlsplit(reponse.findtext(DAV + "href") or "").path).rstrip("/")
             if not chemin.startswith(racine + "/"):
                 continue

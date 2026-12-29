@@ -26,6 +26,27 @@ Le site affiche ce que le joueur connaît, jamais les secrets du MJ. Chaque jeu 
 
 Survolez le nom d'un personnage, d'un lieu ou d'une compétence dans la conversation : une bulle rappelle ce que le joueur en sait. Une campagne se supprime en bas de sa page, après avoir recopié son titre ; elle part à la corbeille (`donnees/.corbeille/`, `secrets/.corbeille/`), d'où on peut la remettre à la main.
 
+## Jouer avec Claude Code, pas à pas
+
+1. **Installez Claude Code** et connectez-vous (abonnement Claude Pro ou Max, ou clé d'API) : voir [la documentation de Claude Code](https://code.claude.com/docs). Sous Windows, l'installateur s'en charge (voir plus bas).
+2. **Récupérez Hemji** :
+   ```sh
+   git clone https://github.com/Obimka/hemji.git
+   cd hemji
+   ```
+3. **Lancez Hemji depuis ce dossier**, c'est important : c'est là qu'il trouve ses consignes, ses outils et vos parties.
+   ```sh
+   claude --agent hemji
+   ```
+   Dites-lui simplement bonjour, ou ce que vous voulez jouer. Dans une session Claude Code déjà ouverte dans ce dossier, la commande `/jouer` fait la même chose, avec une demande facultative : `/jouer nouvelle campagne pathfinder`, `/jouer reprendre Les Pierres qui chantent`.
+4. **Créez la campagne avec lui** : il demande le jeu, l'ambiance, les sujets à éviter, puis votre personnage, à créer ensemble ou prêt à jouer.
+5. **Ouvrez le site** : Hemji le lance s'il ne tourne pas et vous donne son adresse, http://127.0.0.1:8765. Gardez-le à côté de la conversation : scène, personnage, rencontres et lieux s'y mettent à jour pendant la partie, et les dés y roulent à chaque jet.
+6. **Jouez** en décrivant ce que fait votre personnage, à la première personne : « Je fouille le bureau du notaire. » Hemji lance les dés quand l'issue est incertaine. Pour lui parler hors jeu (une règle, une pause, un doute), mettez votre phrase entre parenthèses. Notez ce qui vous intrigue dans la page « Mes notes » du site : il les lit, sans jamais les modifier.
+7. **Arrêtez quand vous voulez** : « J'arrête pour ce soir. » Hemji note où en est l'histoire, puis vous pouvez fermer Claude Code. Pour reprendre, relancez `claude --agent hemji` (ou `/jouer`) dans une nouvelle conversation : il repart des fichiers de la partie, avec un « Précédemment… ».
+8. **À la fin d'un chapitre**, Hemji fait écrire son récit (page « Chroniques » du site), attribue l'expérience, et propose de continuer dans une nouvelle conversation : c'est moins cher, et il garde mieux le fil.
+
+Claude Code demande votre accord avant les commandes qu'il ne connaît pas ; celles de Hemji (dés, fiches, site) sont autorisées d'avance par `.claude/settings.json`. `/usage` (abonnement) ou `/cost` (clé d'API) montre ce que la partie a consommé.
+
 ## Hemji dans le site
 
 Le site peut aussi mener la partie lui-même, sans agent installé : un panneau « Hemji » à droite de la page, où l'on joue dans le navigateur. Le meneur a les mêmes consignes que dans Claude Code (`.claude/agents/hemji.md`, plus `site/meneur.md`) et les mêmes outils : un shell et Python tournent dans la page, en WebAssembly ([hardness](https://github.com/Bornholm/hardness)). Le serveur garde la clé de l'IA et relaie les appels au modèle.
@@ -95,7 +116,7 @@ Tout est dans le dépôt : il suffit de lancer l'agent **depuis la racine du pro
 claude --agent hemji
 ```
 
-Ou, dans une session ordinaire, la commande `/jouer` (avec une demande facultative : `/jouer nouvelle campagne pathfinder`).
+Ou, dans une session ordinaire, la commande `/jouer`. Le déroulé d'une partie est décrit dans « [Jouer avec Claude Code, pas à pas](#jouer-avec-claude-code-pas-à-pas) ».
 
 ### OpenCode
 

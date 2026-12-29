@@ -68,8 +68,9 @@
       for (const [, nom, secret] of champs) {
         const v = form.elements[nom].value.trim();
         if (secret) {
-          if (form.elements[`effacer_${nom}`]?.checked) corps[nom] = "";
-          else if (v) corps[nom] = v;
+          // Un nouveau secret tapé l'emporte ; la case ne sert qu'à effacer sans le remplacer.
+          if (v) corps[nom] = v;
+          else if (form.elements[`effacer_${nom}`]?.checked) corps[nom] = "";
         } else if (v !== (moi.reglages[nom] || "")) corps[nom] = v;
       }
       if (!Object.keys(corps).length) return "Rien n'a changé.";
@@ -147,7 +148,8 @@
       formulaireReglages("Nextcloud", "Pour garder tes parties dans ton Nextcloud. Crée un mot de passe d'application : Paramètres, Sécurité.", [
         ["Adresse", "nextcloud_url", false, "https://cloud.exemple.fr"], ["Identifiant", "nextcloud_utilisateur", false],
         ["Mot de passe d'application", "nextcloud_mot_de_passe", true], ["Dossier", "nextcloud_dossier", false, "Hemji"]]),
-      moi.admin ? await blocAdministration() : null);
+      // replaceChildren écrirait « null » : rien du tout pour un compte ordinaire.
+      ...(moi.admin ? [await blocAdministration()] : []));
   }
 
   (async () => {
