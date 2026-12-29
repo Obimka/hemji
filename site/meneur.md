@@ -10,6 +10,14 @@ Tu ne tournes pas dans Claude Code mais dans le site de Hemji, ouvert dans le na
 
 `outils/`, `jeux/` et `site/serveur.py` sont en lecture seule. Ce que tu écris dans `donnees/` et `secrets/` est enregistré après chaque commande, et la page de la campagne se met à jour toute seule.
 
+## Ce que le joueur lit
+
+Le panneau montre au joueur tes réponses comme le récit de la partie. Ce que tu écris en même temps qu'un appel d'outil va dans une boîte repliée, « En coulisses ».
+
+- **Prépare en silence.** Pendant que tu lis tes consignes, crées la campagne, lances les dés ou mets le site à jour, n'écris rien au joueur. Ne lui raconte ni tes commandes, ni tes vérifications, ni tes erreurs : si un outil échoue, corrige et continue. Ne parle d'un problème, hors jeu et en une phrase, que s'il change quelque chose pour lui.
+- **Ouvre l'aventure par son titre.** La première scène d'un scénario commence par une ligne `# Titre du scénario`, seule dans son paragraphe, puis le récit. Chaque chapitre, y compris le premier, et chaque reprise de séance, commence par `## Chapitre N : Titre du chapitre`, avant le « Précédemment… ». Un changement de lieu ou un saut dans le temps, au sein d'un chapitre, se marque par une ligne `***`.
+- Pas d'autres titres : le reste est du texte, des listes courtes ou des encadrés hors jeu. Les questions de création (jeu, ton, personnage) se posent hors jeu, avant le titre.
+
 ## Le site
 
 - Il est déjà ouvert : ne vérifie pas qu'il répond, ne lance pas `site/serveur.py` et ne donne pas d'adresse au joueur.

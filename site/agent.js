@@ -431,10 +431,31 @@ function horsJeu(paragraphe) {
   return vu ? t : null;
 }
 
+// Titres du récit, selon meneur.md : « # Titre » ouvre une aventure, « ## Chapitre 2 : Titre » un chapitre,
+// « ### … » une scène ; « *** » marque une pause. Ils deviennent des séparations.
+function separation(niveau, titre) {
+  titre = titre.replace(/^[*_]+|[*_]+$/g, "").trim();
+  if (niveau === 1) return el("div", { class: "separation debut-aventure", role: "separator" }, el("span", { class: "etiquette" }, "Une aventure commence"), el("h2", {}, titre));
+  if (niveau === 2) {
+    const m = /^((?:chapitre|prologue|épilogue|epilogue|interlude)\b[^:—–-]*?)\s*[:—–-]\s*(.+)$/i.exec(titre);
+    return el("div", { class: "separation debut-chapitre", role: "separator" },
+      el("span", { class: "etiquette" }, m ? m[1] : "Chapitre"), el("h3", {}, m ? m[2] : titre));
+  }
+  return el("h4", { class: "titre-scene" }, titre);
+}
+const PAUSE = /^\s*(?:\*\s*\*\s*\*|-{3,}|_{3,}|⁂|❧)\s*$/;
+
 function rendre(texte) {
   const bloc = el("div", { class: "texte" });
   for (const paragraphe of texte.trim().split(/\n\s*\n/)) {
-    const lignes = paragraphe.split("\n");
+    if (PAUSE.test(paragraphe)) { bloc.append(el("div", { class: "pause", role: "separator" }, el("span"), el("span"), el("span"))); continue; }
+    let lignes = paragraphe.split("\n");
+    const titre = /^(#{1,3})\s+(.+)$/.exec(lignes[0]);
+    if (titre) {
+      bloc.append(separation(titre[1].length, titre[2]));
+      lignes = lignes.slice(1);
+      if (!lignes.some(l => l.trim())) continue;
+    }
     if (lignes.every(l => l.startsWith(">"))) {
       let cite = lignes.map(l => l.replace(/^>\s?/, "")).join(" ");
       const regle = /^\s*\*\*R[èe]gle\*\*\s*:\s*/i.exec(cite);
@@ -442,7 +463,7 @@ function rendre(texte) {
       bloc.append(el("blockquote", regle ? { class: "regle" } : {}, ...enLigne(cite)));
       continue;
     }
-    const hj = horsJeu(paragraphe);
+    const hj = horsJeu(lignes.join("\n"));
     if (hj !== null) {
       const boite = el("div", { class: "hors-jeu" });
       lignesVers(boite, hj.split("\n"));
@@ -717,16 +738,41 @@ fil.addEventListener("focusout", cacherBulle);
 fil.addEventListener("scroll", cacherBulle);
 
 const appels = new Map();  // id d'un appel d'outil -> son élément, pour y ajouter la sortie
+// Ce que Hemji écrit en travaillant (avec ses appels d'outils) n'est pas le récit : une boîte repliée par tour,
+// « En coulisses », le garde à part. Les commandes du shell y vont aussi, visibles en mode debug.
+let coulisses = null;
+const TITRE = /^#{1,3}\s/m;
+function boiteCoulisses() {
+  if (!coulisses) {
+    coulisses = el("details", { class: "coulisses" }, el("summary", {}, "En coulisses"));
+    if (panneau.classList.contains("debug")) coulisses.open = true;
+    fil.append(coulisses);
+  }
+  return coulisses;
+}
+function noter(message) {
+  const notes = boiteCoulisses();
+  notes.querySelector("summary").dataset.n = notes.querySelectorAll(":scope > .note").length + 1;
+  return notes;
+}
 function montrer(message, profondeur = 0) {
   const classe = profondeur ? " sous" : "";
   if (message.role === "user") {
+    coulisses = null;
     fil.append(el("div", { class: "joueur" + classe }, rendre(message.content)));
   } else if (message.role === "assistant") {
     const texte = profondeur ? message.content : sansSuggestion(message.content);
+    const enTravail = profondeur || message.tool_calls?.length;
     if (texte?.trim()) {
       const rendu = rendre(texte);
       annoter(rendu);
-      fil.append(el("div", { class: "hemji" + classe }, rendu));
+      // Un titre d'aventure ou de chapitre ouvre le récit, même écrit avant un dernier appel d'outil.
+      if (enTravail && !(TITRE.test(texte) && !profondeur)) noter().append(el("div", { class: "note" + classe }, rendu));
+      else { fil.append(el("div", { class: "hemji" + classe }, rendu)); coulisses = null; }
+    } else if (!enTravail && coulisses) {
+      // Réponse finale vide : le récit était dans la dernière note.
+      const derniere = [...coulisses.querySelectorAll(":scope > .note:not(.sous)")].at(-1);
+      if (derniere) { derniere.className = "hemji"; fil.append(derniere); coulisses = null; }
     }
     for (const a of message.tool_calls || []) {
       let args = {};
@@ -736,7 +782,7 @@ function montrer(message, profondeur = 0) {
         el("summary", {}, el("b", {}, a.function.name), " ", resume),
         el("pre", {}, args.script ?? args.contenu ?? args.consigne ?? a.function.arguments));
       appels.set(a.id, details);
-      fil.append(details);
+      boiteCoulisses().append(details);
     }
   } else if (message.role === "tool") {
     const details = appels.get(message.tool_call_id);
@@ -808,6 +854,7 @@ nouvelle.onclick = () => {
   conversation = [];
   garder();
   appels.clear();
+  coulisses = null;
   accueil();
 };
 choixStockage.onchange = () => {
@@ -816,6 +863,7 @@ choixStockage.onchange = () => {
   location.reload();
 };
 function afficherDebug(actif) {
+  fil.querySelectorAll(".coulisses").forEach(d => { d.open = actif; });
   caseDebug.checked = actif;
   panneau.classList.toggle("debug", actif);
   localStorage[CLE + "debug"] = actif ? "1" : "";

@@ -66,8 +66,47 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
 #meneur .pretires img { width: 3.6rem; height: 3.6rem; border-radius: 50%; object-fit: cover; }
 #meneur .pretires span { font-size: .78rem; line-height: 1.2; text-align: center; }
 #meneur .jeu .jouer { width: 100%; }
-#meneur .joueur { align-self: flex-end; max-width: 88%; background: var(--trait); border-radius: 8px; padding: .5rem .8rem; }
-#meneur .hemji { font-family: var(--recit); font-size: 1.05rem; line-height: 1.55; }
+#meneur .fil { gap: .9rem; }
+#meneur .joueur { align-self: flex-end; max-width: 85%; padding: .5rem .85rem; border-radius: 12px 12px 3px 12px;
+  background: color-mix(in srgb, var(--accent) 13%, var(--panneau)); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  font-size: .95rem; }
+#meneur .hemji { font-family: var(--recit); font-size: 1.07rem; line-height: 1.62; padding: 0 .15rem; }
+#meneur .hemji em { color: color-mix(in srgb, var(--texte) 82%, var(--accent)); }
+
+/* Le récit : séparations au début d'une aventure, d'un chapitre, d'une scène. */
+#meneur .separation { text-align: center; margin: .9rem 0 1rem; }
+#meneur .separation .etiquette { display: flex; align-items: center; gap: .7rem; font: 600 .7rem var(--fiche);
+  letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+#meneur .separation .etiquette::before, #meneur .separation .etiquette::after { content: ""; flex: 1; height: 1px;
+  background: linear-gradient(to var(--sens, right), transparent, var(--accent)); }
+#meneur .separation .etiquette::after { --sens: left; }
+#meneur .separation h2, #meneur .separation h3 { font-family: var(--recit); font-weight: 600; margin: .35rem 0 0; text-wrap: balance; }
+#meneur .separation.debut-aventure { padding: 1.1rem .6rem 1rem; border-block: 1px solid var(--trait);
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%); }
+#meneur .separation.debut-aventure h2 { font-size: 1.55rem; line-height: 1.2; }
+#meneur .separation.debut-aventure::after { content: "◆"; display: block; margin-top: .5rem; font-size: .6rem; color: var(--accent); }
+#meneur .separation.debut-chapitre h3 { font-size: 1.22rem; line-height: 1.25; }
+#meneur .texte h4.titre-scene { font: italic 600 1rem var(--recit); color: var(--discret); margin: .8rem 0 .5rem; }
+#meneur .texte .pause { display: flex; justify-content: center; gap: .7rem; margin: .5rem 0 1rem; }
+#meneur .texte .pause span { width: .32rem; height: .32rem; transform: rotate(45deg); background: var(--accent); opacity: .8; }
+/* Première lettre du récit après une séparation. */
+#meneur .separation + p::first-letter { float: left; font: 600 3.1em/.85 var(--recit); color: var(--accent);
+  margin: .06em .14em 0 0; }
+
+/* Ce que Hemji fait en travaillant : replié, à part du récit. */
+#meneur .coulisses { align-self: stretch; font: .82rem/1.45 var(--fiche); color: var(--discret);
+  border-left: 2px solid var(--trait); padding: .1rem 0 .1rem .6rem; }
+#meneur .coulisses > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: .35rem;
+  font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; }
+#meneur .coulisses > summary::-webkit-details-marker { display: none; }
+#meneur .coulisses > summary::before { content: "▸"; transition: transform .15s; }
+#meneur .coulisses[open] > summary::before { transform: rotate(90deg); }
+#meneur .coulisses > summary[data-n]::after { content: "· " attr(data-n); opacity: .7; }
+#meneur .coulisses > summary:hover { color: var(--texte); }
+#meneur .coulisses[open] { padding-bottom: .4rem; }
+#meneur .coulisses > * + * { margin-top: .45rem; }
+#meneur .coulisses .note { font-family: var(--fiche); font-size: .85rem; }
+#meneur:not(.debug) .coulisses:not(:has(> .note)) { display: none; }
 #meneur .texte p { margin: 0 0 .6rem; }
 #meneur .texte p:last-child { margin-bottom: 0; }
 #meneur .texte ol { list-style: decimal; padding-left: 1.4rem; margin-bottom: .6rem; }
