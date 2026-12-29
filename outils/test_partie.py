@@ -61,6 +61,73 @@ class Partie(unittest.TestCase):
             shutil.rmtree(BASE / f"secrets/essai/{ident}")
         ecrire_json(BASE / "donnees/actif.json", {"campagne": "une"})
 
+    def test_rappel(self):
+        c = partie.creer_campagne("rappel", "Rappel")
+        partie.creer_scenario(c, "r1", "Rappels")
+        ecrire_json(c.donnees / "pnj/anselme.json", {"nom": "Frère Anselme", "relation": "méfiant", "cercle": "allie"})
+        ecrire_json(c.donnees / "pnj/lea.json", {"nom": "Léa Roc", "cercle": "allie"})
+        ecrire_json(c.secrets / "pnj/ivo.json", {"nom": "Ivo Tarn"})
+        memoire.ajouter_fait(c, "Il boite", ["anselme"], connu=False)
+        etat = {}
+        self.assertEqual(memoire.rappeler(c, "Je reprends avec Anselme", etat, 1), "")  # début de séance
+        self.assertEqual(memoire.rappeler(c, "Mon frère regarde la mer", etat, 2), "")  # « frère » ne désigne personne
+        texte = memoire.rappeler(c, "je retourne voir ANSELME", etat, 3)
+        self.assertIn("Frère Anselme : méfiant", texte)
+        self.assertIn("Il boite [anselme] (IGNORÉ DU PJ)", texte)
+        self.assertNotIn("Léa", texte)
+        self.assertEqual(memoire.rappeler(c, "Anselme, réponds !", etat, 4), "")  # déjà dit
+        self.assertIn("Ivo Tarn (SECRET", memoire.rappeler(c, "Qui est Ivo ?", etat, 5))
+        serveur_scenario = c.scenario() / "scenario.json"
+        ecrire_json(serveur_scenario, {**lire_json(serveur_scenario), "presents": ["lea"]})
+        self.assertIn("Léa Roc", memoire.rappeler(c, "J'attends.", etat, 6))
+        # Les notes en retard se signalent au bout de huit messages, puis tous les quatre ; pas en plein combat.
+        dits = {n: "sans note" in memoire.rappeler(c, "J'attends.", etat, n) for n in range(7, 15)}
+        self.assertEqual([n for n, x in dits.items() if x], [9, 13])
+        ecrire_json(c.scenario() / "combat.json", {"titre": "Rixe"})
+        self.assertNotIn("sans note", memoire.rappeler(c, "J'attends.", etat, 17))
+        (c.scenario() / "combat.json").unlink()
+        memoire.ajouter_fait(c, "Le pont est coupé", ["pont"], connu=True)
+        self.assertNotIn("sans note", memoire.rappeler(c, "J'attends.", etat, 21))
+        self.assertIn("Anselme", memoire.rappeler(c, "Anselme ?", etat, 22))  # redonné après douze messages
+        for i in range(60):
+            memoire.ajouter_fait(c, "x" * 600, ["anselme"], connu=True)
+        self.assertLess(len(memoire.rappeler(c, "Anselme ?", {"empreinte": "x"}, 3)), memoire.RAPPEL_MAX + 700)
+        (c.secrets / ".sans-rappel").write_text("")
+        self.assertEqual(memoire.rappeler(c, "Anselme ?", {}, 3), "")
+        import shutil
+        shutil.rmtree(c.donnees)
+        shutil.rmtree(c.secrets)
+        ecrire_json(BASE / "donnees/actif.json", {"campagne": "une"})
+
+    def test_rappel_ne_bloque_jamais(self):
+        import subprocess
+        for entree in ("", "pas du JSON", '{"prompt": 3}'):
+            r = subprocess.run([sys.executable, str(RACINE / "outils/memoire.py"), "rappel", "--hook", "agent"], input=entree,
+                               capture_output=True, text=True, env={**os.environ, "JDR_DONNEES": str(BASE / "vide"), "TMPDIR": TMP.name})
+            self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+
+    def test_rappel_hooks(self):
+        import io
+        from contextlib import redirect_stdout
+        from unittest import mock
+        ecrire_json(self.c.donnees / "pnj/ulric.json", {"nom": "Ulric", "cercle": "allie"})
+
+        def lancer(session, crochet, **plus):
+            sortie = io.StringIO()
+            entree = json.dumps({"prompt": "Ulric ?", "session_id": session, **plus})
+            with mock.patch.object(sys, "stdin", io.StringIO(entree)), redirect_stdout(sortie), \
+                    mock.patch.object(tempfile, "tempdir", TMP.name):
+                memoire.rappel("", None, crochet)
+            return sortie.getvalue()
+
+        try:
+            self.assertEqual(lancer("a", "agent"), "")  # ouverture de séance
+            self.assertIn("Ulric", json.loads(lancer("a", "agent"))["hookSpecificOutput"]["additionalContext"])
+            self.assertIn("Ulric", lancer("b", "skill"))  # /jouer a déjà ouvert la séance
+            self.assertEqual(lancer("c", "skill", agent_type="hemji"), "")  # l'agent a son propre hook
+        finally:
+            (self.c.donnees / "pnj/ulric.json").unlink()
+
     def test_jauges(self):
         f = {"nom": "Ada", "pv": {"a": 5, "m": 8}, "or": 3}
         jeu = self.c.jeu

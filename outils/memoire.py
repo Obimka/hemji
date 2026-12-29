@@ -8,12 +8,18 @@
   memoire.py appris N                         le PJ apprend le fait N
   memoire.py corriger N "Nouveau texte"       corrige un fait, en gardant l'ancien
   memoire.py controle                         contrôle de fin de scène
+  memoire.py rappel [--arreter|--reprendre]   lancé tout seul à chaque message du joueur (texte sur l'entrée
+                                              standard) : ce qui est établi sur ce qu'il évoque, ou rien
 """
 import argparse
+import hashlib
+import json
 import re
 import sys
+import tempfile
 import unicodedata
 from datetime import datetime
+from pathlib import Path
 
 import combat
 import fiche
@@ -234,6 +240,131 @@ def controler(c):
     return pb
 
 
+# ---------- Rappel à chaque message du joueur ----------
+# Court, et vide le plus souvent : trop de rappels alourdiraient le récit au lieu de l'aider.
+RAPPEL_MAX = 2500      # caractères
+FICHES_MAX = 4         # par message
+FAITS_MAX = 6
+REVOIR_APRES = 12      # messages avant de redonner la même fiche
+NOTER_APRES = 8        # messages sans note ni fait avant de le signaler
+NOTER_ENCORE = 4       # puis tous les N messages
+COMMUNS = set("frere soeur pere mere maitre maitresse madame monsieur mademoiselle dame seigneur sire baron baronne comte "
+              "comtesse duc duchesse prince princesse roi reine capitaine sergent lieutenant commandant colonel general "
+              "docteur professeur saint sainte les des une grand grande petit petite vieux vieille rue place chez sur sous".split())
+EN_TETE = ("Rappel automatique, que le joueur ne voit pas. Il sert à ne rien contredire, pas à nourrir la scène : ne le récite "
+           "pas, n'en parle pas, n'y fais entrer personne à cause de lui. Ce qui est SECRET ou IGNORÉ DU PJ le reste.")
+
+
+def mots_du_nom(nom):
+    """Les mots qui désignent à eux seuls : « Frère Anselme » donne anselme."""
+    return {m for m in (simplifier(x) for x in re.findall(r"\w{3,}", nom) if x[0].isupper()) if m not in COMMUNS}
+
+
+def connaissances(c):
+    """[(clé, fiche, connue, mots du nom)] des PNJ et des lieux, la fiche du joueur avant celle du MJ."""
+    vus, sortie = set(), []
+    for base, connu in ((c.donnees, True), (c.secrets, False)):
+        for genre in ("pnj", "lieux"):
+            for f in sorted((base / genre).glob("*.json")):
+                d, cle = lire_json(f), f"{genre}/{f.stem}"
+                if cle not in vus and isinstance(d, dict) and d.get("nom"):
+                    vus.add(cle)
+                    sortie.append((cle, d, connu, mots_du_nom(d["nom"])))
+    return sortie
+
+
+def presenter_fiche(d, connu):
+    details = [str(d[k]) for k in ("relation", "statut", "lieu") if d.get(k)]
+    description = str(d.get("description") or "")
+    if len(description) > 240:
+        description = description[:240].rsplit(" ", 1)[0] + "…"
+    return (f"- {d['nom']}{'' if connu else ' (SECRET, pas encore découvert)'}{' : ' + ', '.join(details) if details else ''}."
+            f"{' ' + description if description else ''}{' Sa voix : « ' + str(d['citation']) + ' »' if d.get('citation') else ''}")
+
+
+def empreinte_notes(c, dossier):
+    """Change dès qu'une note ou un fait est inscrit."""
+    h = hashlib.sha256()
+    for f in (fichier_faits(c), *sorted((c.secrets / "scenarios" / dossier.name / "notes").glob("*.md"))):
+        h.update(f.read_bytes() if f.is_file() else b"-")
+    return h.hexdigest()
+
+
+def rappeler(c, message, etat, echange):
+    """Le rappel pour ce message, ou "". `etat` retient ce qui a déjà été dit dans cette conversation."""
+    d, dits = c.lire(), etat.setdefault("dits", {})
+    if not d.get("scenario") or (c.secrets / ".sans-rappel").exists():
+        return ""
+    dossier = c.scenario()
+    empreinte = empreinte_notes(c, dossier)
+    if etat.get("empreinte") != empreinte:
+        etat.update(empreinte=empreinte, note=echange)
+    if echange <= 1:  # la séance s'ouvre par « reprise », qui dit déjà tout
+        return ""
+
+    def nouveau(cle):
+        return cle not in dits or echange - dits[cle] >= REVOIR_APRES
+
+    mots = set(re.findall(r"\w+", simplifier(message)))
+    presents = lire_json(dossier / "scenario.json").get("presents") or []
+    toutes = connaissances(c)
+    evoquees = [x for x in toutes if x[3] & mots]
+    en_scene = [x for x in toutes if x[0] in {f"pnj/{p}" for p in presents} and x not in evoquees]
+    fiches = [x for x in evoquees + en_scene if nouveau(x[0])][:FICHES_MAX]
+    sujets = mots | {m for x in fiches for m in x[3]}
+    faits = [f for f in reversed(lire_faits(c)) if nouveau(f"fait/{f['n']}")
+             and any(m in sujets and len(m) > 2 and m not in COMMUNS for s in f["sujets"] for m in re.findall(r"\w+", simplifier(s)))]
+    lignes, taille = [], 0
+    for cle, ligne in ([(x[0], presenter_fiche(x[1], x[2])) for x in fiches]
+                       + [(f"fait/{f['n']}", "- Fait " + ligne_fait(f)) for f in faits[:FAITS_MAX]]):
+        if taille + len(ligne) > RAPPEL_MAX:
+            break
+        lignes.append(ligne)
+        taille += len(ligne)
+        dits[cle] = echange
+
+    # Contrôles : jamais pendant un combat, et le plus grave une seule fois par conversation.
+    if not (dossier / "combat.json").exists():
+        alertes = controler(c)
+        # L'état est écrit hors de secrets/ : une alerte n'y figure que par son empreinte.
+        graves = {hashlib.sha256(x.encode()).hexdigest()[:16]: x for x in alertes if x.startswith(("FUITE", "Échéance passée"))}
+        graves = dict([(h, x) for h, x in graves.items() if h not in dits][:3])
+        dits.update({h: echange for h in graves})
+        lignes += [f"- À traiter : {x}" for x in graves.values()]
+        retard = echange - etat["note"]
+        if retard >= NOTER_APRES and (retard - NOTER_APRES) % NOTER_ENCORE == 0:
+            lignes.append(f"- {retard} messages sans note ni fait inscrit. Si du nouveau a été établi (nom, promesse, prix, lien, "
+                          "lieu), inscris-le avant de raconter, sans le dire au joueur. Sinon, ne fais rien.")
+    return "\n".join([EN_TETE, *lignes]) if lignes else ""
+
+
+def rappel(session, echange, crochet):
+    """Point d'entrée, sans jamais gêner la partie : à la moindre erreur, pas de rappel."""
+    try:
+        message = sys.stdin.read()
+        if crochet:  # hook UserPromptSubmit de Claude Code
+            entree = json.loads(message)
+            # Avec claude --agent hemji, l'agent a déjà ce hook : celui de /jouer ferait double emploi.
+            if crochet == "skill" and entree.get("agent_type") == "hemji":
+                return
+            message, session = entree.get("prompt", ""), entree.get("session_id", "")
+        c = Campagne("active")
+        cle = hashlib.sha256(f"{c.secrets}|{session}".encode()).hexdigest()[:16]
+        fichier = Path(tempfile.gettempdir()) / f"hemji-rappel-{cle}.json"  # hors de la partie : on peut le perdre
+        etat = lire_json(fichier, {}) or {}
+        # Le hook de /jouer ne voit pas le message qui lance le skill : il commence au deuxième.
+        etat["echange"] = echange or etat.get("echange", 1 if crochet == "skill" else 0) + 1
+        texte = rappeler(c, message, etat, etat["echange"])
+        ecrire_json(fichier, etat)
+        if texte and crochet:
+            print(json.dumps({"suppressOutput": True, "hookSpecificOutput": {
+                "hookEventName": "UserPromptSubmit", "additionalContext": texte}}, ensure_ascii=False))
+        elif texte:
+            print(texte)
+    except Exception:  # noqa: BLE001
+        return
+
+
 def principal():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = p.add_subparsers(dest="cmd", required=True)
@@ -248,9 +379,24 @@ def principal():
     s = sp.add_parser("corriger")
     s.add_argument("n", type=int)
     s.add_argument("texte")
+    s = sp.add_parser("rappel")
+    s.add_argument("--session", default="", help="identifiant de la conversation")
+    s.add_argument("--echange", type=int, help="numéro du message dans la conversation")
+    s.add_argument("--hook", choices=("agent", "skill"), help="appelé par Claude Code : JSON en entrée et en sortie")
+    s.add_argument("--arreter", action="store_true", help="plus de rappel dans cette campagne")
+    s.add_argument("--reprendre", action="store_true")
     a = p.parse_args()
+    if a.cmd == "rappel" and not (a.arreter or a.reprendre):
+        return rappel(a.session, a.echange, a.hook)
     c = Campagne("active")
-    if a.cmd == "reprise":
+    if a.cmd == "rappel":
+        marque = c.secrets / ".sans-rappel"
+        if a.arreter:
+            marque.write_text("", encoding="utf-8")
+        else:
+            marque.unlink(missing_ok=True)
+        print("Rappels arrêtés dans cette campagne." if a.arreter else "Rappels actifs dans cette campagne.")
+    elif a.cmd == "reprise":
         print(reprise(c))
     elif a.cmd == "chercher":
         trouve = chercher(c, a.mots)

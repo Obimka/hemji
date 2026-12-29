@@ -286,12 +286,27 @@ async function systeme(consignes, fin = "") {
   return `${ici}\n\n---\n\n${sansEntete(consignes)}${fin ? `\n\n---\n\n${fin}` : ""}`;
 }
 
+/* ---------- Rappel : ce qui est établi sur ce que le joueur évoque (outils/memoire.py rappel) ---------- */
+// Gardé à part du message : le joueur ne le voit pas, sauf en mode debug, et le modèle le relit au même endroit.
+const pourModele = ({ rappel, session, ...m }) => rappel ? { ...m, content: `${m.content}\n\n<rappel>\n${rappel}\n</rappel>` } : m;
+async function rappeler(texte, signal) {
+  try {
+    const session = conversation[0].session ??= String(Date.now());
+    const echange = conversation.filter(m => m.role === "user").length;
+    const fin = `FIN_${crypto.getRandomValues(new Uint32Array(2)).join("")}`;
+    const r = await executer(`python3 -B outils/memoire.py rappel --session ${session.replace(/\D/g, "")} --echange ${echange} <<'${fin}'\n${texte}\n${fin}`, { signal });
+    return r.exit_code === 0 ? r.stdout.trim() : "";
+  } catch {
+    return "";  // jamais au prix de la partie
+  }
+}
+
 async function boucle(invite, fil, outils, signal, profondeur = 0, acteur = "Hemji") {
   for (let tour = 0; tour < MAX_TOURS; tour++) {
     indiquer(`${majuscule(acteur)} réfléchit…`);
     const r = await json("/api/ia/chat", {
       model: choixModele.value, max_tokens: 16384, tools: outils,
-      messages: [{ role: "system", content: invite }, ...fil],
+      messages: [{ role: "system", content: invite }, ...fil.map(pourModele)],
     }, signal);
     const m = r.choices?.[0]?.message;
     if (!m) throw new Error("Réponse vide du modèle.");
@@ -371,6 +386,9 @@ async function envoyer(texte) {
     await pret;
     await rafraichirNotes();
     const consignes = await shell.readFile(`${ACCUEIL}/.claude/agents/hemji.md`);
+    const rappel = await rappeler(texte, enCours.signal);
+    if (rappel) conversation.at(-1).rappel = rappel;
+    if (rappel) montrerRappel(rappel);
     await suivreDes();  // retient les jets déjà faits, pour n'animer que ceux de ce tour
     const fin = await shell.readFile(`${ACCUEIL}/site/meneur-suggestion.md`).catch(() => "");
     const reponse = await boucle(await systeme(consignes, fin), conversation, OUTILS, enCours.signal);
@@ -756,11 +774,15 @@ function noter(message) {
   notes.querySelector("summary").dataset.n = notes.querySelectorAll(":scope > .note").length + 1;
   return notes;
 }
+function montrerRappel(rappel) {
+  fil.append(el("details", { class: "outil rappel" }, el("summary", {}, el("b", {}, "rappel")), el("pre", {}, rappel)));
+}
 function montrer(message, profondeur = 0) {
   const classe = profondeur ? " sous" : "";
   if (message.role === "user") {
     coulisses = null;
     fil.append(el("div", { class: "joueur" + classe }, rendre(message.content)));
+    if (message.rappel) montrerRappel(message.rappel);
   } else if (message.role === "assistant") {
     const texte = profondeur ? message.content : sansSuggestion(message.content);
     const enTravail = profondeur || message.tool_calls?.length;
