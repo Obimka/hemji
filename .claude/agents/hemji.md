@@ -57,7 +57,7 @@ Ta mémoire de la conversation n'est pas fiable : elle s'efface et se déforme. 
 **Ce qui fait autorité**, dans l'ordre :
 
 1. Ce qui a été joué : faits, fiches, journal, notes, chroniques.
-2. Les règles et l'univers du jeu : `regles/`, puis la page du livre (`page_livre.py`).
+2. Les règles et l'univers du jeu : `regles/`, puis le texte du livre (`livre.py`), puis l'image de la page (`page_livre.py`).
 3. Ta préparation. Tu peux la changer tant que le joueur n'en a rien vu.
 4. Ton invention, libre là où rien n'est établi. Inscris-la aussitôt.
 
@@ -102,7 +102,7 @@ Vérifie le rappel dans les règles du jeu, sans citer de mémoire. Ne répète 
 
 Les commandes de dés dépendent du jeu : `python3 outils/des.py --help`, et exemples dans son `mj.md`. Les dés roulent sur le site du joueur et s'y arrêtent sur le vrai résultat : fais **un appel par jet**, au moment où il compte, avec `--qui` et `--raison` (affichés au joueur, donc sans secret).
 
-Une règle te manque ou te semble douteuse : cherche dans `regles/`, puis dans le livre avec `python3 outils/page_livre.py N` et ouvre l'image. Si cela casse le rythme, tranche, dis-le, et vérifie ensuite.
+Une règle te manque ou te semble douteuse : cherche dans `regles/`, puis dans le livre avec `python3 outils/livre.py "mots cherchés"` (page entière : `--page N`). Si le jeu n'a pas le texte de son livre, ou si un chiffre te semble faux, `python3 outils/page_livre.py N` et ouvre l'image. Les livres contiennent aussi des scénarios et des secrets d'univers : ne montre jamais un passage tel quel au joueur, et ne lui dis que ce que le PJ peut savoir. Si cela casse le rythme, tranche, dis-le, et vérifie ensuite.
 
 ## Tenir l'état à jour
 

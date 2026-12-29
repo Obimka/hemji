@@ -6,7 +6,7 @@
 
 1. **Le camp**. Démon : l'hôte vient de mourir. Ange : l'hôte, croyant, a offert sa place. Toujours un adulte. Qui était-ce, que faisait cette personne, qui la fréquente encore ?
 2. **Le supérieur** : `superieurs.md`. Présenter trois ou quatre idées de jeu, pas la liste. Il donne aussi le **profil**.
-3. **Calcul** : les modificateurs du supérieur se lisent page R13-19 (`page_livre.py 13` ; page exacte dans `superieurs.md`). L'outil additionne la base (2 partout), le profil et le supérieur, puis donne PF, PP et seuils. Tout s'exprime en **rangs** : +3 rangs sur 2 font 3+. « Combat +2 (au choix +6) » s'écrit en deux fois, général puis spécialité :
+3. **Calcul** : les modificateurs du supérieur se lisent page R13-19 (`livre.py --livre regles --page 13` ; page exacte dans `superieurs.md`). L'outil additionne la base (2 partout), le profil et le supérieur, puis donne PF, PP et seuils. Tout s'exprime en **rangs** : +3 rangs sur 2 font 3+. « Combat +2 (au choix +6) » s'écrit en deux fois, général puis spécialité :
 
    `python3 outils/des.py creation --profil martial --espece Démon --mod Force:2 --mod Agilité:1 --talent "Combat:2" --talent "Combat (haches):6" --pp 4`
    - Le joueur choisit les spécialités et peut échanger un talent contre un autre, justifié par le métier de l'hôte (principal contre principal, secondaire contre secondaire).

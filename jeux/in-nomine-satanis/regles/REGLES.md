@@ -1,6 +1,6 @@
 # In Nomine Satanis / Magna Veritas, 4e édition : règles
 
-Résumé des trois livres (Asmodée, 2003). Pages : **R** règles, **D** livre des démons, **A** livre des anges. Pour relire une page : `python3 outils/page_livre.py 43` (règles), `--livre anges 17`, `--livre demons 47` (page 44 et suivantes) ou `--livre demons-debut 14` (avant). **[Interprétation]** signale un choix fait là où le livre se tait ou se contredit.
+Résumé des trois livres (Asmodée, 2003). Pages : **R** règles, **D** livre des démons, **A** livre des anges. Pour relire une page : `python3 outils/livre.py --livre regles --page 43` (ou `anges`, `demons`) ; pour chercher : `python3 outils/livre.py "mots"`. **[Interprétation]** signale un choix fait là où le livre se tait ou se contredit.
 
 ## 1. Niveaux (R4-7)
 

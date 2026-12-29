@@ -265,6 +265,7 @@ const ACTIVITES = [
   [/\/chroniques\//, "écrit la chronique"],
   [/\bsecrets\/[^\s]*\/notes\//, "prend ses notes de MJ"],
   [/\bsecrets\//, "relit ses secrets de MJ"],
+  [/\blivre\.py\b|\/livres\//, "consulte le livre du jeu"],
   [/\bregles\/|\bmj\.md\b/, "consulte les règles"],
   [/\bpretires\//, "regarde le personnage prêt à jouer"],
   [/\bjeux\//, "consulte le livre du jeu"],

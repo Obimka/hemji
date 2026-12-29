@@ -41,7 +41,7 @@ def _racines():
     return dict(zip(RACINES, dossiers()))
 # Ce que le meneur lit sans le modifier : ni livres scannés, ni tests, ni caches.
 BASE = ["CLAUDE.md", ".claude/agents", "outils", "site/serveur.py", "site/meneur.md", "site/meneur-suggestion.md", "jeux"]
-EXCLUS_BASE = (".pdf", ".pyc")
+EXCLUS_BASE = (".pdf", ".zip", ".pyc")
 VERROU = threading.Lock()
 _base = {"cle": None, "octets": b""}
 

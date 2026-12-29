@@ -260,7 +260,7 @@ def principal():
             print(f"… {len(trouve) - LIGNES_MAX} autres résultats : préciser la recherche.")
         if not trouve:
             print("Rien d'établi ici. Essayer un autre mot. Les règles résumées ne couvrent pas tout le livre : "
-                  "si le sujet touche à l'univers officiel, vérifier avec page_livre.py. Sinon, inventer, puis l'inscrire comme fait.")
+                  "si le sujet touche à l'univers officiel, vérifier avec livre.py ou page_livre.py. Sinon, inventer, puis l'inscrire comme fait.")
     elif a.cmd == "fait":
         print(ligne_fait(ajouter_fait(c, a.texte, [x.strip() for x in a.sujets.split(",") if x.strip()], a.connu)))
     elif a.cmd == "appris":

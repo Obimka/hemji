@@ -7,7 +7,8 @@
 - À chaque séance : `regles/REGLES.md` en entier, `regles/univers.md`, et dans `regles/superieurs.md` la ligne du supérieur du PJ.
 - `regles/pouvoirs.md` : seulement les lignes utiles (`grep -i "^| charme"`).
 - `regles/creation.md` pour créer un personnage.
-- Livres : `python3 outils/page_livre.py 43` (règles), `--livre anges 17`, `--livre demons 47` à partir de la page 44, `--livre demons-debut 14` avant : le livre des démons a une page scannée en double.
+- Texte des trois livres : `python3 outils/livre.py "Baiser vampirique"`, `--livre demons --page 47`. Livres : `regles` (R), `demons` (D), `anges` (A), numéros de page imprimés. Transcription automatique, relue en partie : en cas de chiffre étrange, comparer avec `regles/` ou l'image.
+- Images des pages, seulement hors du site : `python3 outils/page_livre.py 43` (règles), `--livre anges 17`, `--livre demons 47` à partir de la page 44, `--livre demons-debut 14` avant : le livre des démons a une page scannée en double.
 - Portrait complet du supérieur du PJ : le lire une fois dans son livre, il donne la voix, les manies et les rancunes.
 
 ## Ton

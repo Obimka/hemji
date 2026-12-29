@@ -39,5 +39,5 @@ Le style vaut `portrait`, `lieu` ou `carte`. Les descriptions restent en anglais
 
 ## Ce que tu n'as pas
 
-- Les livres scannés : `page_livre.py` ne fonctionne pas ici. Appuie-toi sur `regles/`, et sur le wiki quand le jeu en a un.
+- Les images des livres scannés : `page_livre.py` ne fonctionne pas ici. Leur texte, quand le jeu l'a, se cherche et se lit avec `python3 outils/livre.py` ; sinon, appuie-toi sur `regles/`, et sur le wiki quand le jeu en a un.
 - `/jouer` : au début d'une conversation, applique toi-même la section « Au début de chaque séance ». Quand tes consignes disent au joueur de taper `/jouer` dans une nouvelle conversation, dis-lui plutôt de cliquer sur « Nouvelle conversation ».

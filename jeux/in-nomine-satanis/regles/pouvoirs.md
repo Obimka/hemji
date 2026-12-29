@@ -1,6 +1,6 @@
 # Pouvoirs
 
-Chercher un nom : `grep -i "^| charme" jeux/in-nomine-satanis/regles/pouvoirs.md`. Texte complet : `python3 outils/page_livre.py PAGE`.
+Chercher un nom : `grep -i "^| charme" jeux/in-nomine-satanis/regles/pouvoirs.md`. Texte complet : `python3 outils/livre.py --livre regles --page PAGE`.
 
 **Coût** en PP, par activation ou par durée. **PA** : coût d'achat d'un rang (ou du pouvoir entier s'il est *fixe*) ; un nouveau pouvoir au niveau 1 coûte deux rangs. Sans mention, le pouvoir est ouvert aux deux camps ; un nom propre le réserve aux serviteurs de ce supérieur.
 **N** = niveau du pouvoir. « / 2 » s'arrondit au-dessus quand le livre le précise (†). **Résiste** : la cible lance un test de Volonté (attaque mentale), de Foi ou Chance (spirituelle), de Force ou une Défense (physique). **MR** : marge finale.
