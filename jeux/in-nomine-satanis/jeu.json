@@ -50,6 +50,7 @@
     "accent": "#e2463d",
     "perte": "#5c2523"
   },
+  "plan": {"mode": "zones"},
   "jauge_astre": "pf",
   "jauges": {
     "pf": {
@@ -78,6 +79,14 @@
     "volonte": "Volonté",
     "presence": "Présence",
     "foi": "Foi"
+  },
+  "essentiel": {
+    "etat": [["Protection", "{armure.nom} {armure.points}"]],
+    "listes": [
+      {"titre": "Attaquer", "champ": "armes", "details": ["{jet}", "{puissance}"], "combat": true},
+      {"titre": "Pouvoirs", "champ": "pouvoirs", "details": ["{cout}"]},
+      {"titre": "Ce que tu fais le mieux", "champ": "talents", "nombre": 6}
+    ]
   },
   "fiche": {
     "identite": [

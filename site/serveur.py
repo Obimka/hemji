@@ -23,6 +23,8 @@ C = identifiant de campagne ou « active », S = scénario ou « actif », QUI =
   POST  /api/campagnes/C/fiches/QUI/ajuster      {"jauge": -3, ...} selon les jauges du jeu
   GET   /api/campagnes/C/notes                   notes du joueur
   PUT   /api/campagnes/C/notes                   {"texte": "...", "version": "..."} (page « Mes notes »)
+  POST  /api/campagnes/C/combat/deplacer         {"vers": "5,3" ou une pièce, "essai": true} : le joueur déplace son
+                                                 pion à son tour ; avec essai, le trajet seul, sans rien écrire
   DELETE /api/campagnes/ID                       {"confirmation": "titre exact"} : à la corbeille (page seulement)
 FIN
 Comptes (s'il y en a) : GET /api/compte, POST /api/connexion {id, mot_de_passe}, POST /api/deconnexion,
@@ -47,6 +49,8 @@ sys.path.insert(0, str(SITE.parent / "outils"))
 from commun import (Campagne, Erreur, Jeu, dossiers, ecrire_json, ecrire_texte, id_active, lire_json,  # noqa: E402
                     liste_campagnes, liste_jeux, maintenant, verifier_id)
 from fiche import ajuster, controler, marquer_scenario, noter, valeurs  # noqa: E402
+import combat  # noqa: E402
+import memoire  # noqa: E402
 import temps  # noqa: E402
 
 FICHIERS = {"/": ("index.html", "text/html; charset=utf-8"),
@@ -78,7 +82,7 @@ CHAMPS_CAMPAGNE = {"titre", "resume", "cadre"}
 CHAMPS_SCENARIO = {"titre", "lieu", "chapitre", "scene", "presents", "objectifs", "resume", "precedemment"}
 CHAMPS_DOCUMENT = {"titre", "texte", "type", "provenance"}
 # Ce que la page doit savoir du jeu ; le reste du manifeste ne sert qu'aux outils.
-CHAMPS_JEU = ("nom", "theme", "jauge_astre", "jauges", "noms", "fiche")
+CHAMPS_JEU = ("nom", "theme", "jauge_astre", "jauges", "noms", "fiche", "essentiel")
 VERROU = threading.Lock()
 
 
@@ -215,6 +219,14 @@ def ecrire_fiche(methode, c, qui, corps):
     return {"ok": True, "jauges": jauges, "avertissements": avertissements}
 
 
+def deplacer_pion(c, corps):
+    """Le joueur touche la carte du combat. Réservé à la page : le meneur passe par combat.py."""
+    refuser_inconnus(corps, {"vers", "essai"})
+    if not isinstance(corps.get("vers"), str) or not isinstance(corps.get("essai", False), bool):
+        raise Refus(400, "Attendu : vers (une case « 5,3 » ou une pièce), essai (vrai ou faux).")
+    return {"ok": True, **combat.Combat(c).deplacer_joueur(corps["vers"], corps.get("essai", False))}
+
+
 CORBEILLE = ".corbeille"
 
 
@@ -244,6 +256,7 @@ ROUTES = [
     ("DELETE", r"/api/campagnes/([a-z0-9-]+)", supprimer_campagne),
     ("PATCH", C, ecrire_campagne),
     ("PUT", C + "/notes", ecrire_notes),
+    ("POST", C + "/combat/deplacer", deplacer_pion),
     ("PATCH", C + "/scenarios/([^/]+)", ecrire_scenario),
     ("POST", C + "/scenarios/([^/]+)/journal", ecrire_journal),
     ("PUT", C + "/documents/([^/]+)", ecrire_document),
@@ -376,6 +389,14 @@ def etat_campagne(c):
                 "image": adresse_image(c, "lieux", d.get("image")), "carte": adresse_image(c, "lieux", d.get("carte")),
                 "plan": lire_json(chemin.with_suffix(".plan.json"))}
 
+    def faits():
+        """De secrets/, seulement ce que le personnage sait (voir memoire.faits_du_joueur)."""
+        try:
+            return memoire.faits_du_joueur(c)[0]
+        except Exception:
+            erreurs.append("Les faits connus sont illisibles.")   # sans détail : le fichier est au MJ
+            return []
+
     d, manifeste = c.lire(), c.jeu.manifeste
     scenarios = [{**s, "id": x.name, "jets": lire_jets(x), "combat": lire_json(x / "combat.json"),
                   "chroniques": [{"id": m.stem, "texte": m.read_text(encoding="utf-8")}
@@ -387,6 +408,7 @@ def etat_campagne(c):
             "jeu": {**{k: manifeste.get(k) for k in CHAMPS_JEU},
                     "carte": carte and {"titre": carte.get("titre", "Carte"), "adresse": f"/jeux/{c.jeu.id}/carte"}},
             "personnage": fiche(c.fiche_connue("pj")), "pnj": pnj, "scenarios": scenarios, "temps": temps.presenter(c),
+            "faits": faits(),
             "documents": [{**{k: v for k, v in lire_json(x).items() if k not in CACHES}, "id": x.stem}
                           for x in sorted((c.donnees / "documents").glob("*.json"))],
             "lieux": [lieu(x) for x in sorted((c.donnees / "lieux").glob("*.json")) if not x.name.endswith(".plan.json")],

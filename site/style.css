@@ -140,6 +140,40 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .plan .repere { fill: var(--accent); }
 .plan text { text-anchor: middle; fill: var(--texte); font-family: var(--recit); }
 .plan .legende { fill: var(--discret); }
+.plan .obstacle { fill: var(--trait); stroke: var(--discret); stroke-width: 3; }
+
+/* Plan d'un combat : une couleur par camp, la même sur les pions et dans la légende. */
+.plan-combat { margin-bottom: 1.1rem; min-width: 0; }
+.plan-combat .plan { max-width: none; max-height: min(46vh, 28rem); }
+.plan-combat.grand .plan { max-height: 84vh; }
+.taille-plan { margin: 0; padding: .15rem .55rem; font-size: .8rem; color: var(--discret); border-color: var(--trait); background: var(--panneau); }
+.pion.montre .fond, .pion.montre .anneau { stroke: var(--accent); }
+.plan-combat .plan { margin: 0 auto; }
+.plan .case { fill: transparent; stroke: var(--trait); stroke-width: 2; }
+.plan .case.accessible { fill: color-mix(in srgb, var(--accent) 26%, var(--fond)); }
+.plan .touchable { cursor: pointer; outline: none; }
+.plan .touchable:hover, .plan .touchable:focus-visible { fill: color-mix(in srgb, var(--accent) 48%, var(--fond)); }
+.plan .touchable.visee { fill: color-mix(in srgb, var(--accent) 65%, var(--fond)); }
+.plan .touchable:focus-visible { stroke: var(--texte); stroke-width: 6; }
+.plan-combat .plan :is(.nom, .legende, .chemin, .mur) { pointer-events: none; }
+.commandes-carte { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; min-height: 2.8rem; margin-top: .3rem; font-size: .9rem; }
+.commandes-carte p { flex-basis: 100%; text-align: center; }
+.commandes-carte button { margin: 0 .3rem; }
+.commandes-carte .annuler { border-color: var(--trait); }
+.plan .mur { fill: none; stroke: var(--texte); stroke-width: 7; }
+.plan .chemin { fill: none; stroke: var(--accent); stroke-width: 5; stroke-dasharray: 10 9; }
+.plan-combat .nom { paint-order: stroke; stroke: var(--fond); stroke-width: 6; pointer-events: none; }
+.pion .fond { fill: var(--panneau); }
+.pion .anneau { fill: none; stroke: var(--camp); }
+.pion .halo { fill: none; stroke: var(--accent); stroke-width: 6; }
+.pion.sorti { opacity: .45; filter: grayscale(1); }
+.pion.pj, .camp.pj, .combat li.pj { --camp: var(--texte); }
+.pion.allie, .camp.allie, .combat li.allie { --camp: var(--succes); }
+.pion.ennemi, .camp.ennemi, .combat li.ennemi { --camp: var(--echec); }
+.pion.neutre, .camp.neutre, .combat li.neutre { --camp: var(--discret); }
+.legende-plan { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .2rem 1rem; margin: .4rem 0 0; font-size: .85rem; }
+.camp::before { content: ""; display: inline-block; width: .8rem; height: .8rem; margin-right: .4rem; border: 3px solid var(--camp); border-radius: 50%; vertical-align: -.1rem; }
+.camp.portee::before { border: 0; border-radius: 2px; background: color-mix(in srgb, var(--accent) 45%, var(--fond)); }
 
 .combat { margin-top: 1.8rem; padding: 1.1rem 1.3rem 1.3rem; border: 1px solid var(--accent); border-radius: 6px; background: var(--panneau); }
 .combat-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
@@ -151,6 +185,23 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .combat .portrait { border-radius: 4px; font-size: 1.6rem; background: var(--fond); }
 .combat h3 { font-size: 1.05rem; }
 .combat p { margin: 0; font-size: .9rem; }
+/* Avec un plan : les combattants à côté, sur des lignes serrées. Tout tient à l'écran. */
+.combat.avec-plan { container-type: inline-size; margin-top: 1rem; padding: .8rem 1rem 1rem; }
+.avec-plan .combat-tete h2 { margin-bottom: .5rem; }
+.avec-plan .combat-corps { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem 1.1rem; align-items: start; }
+.avec-plan ol { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .3rem; }
+.avec-plan li { grid-template-columns: 34px minmax(0, 1fr) auto; gap: .6rem; padding: .3rem .5rem; border-left: 4px solid var(--camp); }
+.avec-plan li .portrait { font-size: 1rem; }
+.avec-plan li h3 { font-size: .95rem; overflow-wrap: anywhere; }
+.avec-plan li p { font-size: .8rem; line-height: 1.35; }
+.avec-plan li.montre { border-color: var(--accent); }
+.avec-plan .plan-combat { margin-bottom: 0; }
+@container (min-width: 620px) {
+  .avec-plan .combat-corps { grid-template-columns: minmax(0, 1fr) minmax(200px, 250px); }
+  .avec-plan ol { grid-template-columns: minmax(0, 1fr); max-height: min(66vh, 36rem); overflow-y: auto; }
+  .avec-plan .combat-corps:has(.grand) { grid-template-columns: minmax(0, 1fr); }
+  .avec-plan .combat-corps:has(.grand) ol { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+}
 .a-lui { font-weight: 600; color: var(--accent); }
 
 #des { position: fixed; z-index: 5; left: 50%; bottom: 1.4rem; width: min(640px, calc(100vw - 1.6rem)); max-height: calc(100vh - 3rem); overflow: hidden;
@@ -289,3 +340,103 @@ dialog.confirmation button { font: inherit; cursor: pointer; border-radius: 5px;
   border: 1px solid var(--trait); background: none; color: var(--texte); }
 dialog.confirmation button.danger { background: var(--echec); border-color: var(--echec); color: #1a0806; font-weight: 600; }
 dialog.confirmation button.danger:disabled { opacity: .4; cursor: not-allowed; }
+
+/* En jeu : tout sur un écran. L'en-tête dit où l'on est ; les onglets passent dans le menu. */
+.lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+body.en-jeu > header { flex-wrap: wrap; padding-block: .5rem; }
+body.en-jeu .marque { display: none; }
+body.en-jeu #sections { display: none; }
+body.en-jeu.menu-ouvert #sections { display: flex; order: 1; width: 100%; }
+#situation { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.1rem; flex: 1 1 12rem; min-width: 0; font-size: .9rem; color: var(--discret); }
+#situation strong { font: 600 1.1rem var(--recit); color: var(--texte); }
+#menu { margin: 0; padding: .35rem .9rem; border-color: var(--trait); }
+body.en-jeu main { padding-top: 1rem; }
+.jeu { container-type: inline-size; }
+.jeu > .lien { display: inline-block; margin-top: 1rem; }
+.table { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+.table .combat { margin-top: 0; }
+.calme .panorama { max-height: min(42vh, 24rem); object-fit: cover; margin-bottom: .8rem; }
+.calme h2 { font-size: 1.05rem; margin: 1rem 0 .5rem; }
+.calme .presents { margin-bottom: .6rem; }
+.calme .objectifs { margin-bottom: .8rem; }
+.essentiel { padding: .8rem 1rem; font-size: .9rem; }
+.essentiel .moi { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: .7rem; align-items: center; margin-bottom: .6rem; text-decoration: none; }
+.essentiel .portrait { border-radius: 50%; font-size: 1.3rem; background: var(--fond); }
+.essentiel h2 { font-size: 1.1rem; margin: 0; }
+.essentiel p { margin: 0; }
+.essentiel h3 { margin: .8rem 0 .1rem; font: 600 .85rem var(--fiche); color: var(--discret); }
+.jauge { display: flex; flex-wrap: wrap; justify-content: space-between; margin-bottom: .35rem; }
+.jauge progress { flex-basis: 100%; width: 100%; height: 5px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--trait); }
+.jauge progress::-webkit-progress-bar { background: var(--trait); }
+.jauge progress::-webkit-progress-value { background: var(--accent); }
+.jauge progress::-moz-progress-bar { background: var(--accent); }
+.jauge.vitale progress { height: 8px; }
+.jauge.vitale progress::-webkit-progress-value { background: var(--succes); }
+.jauge.vitale progress::-moz-progress-bar { background: var(--succes); }
+.bref li { display: flex; justify-content: space-between; gap: .8rem; padding: .22rem 0; border-bottom: 1px solid var(--trait); }
+.bref strong { font-weight: 600; text-align: right; }
+.essentiel > .lien { display: inline-block; margin-top: .7rem; }
+@container (min-width: 640px) {
+  .table { grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: auto 1fr; }
+  .table > .essentiel { grid-column: 2; grid-row: 1 / span 2; }
+  .table.seule { grid-template-columns: minmax(0, 1fr); }
+}
+/* En jeu, les jets se font plus discrets. */
+.jeu .table > .panneau:not(.essentiel) { padding: .7rem 1rem; }
+.jeu .table > .panneau h2 { font-size: 1.05rem; margin-bottom: .3rem; }
+.jeu .jets { max-height: 13rem; font-size: .88rem; }
+.jeu .jets li { padding: .4rem 0; }
+.jeu .jets pre { font-size: .78rem; line-height: 1.4; margin-top: .1rem; }
+.jeu .jets button { padding: .05rem .5rem; font-size: .75rem; }
+.jeu .jets .signe { width: 1.15rem; height: 1.15rem; font-size: .75rem; margin-right: .4rem; }
+.jeu .jets :is(.triomphe, .desastre) .signe { width: 1.4rem; height: 1.4rem; font-size: .85rem; }
+.jeu .jets :is(.triomphe, .desastre) .issue { font-size: 1rem; }
+.suivi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem 2.5rem; margin-top: 1.6rem; }
+.suivi .journal { max-height: 18rem; overflow-y: auto; }
+/* Téléphone : les boutons d'abord, la situation dessous, sur toute la largeur. */
+@media (max-width: 600px) {
+  #menu { margin-left: auto; }
+  #situation { order: 1; flex-basis: 100%; }
+  body.en-jeu.menu-ouvert #sections { order: 2; }
+}
+
+/* Carnet du scénario : à gauche où l'on en est et ce qui s'est passé, à droite les repères. */
+.carnet { container-type: inline-size; }
+.carnet .retour { margin-bottom: .8rem; }
+.carnet-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem 1.5rem; margin-bottom: 1rem; }
+.carnet-tete h1 { font-size: clamp(1.5rem, 3vw, 2rem); }
+.carnet-tete .identite { margin: .2rem 0 0; }
+.bouton { padding: .5rem 1.1rem; border-radius: 4px; background: var(--accent); color: #1a0f08; font-weight: 600; text-decoration: none; }
+.bouton:hover { filter: brightness(1.1); }
+.carnet-corps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem 2.2rem; align-items: start; }
+.carnet-corps > div > section + section { margin-top: 1.6rem; }
+.carnet h2 { font-size: 1.15rem; margin-bottom: .5rem; }
+.carnet h3 { font-size: 1.05rem; }
+.etape { display: grid; gap: .8rem; padding: 1rem 1.1rem; }
+.etape .recit { font-size: 1.08rem; margin-bottom: .5rem; }
+.etape img { display: block; width: 100%; height: 100%; min-height: 9rem; max-height: 16rem; object-fit: cover; border-radius: 4px; }
+.carnet details { margin-top: .5rem; }
+.carnet summary { cursor: pointer; padding: .3rem 0; color: var(--discret); }
+.carnet summary:hover { color: var(--texte); }
+.carnet summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.carnet > details { margin-top: 1.8rem; border-top: 1px solid var(--trait); padding-top: .6rem; }
+.a-faire li { justify-content: flex-start; }
+.a-faire li::before { content: ""; flex: none; width: .8rem; height: .8rem; margin-top: .35rem; border: 2px solid var(--accent); border-radius: 3px; }
+.a-faire .en-cours { margin-left: auto; }
+.savoir { list-style: none; padding: 0; margin: 0; }
+.savoir li { padding: .45rem 0; border-bottom: 1px solid var(--trait); line-height: 1.45; }
+.fil > section + section { margin-top: 1.2rem; }
+.fil-tete { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; margin-bottom: .6rem; }
+.fil .journal .discret { font-size: .85rem; }
+.repere + .repere { margin-top: 1.3rem; }
+.repere a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; align-items: center; padding: .35rem 0; text-decoration: none; }
+.repere a > :only-child { grid-column: 1 / -1; }
+.repere li { border-bottom: 1px solid var(--trait); }
+.repere :is(img, .portrait) { width: 42px; height: 42px; object-fit: cover; border-radius: 4px; }
+.repere .sans-portrait { display: grid; place-items: center; font-size: 1.1rem; }
+.repere strong, .repere span { display: block; overflow-wrap: anywhere; line-height: 1.3; }
+.repere strong { font-family: var(--recit); }
+.repere span { font-size: .85rem; }
+.repere a:hover strong { color: var(--accent); }
+@container (min-width: 560px) { .etape.avec-image { grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); gap: 1.1rem; } }
+@container (min-width: 700px) { .carnet-corps { grid-template-columns: minmax(0, 1fr) minmax(200px, 270px); } }

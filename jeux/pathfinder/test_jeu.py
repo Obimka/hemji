@@ -67,6 +67,45 @@ class Regles(unittest.TestCase):
         self.assertIn("Mourant : -13", alerte(0, 13))
         self.assertEqual(alerte(0, 14), "Mort")
 
+    def test_modeles(self):
+        """Chaque modèle est une fiche correcte, dont les armes et la défense se lisent."""
+        from commun import Jeu
+        from fiche import instancier
+        jeu_entier = Jeu(ICI.name)
+        self.assertGreaterEqual(len(jeu_entier.modeles), 5)
+        for ident in jeu_entier.modeles:
+            f = instancier(jeu_entier, ident)
+            self.assertEqual(jeu.controler(f), [], ident)
+            self.assertTrue(f["description"] and jeu.cible(f) and f["armes"], ident)
+            for a in f["armes"]:
+                self.assertIn("--degats", jeu.arme(f, a["nom"]), ident)
+
+    def test_modele_du_wiki(self):
+        from wiki import Erreur as Introuvable, modele
+        m, rates = modele("""GouleFP 1
+ Mort-vivant de taille M, CM
+ Init +2 ; Sens vision dans le noir 18 m ; Perception +7
+ CA 14, contact 12, pris au dépourvu 12 (Dex +2, naturelle +2)
+ pv 13 (2d8+4)
+ Réf +2, Vig -1, Vol +5
+ VD 9 m (6 c), escalade 9 m (6 c)
+ Corps à corps morsure, +3 (1d6+1 et paralysie) et 2 griffes, +8/+3 (1d6–1/19-20) ou toile +5 (enchevêtré)
+ Distance arc court, +4 (1d4/x3)
+ For 13, Dex 15, Con -, Int 13, Sag 14, Cha 14
+ BBA +1, BMO +2, DMD 14
+ Compétences Discrétion +7 (+11 sur une toile), Artisanat (pièges) +6 ; Modificateurs raciaux Discrétion +4
+ Écologie""", "Goule")
+        f = m["fiche"]
+        self.assertEqual(jeu.controler(f), [])
+        self.assertEqual((f["ca"]["totale"], f["pv"]["max"], f["caracs"]["constitution"], f["sauvegardes"]["vigueur"], f["vitesse"], f["fp"]),
+                         (14, 13, 0, -1, "9 m", "1"))
+        self.assertEqual([(a["nom"], a["attaque"], a["degats"], a["critique"]) for a in f["armes"]],
+                         [("Morsure", "+3", "1d6+1", "x2"), ("Griffes", "+8/+3", "1d6-1", "19-20x2"), ("Arc court", "+4", "1d4", "x3")])
+        self.assertEqual(f["competences"], {"Discrétion": 7, "Artisanat (pièges)": 6, "Perception": 7})
+        self.assertEqual(len(rates), 1)
+        with self.assertRaises(Introuvable):
+            modele("Une page sans bloc technique.", "Taverne")
+
     def test_wiki(self):
         self.assertEqual(simple("Manœuvres d’École"), "manoeuvres decole")
         page = '<div id="PageContentDiv"><b>menu [Cacher/Visualiser]</b><p>For&eacute;t</p><li>un</li>Le contenu officiel de ce wiki</div>'

@@ -12,7 +12,9 @@
 <header>
   <svg id="astre" viewBox="0 0 48 48" aria-hidden="true"><circle class="halo" cx="24" cy="24" r="23"/><path class="de" d="M24 3.5 41.8 13.75v20.5L24 44.5 6.2 34.25v-20.5Z"/><path class="facettes" d="M24 3.5 24 12M24 12 41.8 13.75M24 12 6.2 13.75M13 31 6.2 13.75M13 31 6.2 34.25M13 31 24 44.5M35 31 41.8 13.75M35 31 41.8 34.25M35 31 24 44.5"/><path class="disque" d="M24 12 35 31H13Z"/></svg>
   <a class="marque" href="#" id="titre">Mes campagnes</a>
-  <nav aria-label="Sections"><a href="#" id="accueil" hidden>Campagnes</a><span id="onglets"></span></nav>
+  <div id="situation" hidden></div>
+  <nav id="sections" aria-label="Sections"><a href="#" id="accueil" hidden>Campagnes</a><span id="onglets"></span></nav>
+  <button type="button" id="menu" aria-controls="sections" aria-expanded="false" hidden>Menu</button>
 </header>
 <p id="alerte" role="status" hidden></p>
 <main id="page" tabindex="-1"></main>

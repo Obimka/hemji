@@ -1,0 +1,319 @@
+"""Combats sur un plan : zones, cases, et rien de ce que le joueur n'a pas découvert."""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TMP = tempfile.TemporaryDirectory()
+BASE = Path(TMP.name)
+RACINE = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(RACINE / "outils"), str(RACINE / "site")]
+
+import combat  # noqa: E402
+import commun  # noqa: E402
+import lieu  # noqa: E402
+import memoire  # noqa: E402
+import partie  # noqa: E402
+import plan  # noqa: E402
+import serveur  # noqa: E402
+from commun import Erreur, ecrire_json  # noqa: E402
+
+JAUGES = {"jauge_astre": "pv", "jauges": {"pv": {"nom": "PV", "valeur": "pv.a", "max": "pv.m", "perte_bornee": True}}}
+CASES = {"mode": "cases", "case": 1.5, "unite": "m", "diagonales": "une-sur-deux", "vitesse": "vitesse", "vitesse_defaut": 9}
+# La nef touche le vestibule et la crypte ; ceux-ci sont voisins, mais sans porte.
+CHAPELLE = {
+    "pieces": [{"id": "nef", "nom": "Nef", "x": 0, "y": 0, "l": 10, "h": 6},
+               {"id": "ves", "nom": "Vestibule", "x": 0, "y": 6, "l": 4, "h": 4},
+               {"id": "cry", "nom": "Crypte", "x": 4, "y": 6, "l": 6, "h": 4}],
+    "portes": [{"entre": ["nef", "ves"]}, {"entre": ["nef", "cry"]}, {"piece": "ves", "cote": "sud"}],
+    "obstacles": [{"piece": "nef", "x": 4, "y": 1, "l": 2, "h": 1, "texte": "Autel"},
+                  {"piece": "cry", "x": 8, "y": 8, "texte": "Sarcophage"}]}
+
+
+class Plan(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(setattr, commun, "JEUX", commun.JEUX)
+        self.addCleanup(commun._DOSSIERS.set, commun._DOSSIERS.get())
+
+    def partie(self, reglage=None, chapelle=CHAPELLE):
+        self.dossier = Path(tempfile.mkdtemp(dir=BASE))
+        commun.JEUX = self.dossier / "jeux"
+        commun.utiliser_dossiers(self.dossier / "donnees", self.dossier / "secrets")
+        ecrire_json(commun.JEUX / "essai/jeu.json", {"nom": "Essai", **JAUGES, **({"plan": reglage} if reglage else {})})
+        self.c = partie.creer_campagne("une", "Une", jeu="essai")
+        partie.creer_scenario(self.c, "s1", "Premier")
+        ecrire_json(self.c.fiche_connue("pj"), {"nom": "Vala", "vitesse": "9 m", "pv": {"a": 8, "m": 8}})
+        ecrire_json(self.c.secrets / "pnj/goule.json", {"nom": "Goule", "pv": {"a": 9, "m": 9}})
+        lieu.creer(self.c, "chapelle", "La chapelle", "Des ruines.")
+        ecrire_json(self.dossier / "plan.json", chapelle)
+        self.avis = lieu.installer_plan(self.c, "chapelle", self.dossier / "plan.json")
+        lieu.reveler(self.c, "chapelle", aller=True)
+
+    def combat(self):
+        """Vala au vestibule, un garde dans la nef, une goule masquée dans la crypte encore cachée."""
+        k = combat.Combat(self.c, nouveau="Embuscade")
+        k.lier("chapelle")
+        k.ajouter("pj", piece="ves")
+        k.ajouter("goule", nom="Forme pâle", piece="cry")
+        k.ajouter("garde", figurant="Garde", vie=6, piece="nef")
+        lieu.montrer_plan(self.c, "chapelle", ["nef"])
+        k.enregistrer()
+        return k
+
+    def public(self):
+        etat = serveur.etat_campagne(self.c)
+        return etat["scenarios"][0]["combat"], json.dumps(etat, ensure_ascii=False).lower()
+
+    def test_cache_puis_decouvert(self):
+        for reglage in ({"mode": "zones"}, CASES):
+            with self.subTest(reglage["mode"]):
+                self.partie(reglage)
+                k = self.combat()
+                k.nouveau_round({"garde": 9, "goule": 7, "pj": 3})
+                k.effet("goule", "Affamée")
+                k.suivant()
+                k.enregistrer()
+                self.assertEqual(k.d["tour"], "goule")
+                vu, texte = self.public()
+                for secret in ("goule", "forme pâle", "affamée", '"cry"', "crypte", "sarcophage"):
+                    self.assertNotIn(secret, texte)
+                # Ni par un tour vide, ni par un numéro manquant.
+                self.assertEqual((vu["tour"], [x["id"] for x in vu["combattants"]]), ("c2", ["c2", "pj"]))
+                lieu.montrer_plan(self.c, "chapelle", ["cry"])   # sans autre commande de combat.py
+                vu, texte = self.public()
+                goule = next(x for x in vu["combattants"] if x["nom"] == "Forme pâle")
+                self.assertEqual((goule["id"], vu["tour"], goule["position"]["piece"]), ("c3", "c3", "cry"))
+                self.assertNotIn("goule", texte)   # toujours masquée
+
+    def test_premier_cache(self):
+        self.partie(CASES)
+        k = self.combat()
+        k.nouveau_round({"goule": 9, "garde": 5, "pj": 3})
+        k.enregistrer()
+        self.assertEqual(self.public()[0]["tour"], "c2")
+
+    def test_zones(self):
+        self.partie()   # un jeu qui ne déclare rien est en zones
+        k = self.combat()
+        self.assertEqual(self.public()[0]["plan"]["mode"], "zones")
+        with self.assertRaisesRegex(Erreur, "Pas de porte entre ves et cry.*nef"):
+            k.deplacer("pj", "cry")
+        with self.assertRaisesRegex(Erreur, "Pièce inconnue"):
+            k.placer("garde", "grenier")
+        k.deplacer("pj", "nef")
+        self.assertIn("avec garde ; pièces voisines : ves, cry (cachée, goule)", k.situer(k.trouver("pj")))
+        k.deplacer("goule", "pj")   # rejoindre quelqu'un, c'est aller dans sa pièce
+        k.enregistrer()
+        self.assertEqual(k.trouver("goule")["position"], {"piece": "nef"})
+        self.assertIn("forme pâle", self.public()[1])
+        k.deplacer("garde", "cry")
+        k.enregistrer()
+        self.assertNotIn("garde", self.public()[1])
+        k.deplacer("pj", "cry")   # le PJ découvre la pièce où il entre
+        k.enregistrer()
+        vu, texte = self.public()
+        self.assertIn("garde", texte)
+        self.assertEqual(vu["plan"]["ici"], "cry")
+        k.placer("pj", "nef", (2.5, 3))
+        self.assertEqual(k.trouver("pj")["position"], {"piece": "nef", "x": 2.5, "y": 3})
+
+    def test_cases(self):
+        self.partie(CASES)
+        k = self.combat()
+        k.placer("pj", "ves", (0, 9))
+        k.placer("garde", "nef", (9, 0))
+        for xy in ((4, 1), (0, 9), (12, 3)):   # obstacle, autre pièce, hors du plan
+            with self.assertRaisesRegex(Erreur, "pas une case libre de nef"):
+                k.placer("garde", "nef", xy)
+        k.nouveau_round({"pj": 5, "garde": 3})
+        with self.assertRaisesRegex(Erreur, "Trop loin.*il reste 9 m") as refus:
+            k.deplacer("pj", "garde")
+        self.assertEqual(k.trouver("pj")["position"], {"piece": "ves", "x": 0, "y": 9})
+        # La commande proposée marche, et rapproche sans dépasser la vitesse.
+        k.deplacer("pj", str(refus.exception).split("--vers ")[1].split(". ")[0])
+        self.assertLessEqual(k.reste(k.trouver("pj")), 1)
+        k.nouveau_round({})
+        self.assertEqual(k.reste(k.trouver("pj")), 6)
+        self.assertIn("avance de", k.deplacer("pj", "garde", "30"))
+        self.assertIn("au contact : garde", k.situer(k.trouver("pj")))
+        self.assertIn("y est déjà", k.deplacer("pj", "garde"))
+
+    def test_accessibles(self):
+        self.partie(CASES)
+        k = self.combat()
+        k.placer("pj", "nef", (7, 4))
+        k.placer("garde", "nef", (5, 4))
+        k.nouveau_round({"pj": 5, "garde": 3})
+        k.enregistrer()
+        vu = self.public()[0]["plan"]
+        cases = {tuple(x) for x in vu["accessibles"]}
+        self.assertEqual(vu["reste"], "9 m")
+        self.assertTrue({(9, 0), (6, 5)} <= cases)
+        # Ni obstacle, ni case prise, ni la pièce cachée derrière la porte, pourtant à portée.
+        self.assertFalse({(4, 1), (5, 4), (7, 4)} & cases)
+        self.assertFalse([c for c in cases if c[1] >= 6 and c[0] >= 4])
+        k.suivant()   # le PJ a joué
+        k.enregistrer()
+        self.assertNotIn("accessibles", self.public()[0]["plan"])
+
+    def test_joueur_sur_la_carte(self):
+        self.partie(CASES)
+        k = self.combat()
+        k.placer("pj", "nef", (6, 4))
+        k.placer("garde", "nef", (9, 0))
+        k.nouveau_round({"garde": 9, "pj": 3})
+        k.enregistrer()
+
+        def toucher(vers, essai=False):
+            return serveur.appeler("POST", "/api/campagnes/une/combat/deplacer", {"vers": vers, "essai": essai})
+        self.assertIn("attends ton tour", toucher("6,5")[1]["erreur"])   # le garde joue
+        k.nouveau_round({"pj": 9, "goule": 7, "garde": 3})
+        k.enregistrer()
+        avant = k.secret.read_text(encoding="utf-8")
+        code, r = toucher("4,4", essai=True)
+        self.assertEqual((code, r["distance"], r["chemin"]), (200, "3 m", [(6, 4), (5, 4), (4, 4)]))
+        self.assertEqual(k.secret.read_text(encoding="utf-8"), avant)
+        # Une case de la pièce cachée, celle de la goule ou une case hors du plan : même refus.
+        refus = {toucher(v)[1]["erreur"] for v in ("7,6", "7,7", "50,50", "goule", "cry")}
+        self.assertEqual(refus, {"Cette case n'est pas à ta portée."})
+        self.assertEqual(toucher("4,4")[0], 200)
+        k = combat.Combat(self.c)
+        self.assertEqual((k.case(k.trouver("pj")), k.reste(k.trouver("pj"))), ((4, 4), 4))
+        # Hemji l'apprend une fois, dès le message suivant.
+        etat = {}
+        self.assertIn("De nef 6,4 à nef 4,4", memoire.rappeler(self.c, "j'attaque", etat, 1))
+        self.assertNotIn("sur la carte", memoire.rappeler(self.c, "encore", etat, 2))
+        # La goule joue, cachée : pour le joueur, c'est toujours son tour, et l'API ne dit rien d'autre.
+        k.suivant()
+        k.enregistrer()
+        self.assertEqual(toucher("4,5")[0], 200)
+        k = combat.Combat(self.c)
+        k.suivant()
+        k.enregistrer()
+        self.assertIn("attends ton tour", toucher("4,4")[1]["erreur"])
+
+    def test_avant_le_premier_round(self):
+        """L'approche : le joueur bouge librement, d'une vitesse à la fois, sans que rien ne s'additionne."""
+        self.partie(CASES)
+        k = self.combat()
+        k.placer("pj", "nef", (0, 5))
+        k.enregistrer()
+        self.assertTrue(self.public()[0]["plan"]["a_toi"])
+        for vers in ("6,5", "0,5"):
+            self.assertEqual(serveur.appeler("POST", "/api/campagnes/une/combat/deplacer", {"vers": vers})[1]["distance"], "9 m")
+        k = combat.Combat(self.c)
+        with self.assertRaisesRegex(Erreur, "Trop loin"):
+            k.deplacer("pj", "9,5")
+        k.nouveau_round({"pj": 5})
+        self.assertEqual(k.reste(k.trouver("pj")), 6)
+        self.partie({"mode": "zones"})
+        k = self.combat()
+        for piece in ("nef", "ves", "nef"):
+            k.deplacer_joueur(piece)
+
+    def test_joueur_en_zones(self):
+        self.partie({"mode": "zones"})
+        k = self.combat()
+        k.nouveau_round({"pj": 9, "garde": 3})
+        k.enregistrer()
+        self.assertEqual(self.public()[0]["plan"]["voisines"], ["nef"])
+        k.deplacer_joueur("nef")
+        self.assertNotIn("voisines", self.public()[0]["plan"])   # une pièce par round
+        k.nouveau_round({})
+        k.enregistrer()
+        self.assertEqual(self.public()[0]["plan"]["voisines"], ["ves"])   # la crypte reste inconnue
+        with self.assertRaisesRegex(Erreur, "pas aller dans cette pièce"):
+            k.deplacer_joueur("cry")
+
+    def test_chemins(self):
+        salle = {"pieces": [{"id": "s", "x": 0, "y": 0, "l": 9, "h": 9}]}
+        for diagonales, attendu in (("simple", 4), ("une-sur-deux", 6), ("interdites", 8)):
+            self.assertEqual(plan.Grille(salle, diagonales).explorer((0, 0))[4, 4], attendu)
+        # La parité continue d'un déplacement à l'autre : la deuxième diagonale compte double.
+        self.assertEqual(plan.Grille(salle, "une-sur-deux").explorer((0, 0), parite=1)[1, 1], 2)
+        # On ne coupe pas l'angle d'un pilier, et un adversaire barre un couloir.
+        g = plan.Grille({**salle, "obstacles": [{"piece": "s", "x": 1, "y": 0}]})
+        self.assertEqual(g.explorer((0, 0))[1, 1], 2)
+        couloir = plan.Grille({"pieces": [{"id": "s", "x": 0, "y": 0, "l": 5, "h": 1}]})
+        self.assertNotIn((4, 0), couloir.explorer((0, 0), bloquees={(2, 0)}))
+        with self.assertRaisesRegex(Erreur, "bouche la porte"):
+            plan.Grille({**CHAPELLE, "obstacles": [{"piece": "nef", "x": 7, "y": 5}]})
+        with self.assertRaisesRegex(Erreur, "sort de la pièce"):
+            plan.Grille({**CHAPELLE, "obstacles": [{"piece": "cry", "x": 0, "y": 0}]})
+        ronde = {"pieces": [{"id": "a", "x": 0, "y": 0, "l": 4, "h": 2}, {"id": "b", "x": 0, "y": 2, "l": 12, "h": 12, "rond": True}],
+                 "portes": [{"entre": ["a", "b"]}]}
+        self.assertIn((2, 2), plan.Grille(ronde).explorer((0, 0)))   # un seuil hors du cercle
+
+    def test_allies_et_foule(self):
+        self.partie(CASES, {"pieces": [{"id": "s", "x": 0, "y": 0, "l": 4, "h": 1}]})
+        k = combat.Combat(self.c, nouveau="Couloir")
+        k.lier()   # le lieu de la scène
+        k.ajouter("pj", piece="s")
+        k.placer("pj", "s", (0, 0))
+        k.ajouter("ami", figurant="Ami", vie=3, camp="allié", piece="s")
+        k.placer("ami", "s", (1, 0))
+        k.ajouter("garde", figurant="Garde", vie=3, piece="s")
+        k.placer("garde", "s", (3, 0))
+        k.deplacer("pj", "garde")   # à travers son allié
+        self.assertEqual(k.case(k.trouver("pj")), (2, 0))
+        with self.assertRaisesRegex(Erreur, "Aucun chemin"):
+            k.deplacer("garde", "ami")
+        k.modifier_vie("garde", -9)
+        k.deplacer("pj", "3,0")   # un corps ne bloque pas
+        k.ajouter("foule", figurant="Foule", vie=1, nombre=2, piece="s")
+        with self.assertRaisesRegex(Erreur, "Plus de case libre"):
+            k.ajouter("intrus", figurant="Intrus", vie=1, piece="s")
+
+    def test_liaison(self):
+        self.partie(CASES)
+        k = combat.Combat(self.c, nouveau="Embuscade")
+        k.ajouter("pj")
+        k.ajouter("garde", figurant="Garde", vie=6)
+        k.enregistrer()
+        vu = self.public()[0]
+        self.assertFalse("plan" in vu or "position" in vu["combattants"][0])   # sans plan, rien ne change
+        for geste in (k.placer, k.deplacer):
+            with self.assertRaisesRegex(Erreur, "pas de plan"):
+                geste("pj", "nef")
+        lieu.creer(self.c, "grange", "La grange", "Du foin.")
+        with self.assertRaisesRegex(Erreur, "lieu.py aller grange"):
+            k.lier("grange")
+        k.lier("chapelle")
+        with self.assertRaisesRegex(Erreur, "--piece"):   # sinon, un guetteur se verrait avant d'être placé
+            k.ajouter("goule", nom="Forme pâle")
+        k.placer("garde", "cry")
+        k.enregistrer()
+        self.assertNotIn("garde", self.public()[1])
+        # Le plan disparaît : le combat continue et se clôt, sans montrer ceux qui étaient cachés.
+        plan.chemins_plan(self.c, "chapelle")[0].unlink()
+        k = combat.Combat(self.c)
+        k.nouveau_round({"pj": 5})
+        k.enregistrer()
+        self.assertIn("PAS SUR LE PLAN", k.situer(k.trouver("garde")))
+        self.assertNotIn("garde", self.public()[1])
+        k.fin(None)
+
+    def test_changer_de_plan(self):
+        self.partie(CASES)
+        k = self.combat()
+        lieu.creer(self.c, "cour", "La cour", "Des pavés.")
+        ecrire_json(self.dossier / "cour.json", {"pieces": [{"id": "pave", "x": 0, "y": 0, "l": 5, "h": 5}]})
+        lieu.installer_plan(self.c, "cour", self.dossier / "cour.json")
+        lieu.reveler(self.c, "cour")
+        k.lier("cour")
+        k.placer("pj", "pave")
+        k.enregistrer()
+        self.assertNotIn("forme pâle", self.public()[1])
+        self.assertIn("garde", self.public()[1])
+
+    def test_plan_sans_cases_entieres(self):
+        self.partie(CASES, {"pieces": [{"id": "s", "x": 0, "y": 0, "l": 4.5, "h": 1}]})
+        self.assertIn("inutilisable en combat", self.avis)   # il reste un décor valable
+        lieu.montrer_plan(self.c, "chapelle", ["s"])
+        with self.assertRaisesRegex(Erreur, "nombres entiers"):
+            combat.Combat(self.c, nouveau="Duel").lier("chapelle")
+
+
+if __name__ == "__main__":
+    unittest.main()

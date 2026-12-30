@@ -137,68 +137,211 @@ function vueScenario(id, chapitre) {
   const s = camp.scenarios.find(x => x.id === id);
   if (!s) return vide("Scénario inconnu", "Il n'existe pas dans cette campagne.");
   if (chapitre) return vueRecit(s, chapitre);
-  const journal = [...(s.journal || [])].reverse();
-  const jets = s.jets.filter(j => !Des.enAttente(camp.id, s.id, j.n));
-  const ici = camp.lieux.find(l => l.id === s.lieu_id), visites = camp.lieux.filter(l => (l.scenarios || []).includes(s.id));
+  // « En jeu » montre l'instant ; ici, le carnet de route : où j'en suis, ce qui s'est passé, qui et quoi.
+  const actif = s === enCours(), ici = camp.lieux.find(l => l.id === s.lieu_id);
   const echeances = s.id === camp.scenario ? camp.temps?.echeances || [] : [];
-  const rencontres = camp.pnj.filter(f => (f.scenarios || []).includes(s.id));
+  const rencontres = parImportance(camp.pnj.filter(f => (f.scenarios || []).includes(s.id)));
+  const visites = camp.lieux.filter(l => (l.scenarios || []).includes(s.id));
   const trouves = camp.documents.filter(d => d.scenario === s.id);
-  return h("div", {}, h("a", { class: "retour", href: lien(camp.id) }, "Tous les scénarios"),
-    ici?.image && h("a", { class: "bandeau", href: lien(camp.id, "lieux", ici.id) }, h("img", { class: "panorama", src: ici.image, alt: `Vue : ${ici.nom}` })),
-    h("h1", {}, s.titre),
-    h("p", { class: "identite" }, enchainer(s.etat !== "en cours" && s.etat, titreChapitre(s), s.lieu, s.date_univers)),
-    s.scene && h("p", { class: "recit scene" }, s.scene),
-    s.id === camp.scenario && enScene(s),
-    s.combat && vueCombat(s.combat),
-    h("div", { class: "aventure" },
+  const etape = actif ? s.scene : s.resume || s.scene;
+  return h("div", { class: "carnet" }, h("a", { class: "retour", href: lien(camp.id, "campagne") }, "Tous les scénarios"),
+    h("div", { class: "carnet-tete" },
+      h("div", {}, h("h1", {}, s.titre), h("p", { class: "identite" }, enchainer(s.etat !== "en cours" && s.etat, titreChapitre(s), s.lieu, s.date_univers))),
+      actif && h("a", { class: "bouton", href: lien(camp.id) }, s.combat ? "Revenir au combat" : "Reprendre la partie")),
+    h("div", { class: "carnet-corps" },
       h("div", {},
-        s.id === camp.scenario && s.precedemment && h("section", {}, h("h2", {}, "Précédemment"),
-          h("p", { class: "recit" }, s.precedemment)),
-        plein(s.objectifs) && h("section", {}, h("h2", {}, "Objectifs"),
-          h("ul", { class: "objectifs" }, s.objectifs.map(o => {
-            const fini = o.etat && o.etat !== "en cours";
-            return h("li", {}, h("span", { class: fini && "fini" }, o.texte), h("span", { class: "discret" }, o.etat || "en cours"));
-          }))),
-        echeances.length > 0 && h("section", {}, h("h2", {}, "Le temps presse"), h("ul", { class: "objectifs" }, echeances.map(e =>
-          h("li", {}, h("span", {}, e.texte), h("span", { class: "en-cours" }, e.reste))))),
-        h("section", {}, h("h2", {}, "Journal"),
-          journal.length ? h("ul", { class: "journal" }, journal.map(n =>
-            h("li", {}, n.texte, h("div", { class: "discret" }, n.moment || quand(n.date)))))
-            : h("p", { class: "discret" }, "Les événements marquants s'inscriront ici.")),
-        trouves.length > 0 && h("section", {}, h("h2", {}, "Documents trouvés"), listeDocuments(trouves)),
-        plein(s.chroniques) && h("section", {}, h("h2", {}, "Chroniques"), sommaire(s))),
-      h("section", { class: "panneau" }, h("h2", {}, "Derniers jets"),
-        jets.length ? h("ul", { class: "jets", tabindex: 0, "aria-label": "Derniers jets de dés" }, jets.map(j => {
-          const revoir = j.animation && h("button", { type: "button" }, "Revoir");
-          revoir?.addEventListener("click", () => Des.montrer(j));
-          const ton = tonJet(j), [signe, issue] = SIGNES[ton] || [];
-          const verdict = j.animation?.verdict;
-          return h("li", { class: ton }, h("div", {},
-            h("strong", {}, signe && h("span", { class: "signe", role: "img", "aria-label": issue, title: issue }, signe), titreJet(j)), revoir),
-            verdict && h("p", { class: "issue" }, signe && j.animation.ton === "neutre" ? `${issue} : ${verdict}` : verdict), h("pre", {}, j.texte));
-        })) : h("p", { class: "discret" }, "Aucun jet pour le moment."))),
-    rencontres.length > 0 && h("section", { class: "partie" }, h("h2", {}, "Personnages rencontrés"), galerie(parImportance(rencontres))),
-    visites.length > 0 && h("section", { class: "partie" }, h("h2", {}, "Lieux"), grilleLieux(visites)));
+        h("section", { class: "panneau etape" + (ici?.image ? " avec-image" : "") },
+          ici?.image && h("a", { href: lien(camp.id, "lieux", ici.id) }, h("img", { src: ici.image, alt: `Vue : ${ici.nom}` })),
+          h("div", {}, h("h2", {}, actif ? "Où tu en es" : "En bref"),
+            etape ? h("p", { class: "recit" }, etape) : h("p", { class: "discret" }, "L'histoire n'a pas encore commencé."),
+            s.combat && h("p", { class: "en-cours" }, `Combat : ${s.combat.titre}`),
+            s.precedemment && deplier(`${s.id}/avant`, "Précédemment", h("p", { class: "recit" }, s.precedemment)))),
+        carnetObjectifs(s, echeances),
+        ceQueTuSais(s),
+        filHistoire(s)),
+      h("aside", { "aria-label": "Repères" },
+        repere("Personnages", rencontres.map(f => ["rencontres", f.id, portrait(f), f.nom, enchainer(f.relation?.replace(/\.$/, ""), !/^vivante?$/i.test(f.statut || "") && f.statut), absent(f)])),
+        repere("Lieux", visites.map(l => ["lieux", l.id, l.image ? h("img", { src: l.image, alt: "" }) : h("div", { class: "portrait sans-portrait", "aria-hidden": "true" }, l.nom[0]), l.nom, l.id === s.lieu_id && actif && "tu es ici"])),
+        repere("Documents", trouves.map(d => ["documents", d.id, null, d.titre, enchainer(d.type, d.provenance)])),
+        h("a", { class: "lien", href: lien(camp.id, "notes") }, "Mes notes"))),
+    s.jets.length > 0 && deplier(`${s.id}/jets`, `Jets de dés (${s.jets.length})`, derniersJets(s)));
 }
 const SIGNES = { reussite: ["✓", "Réussite"], triomphe: ["★", "Réussite critique"], echec: ["✗", "Échec"], desastre: ["☠\uFE0E", "Échec critique"] };
 const titreJet = j => [j.qui, j.raison].filter(Boolean).join(" : ") || "Jet";
 
+/** Bloc replié, qui garde son état quand la page se met à jour. */
+const deplies = new Set();
+function deplier(cle, titre, ...contenu) {
+  const e = h("details", { open: deplies.has(`${camp.id}/${cle}`) && "" }, h("summary", {}, titre), contenu), id = `${camp.id}/${cle}`;
+  e.addEventListener("toggle", () => e.open ? deplies.add(id) : deplies.delete(id));
+  return e;
+}
+/** Une liste courte, image et nom, vers les fiches : [page, id, image, nom, précision, effacé]. */
+const repere = (titre, lignes) => lignes.length > 0 && h("section", { class: "repere" }, h("h2", {}, titre),
+  h("ul", {}, lignes.map(([vue, id, image, nom, precision, efface]) => h("li", { class: efface && "absent" },
+    h("a", { href: lien(camp.id, vue, id) }, image, h("div", {}, h("strong", {}, nom), precision && h("span", { class: "discret" }, precision)))))));
+/* D'abord ce qui reste à faire, avec les délais ; ce qui est réglé se replie. */
+function carnetObjectifs(s, echeances) {
+  const ouvert = o => !o.etat || o.etat === "en cours", tous = s.objectifs || [], regles = tous.filter(o => !ouvert(o));
+  if (!tous.length && !echeances.length) return null;
+  const ligne = (texte, etat, classe) => h("li", {}, h("span", { class: classe }, texte), etat && h("span", { class: classe === "fini" ? "discret" : "en-cours" }, etat));
+  return h("section", {}, h("h2", {}, "À faire"),
+    h("ul", { class: "objectifs a-faire" }, tous.filter(ouvert).map(o => ligne(o.texte)), echeances.map(e => ligne(e.texte, e.reste))),
+    !tous.some(ouvert) && !echeances.length && h("p", { class: "discret" }, "Plus rien en attente."),
+    regles.length > 0 && deplier(`${s.id}/regles`, `Réglé (${regles.length})`, h("ul", { class: "objectifs" }, regles.map(o => ligne(o.texte, o.etat, "fini")))));
+}
+/* Les faits que le personnage connaît, le plus récent en haut ; les plus anciens se replient. */
+function ceQueTuSais(s) {
+  const faits = (camp.faits || []).filter(f => (f.scenario || camp.scenario) === s.id).reverse(), visibles = 6;
+  const liste = l => h("ul", { class: "savoir" }, l.map(f => h("li", { title: f.moment || quand(f.date) }, f.texte)));
+  return faits.length > 0 && h("section", {}, h("h2", {}, "Ce que tu sais"), liste(faits.slice(0, visibles)),
+    faits.length > visibles && deplier(`${s.id}/savoir`, `Plus ancien (${faits.length - visibles})`, liste(faits.slice(visibles))));
+}
+/* Le journal rangé par chapitre, le plus récent en haut, avec le récit de chaque chapitre écrit. */
+function filHistoire(s) {
+  const recits = new Map(s.chroniques.map(c => [parseInt(c.id.replace(/\D+/, ""), 10), c])), courant = s.chapitre?.numero || 1;
+  const journal = [...(s.journal || [])].reverse(), de = n => journal.filter(x => (x.chapitre || 1) === n);
+  const numeros = [...new Set([...journal.map(x => x.chapitre || 1), ...recits.keys()])].sort((a, b) => b - a);
+  return h("section", { class: "fil" }, h("h2", {}, "Le fil de l'histoire"),
+    !numeros.length && h("p", { class: "discret" }, "Les événements marquants s'inscriront ici."),
+    numeros.map(n => {
+      const c = recits.get(n), nom = (n === courant && s.chapitre?.titre) || (c && titreRecit(c));
+      let moment = null;
+      return h("section", {}, h("div", { class: "fil-tete" }, h("h3", {}, `Chapitre ${n}${nom ? ` : ${nom}` : ""}`),
+        c && h("a", { href: lien(camp.id, "scenarios", s.id, c.id) }, "Lire le récit")),
+        h("ul", { class: "journal" }, de(n).map(x => {
+          // Le moment n'est écrit que lorsqu'il change.
+          const quandJoue = x.moment || quand(x.date), nouveau = quandJoue !== moment;
+          moment = quandJoue;
+          return h("li", {}, nouveau && h("div", { class: "discret" }, quandJoue), x.texte);
+        })));
+    }));
+}
+const lesObjectifs = s => plein(s.objectifs) && h("section", {}, h("h2", {}, "Objectifs"),
+  h("ul", { class: "objectifs" }, s.objectifs.map(o => {
+    const fini = o.etat && o.etat !== "en cours";
+    return h("li", {}, h("span", { class: fini && "fini" }, o.texte), h("span", { class: "discret" }, o.etat || "en cours"));
+  })));
+function leJournal(s) {
+  const journal = [...(s.journal || [])].reverse();
+  return h("section", {}, h("h2", {}, "Journal"),
+    journal.length ? h("ul", { class: "journal" }, journal.map(n =>
+      h("li", {}, n.texte, h("div", { class: "discret" }, n.moment || quand(n.date)))))
+      : h("p", { class: "discret" }, "Les événements marquants s'inscriront ici."));
+}
+function derniersJets(s) {
+  const jets = s.jets.filter(j => !Des.enAttente(camp.id, s.id, j.n));
+  return h("section", { class: "panneau" }, h("h2", {}, "Derniers jets"),
+    jets.length ? h("ul", { class: "jets", tabindex: 0, "aria-label": "Derniers jets de dés" }, jets.map(j => {
+      const revoir = j.animation && h("button", { type: "button" }, "Revoir");
+      revoir?.addEventListener("click", () => Des.montrer(j));
+      const ton = tonJet(j), [signe, issue] = SIGNES[ton] || [];
+      const verdict = j.animation?.verdict;
+      return h("li", { class: ton }, h("div", {},
+        h("strong", {}, signe && h("span", { class: "signe", role: "img", "aria-label": issue, title: issue }, signe), titreJet(j)), revoir),
+        verdict && h("p", { class: "issue" }, signe && j.animation.ton === "neutre" ? `${issue} : ${verdict}` : verdict), h("pre", {}, j.texte));
+    })) : h("p", { class: "discret" }, "Aucun jet pour le moment."));
+}
+
+/* ---------- En jeu ---------- */
+// La page d'accueil d'une partie en cours : la situation, l'état du personnage, ce qu'il peut faire. Le reste est dans le menu.
+const enCours = () => camp?.scenarios.find(s => s.id === camp.scenario && s.etat === "en cours");
+function vueJeu() {
+  const s = enCours();
+  if (!s) return vueCampagne();
+  return h("div", { class: "jeu" },
+    h("h1", { class: "lecteur" }, s.titre),
+    h("div", { class: "table" + (camp.personnage ? "" : " seule") },
+      s.combat ? vueCombat(s.combat, true) : vueCalme(s),
+      camp.personnage && vueEssentiel(camp.personnage, Boolean(s.combat)),
+      derniersJets(s)),
+    h("div", { class: "suivi" }, leJournal(s), lesObjectifs(s)),
+    h("a", { class: "lien", href: lien(camp.id, "scenarios", s.id) }, "Carnet du scénario"));
+}
+function vueCalme(s) {
+  const ici = camp.lieux.find(l => l.id === s.lieu_id), presents = enScene(s), echeances = camp.temps?.echeances || [];
+  return h("section", { class: "calme", "aria-label": "La scène" },
+    ici?.image && h("a", { href: lien(camp.id, "lieux", ici.id) }, h("img", { class: "panorama", src: ici.image, alt: `Vue : ${ici.nom}` })),
+    s.scene ? h("p", { class: "recit" }, s.scene) : s.precedemment && h("p", { class: "recit" }, s.precedemment),
+    presents && [h("h2", {}, "Avec toi"), presents],
+    echeances.length > 0 && [h("h2", {}, "Le temps presse"), h("ul", { class: "objectifs" }, echeances.map(e =>
+      h("li", {}, h("span", {}, e.texte), h("span", { class: "en-cours" }, e.reste))))],
+    ici?.plan && h("a", { class: "lien", href: lien(camp.id, "lieux", ici.id) }, "Voir le plan du lieu"));
+}
+/* Le personnage en bref : jauges, puis ce que le jeu déclare dans « essentiel » (jeu.json). */
+function vueEssentiel(f, combat) {
+  const { etat = [], listes = [] } = camp.jeu.essentiel || {};
+  const jauges = Object.values(camp.jeu.jauges || {}).filter(j => j.max && lire(f, j.max) > 0 && lire(f, j.valeur) != null);
+  const bref = [...etat.map(([k, v]) => [k, remplir(v, f)]).filter(([, v]) => v), ...Object.entries(f.compteurs || {}).map(([n, c]) => [n, `${c.reste} / ${c.max}`])];
+  return h("section", { class: "essentiel panneau", "aria-label": "Ton personnage" },
+    h("a", { class: "moi", href: lien(camp.id, "personnage") }, portrait(f), h("div", {}, h("h2", {}, f.nom),
+      h("p", { class: "discret" }, enchainer((camp.jeu.fiche?.resume || []).map(m => remplir(m, f)))))),
+    jauges.map(j => {
+      const v = lire(f, j.valeur), max = lire(f, j.max);
+      return h("div", { class: "jauge" + (j === camp.jeu.jauges[camp.jeu.jauge_astre] ? " vitale" : "") }, h("span", {}, j.nom), h("strong", {}, `${v} / ${max}`),
+        h("progress", { value: Math.max(0, v), max, "aria-hidden": "true" }));
+    }),
+    f.presentation?.alerte && h("p", { class: "erreur" }, f.presentation.alerte),
+    bref.length > 0 && paires(bref),
+    listes.filter(l => combat || !l.combat).flatMap(l => {
+      const lignes = lignesDe(f, l);
+      return !lignes.length ? [] : [h("h3", {}, l.titre), h("ul", { class: "bref" }, lignes.map(([nom, valeur, note]) =>
+        h("li", { title: note }, h("span", {}, nom), valeur && h("strong", {}, valeur))))];
+    }),
+    h("a", { class: "lien", href: lien(camp.id, "personnage") }, "Fiche complète"));
+}
+/** Une liste de « essentiel » : objets, textes ou scores (les meilleurs d'abord). */
+function lignesDe(f, l) {
+  const v = lire(f, l.champ);
+  if (!plein(v)) return [];
+  if (Array.isArray(v)) return v.map(o => typeof o === "object"
+    ? [remplir(l.format || "{nom}", o), enchainer((l.details || []).map(m => remplir(m, o))), o.notes] : [String(o)]).slice(0, l.nombre);
+  // « 7+ » vaut un peu plus que 7.
+  const rang = x => (parseFloat(x) || 0) + (/\d\+$/.test(x) ? .5 : 0);
+  return Object.entries(v).sort((a, b) => rang(b[1]) - rang(a[1])).slice(0, l.nombre)
+    .map(([k, x]) => [nommer(k), l.signe && x >= 0 ? `+${x}` : String(x)]);
+}
+/** L'en-tête, en jeu : où l'on est, quand, et pourquoi. */
+function situer(s) {
+  const zone = document.getElementById("situation"), menu = document.getElementById("menu");
+  document.body.classList.toggle("en-jeu", Boolean(s));
+  zone.hidden = menu.hidden = !s;
+  if (!s) return;
+  const buts = (s.objectifs || []).filter(o => !o.etat || o.etat === "en cours").map(o => o.texte);
+  zone.replaceChildren(h("strong", {}, s.lieu || s.titre), ...[s.date_univers && h("span", {}, s.date_univers),
+    buts.length > 0 && h("span", { class: "but", title: buts.join("\n") }, `Objectif : ${buts[0]}${buts.length > 1 ? ` (+${buts.length - 1})` : ""}`)].filter(Boolean));
+}
+function ouvrirMenu(oui) {
+  document.body.classList.toggle("menu-ouvert", oui);
+  document.getElementById("menu").setAttribute("aria-expanded", String(oui));
+}
+document.getElementById("menu").addEventListener("click", () => ouvrirMenu(!document.body.classList.contains("menu-ouvert")));
+
 /* ---------- Combat ---------- */
-function vueCombat(k) {
+function vueCombat(k, enJeu) {
   const fiche = id => id === "pj" ? camp.personnage : camp.pnj.find(f => f.id === id);
   const vitale = camp.jeu.jauges[camp.jeu.jauge_astre];
-  return h("section", { class: "combat", "aria-label": "Combat en cours" },
+  return h("section", { class: "combat" + (k.plan ? " avec-plan" : ""), "aria-label": "Combat en cours" },
     h("div", { class: "combat-tete" }, h("h2", {}, k.titre), h("strong", {}, k.round ? `Round ${k.round}` : "Le combat va commencer")),
+    h("div", { class: "combat-corps" }, k.plan && planCombat(k, fiche),
     h("ol", {}, k.combattants.map(x => {
       const f = fiche(x.id), moi = x.id === "pj" && f;
-      return h("li", { class: [x.id === k.tour && "tour", x.sorti && "sorti", x.camp === "ennemi" && "ennemi"].filter(Boolean).join(" "), "aria-current": x.id === k.tour && "step" },
+      return relier(x.id, h("li", { class: [x.id === k.tour && "tour", x.sorti && "sorti", campDe(x)].filter(Boolean).join(" "), "aria-current": x.id === k.tour && "step" },
         portrait(f || { nom: x.nom }),
         h("div", {}, h("h3", {}, x.nom),
-          h("p", { class: "discret" }, moi ? `${vitale.nom} ${lire(f, vitale.valeur)} / ${lire(f, vitale.max)}` : enchainer(x.camp, x.etat)),
-          moi && Object.entries(f.compteurs || {}).map(([n, c]) => h("p", { class: "discret" }, `${n} ${c.reste} / ${c.max}`)),
+          !(moi && enJeu) && h("p", { class: "discret" }, moi ? `${vitale.nom} ${lire(f, vitale.valeur)} / ${lire(f, vitale.max)}` : enchainer(x.camp, x.etat)),
+          moi && !enJeu && Object.entries(f.compteurs || {}).map(([n, c]) => h("p", { class: "discret" }, `${n} ${c.reste} / ${c.max}`)),
           x.effets.length > 0 && h("p", { class: "en-cours" }, enchainer(x.effets.map(e => e.texte + (e.rounds ? ` (${e.rounds} round${e.rounds > 1 ? "s" : ""})` : ""))))),
-        x.id === k.tour && h("span", { class: "a-lui" }, x.id === "pj" ? "À toi" : "Agit"));
-    })));
+        x.id === k.tour && h("span", { class: "a-lui" }, x.id === "pj" ? "À toi" : "Agit")));
+    }))));
+}
+/** Une ligne survolée montre son pion, et l'inverse. */
+function relier(id, e) {
+  const montrer = oui => document.querySelectorAll(`.combat [data-qui="${CSS.escape(id)}"]`).forEach(x => x.classList.toggle("montre", oui));
+  e.setAttribute("data-qui", id);
+  e.addEventListener("mouseenter", () => montrer(true));
+  e.addEventListener("mouseleave", () => montrer(false));
+  return e;
 }
 
 /* ---------- Lieux ---------- */
@@ -219,9 +362,183 @@ function dessinerPlan(p, nom) {
     ...p.pieces.map(q => q.rond
       ? trace("ellipse", { class: "piece" + (q.id === p.ici ? " ici" : ""), cx: X(q.x + q.l / 2), cy: Y(q.y + q.h / 2), rx: q.l * e / 2, ry: q.h * e / 2 })
       : trace("rect", { class: "piece" + (q.id === p.ici ? " ici" : ""), x: X(q.x), y: Y(q.y), width: q.l * e, height: q.h * e })),
+    ...(p.obstacles || []).map(o => dessinerObstacle(o, X, Y, e)),
     ...p.portes.map(d => trace("line", { class: "porte", x1: X(d.x) - (d.sens === "h" ? 22 : 0), x2: X(d.x) + (d.sens === "h" ? 22 : 0), y1: Y(d.y) - (d.sens === "v" ? 22 : 0), y2: Y(d.y) + (d.sens === "v" ? 22 : 0) })),
     ...p.pieces.filter(q => q.nom).map(q => ecrire("nom", X(q.x + q.l / 2), Y(q.y) + Math.min(46, q.h * e * .3), q.nom, Math.min(30, q.l * e * .86 / (q.nom.length * .52)))),
     ...p.reperes.flatMap(r => [trace("circle", { class: "repere", cx: X(r.x), cy: Y(r.y), r: 7 }), ecrire("legende", X(r.x), Y(r.y) + 28, r.texte || "", 20)]));
+}
+function dessinerObstacle(o, X, Y, e) {
+  const forme = o.rond
+    ? trace("ellipse", { class: "obstacle", cx: X(o.x + o.l / 2), cy: Y(o.y + o.h / 2), rx: o.l * e * .42, ry: o.h * e * .42 })
+    : trace("rect", { class: "obstacle", x: X(o.x) + 3, y: Y(o.y) + 3, width: o.l * e - 6, height: o.h * e - 6, rx: 6 });
+  if (!o.texte) return forme;
+  // Le nom s'écrit dedans s'il y tient lisiblement ; sinon, il reste au survol.
+  const corps = Math.min(28, o.l * e * .86 / (o.texte.length * .52), o.h * e * .6);
+  return trace("g", {}, trace("title", {}, o.texte), forme,
+    ...(corps >= 20 ? [trace("text", { class: "legende", x: X(o.x + o.l / 2), y: Y(o.y + o.h / 2) + corps * .35, "font-size": corps }, o.texte)] : []));
+}
+
+/* Plan d'un combat : les pions sur les pièces découvertes. Positions, chemins et cases accessibles viennent du serveur. */
+const CAMPS = { "allié": ["allie", "Alliés"], ennemi: ["ennemi", "Adversaires"], neutre: ["neutre", "Neutres"] };
+const campDe = x => x.id === "pj" ? "pj" : (CAMPS[x.camp] || CAMPS.neutre)[0];
+const initiales = nom => (nom[0] || "?").toUpperCase() + (nom.match(/\d+$/)?.[0] || "");
+function planCombat(k, fiche) {
+  const p = k.plan, cases = p.mode === "cases";
+  // Un fuyard quitte le plan ; un corps y reste.
+  const poses = k.combattants.filter(x => x.position && x.etat !== "sorti du combat");
+  const x0 = Math.min(...p.pieces.map(q => q.x)), y0 = Math.min(...p.pieces.map(q => q.y));
+  const L = Math.max(...p.pieces.map(q => q.x + q.l)) - x0, H = Math.max(...p.pieces.map(q => q.y + q.h)) - y0;
+  const e = 1000 / Math.max(L, H), X = x => (x - x0) * e, Y = y => (y - y0) * e;
+  const { rayon, places } = cases
+    ? { rayon: e * .42, places: new Map(poses.map(x => [x, [X(x.position.x + .5), Y(x.position.y + .5)]])) }
+    : repartir(p, poses, X, Y, e);
+  const accessibles = new Set((p.accessibles || []).map(String));
+  const aMoi = Boolean(p.a_toi), voisines = aMoi ? p.voisines || [] : [];
+  // Un trajet proposé ne vaut que pour la situation où il a été demandé.
+  const situation = JSON.stringify([camp.id, k.round, k.tour, k.combattants.map(x => x.position)]);
+  if (visee && visee.situation !== situation) visee = null;
+  const touchable = (e, vers, nom) => {
+    e.setAttribute("role", "button");
+    e.setAttribute("tabindex", "0");
+    e.setAttribute("aria-label", nom);
+    e.setAttribute("data-vers", vers);
+    e.classList.add("touchable");
+    if (visee?.vers === vers) e.classList.add("visee");
+    e.addEventListener("click", () => viserCarte(vers, nom, situation));
+    e.addEventListener("keydown", v => { if (v.key === "Enter" || v.key === " ") { v.preventDefault(); viserCarte(vers, nom, situation); } });
+    return e;
+  };
+  const contour = (q, classe) => q.rond
+    ? trace("ellipse", { class: classe, cx: X(q.x + q.l / 2), cy: Y(q.y + q.h / 2), rx: q.l * e / 2, ry: q.h * e / 2 })
+    : trace("rect", { class: classe, x: X(q.x), y: Y(q.y), width: q.l * e, height: q.h * e });
+  const quadrillage = q => Array.from({ length: q.l * q.h }, (_, i) => [q.x + i % q.l, q.y + Math.floor(i / q.l)])
+    .filter(([x, y]) => accessibles.has(`${x},${y}`) || !q.rond || ((x + .5 - q.x) / q.l * 2 - 1) ** 2 + ((y + .5 - q.y) / q.h * 2 - 1) ** 2 <= 1)
+    .map(([x, y]) => {
+      const vers = `${x},${y}`, ouverte = accessibles.has(vers);
+      const c = trace("rect", { class: "case" + (ouverte ? " accessible" : ""), x: X(x), y: Y(y), width: e, height: e });
+      return ouverte && aMoi ? touchable(c, vers, `Aller en ${vers}`) : c;
+    });
+  const demi = cases ? e * .4 : 22;
+  const pion = x => {
+    const [cx, cy] = places.get(x), f = fiche(x.id), r = rayon;
+    return relier(x.id, trace("g", { class: ["pion", campDe(x), x.id === k.tour && "tour", x.sorti && "sorti"].filter(Boolean).join(" ") },
+      trace("title", {}, enchainer(x.nom, x.id === "pj" ? "ton personnage" : x.camp, x.id !== "pj" && x.etat)),
+      ...(x.id === k.tour ? [trace("circle", { class: "halo", cx, cy, r: r * 1.16 })] : []),
+      trace("circle", { class: "fond", cx, cy, r }),
+      ...(f?.portrait
+        ? [trace("image", { href: f.portrait, x: cx - r, y: cy - r, width: 2 * r, height: 2 * r, "clip-path": "url(#rond-pion)", preserveAspectRatio: "xMidYMin slice" })]
+        : [trace("text", { x: cx, y: cy + r * .32, "font-size": r * .9 }, initiales(x.nom))]),
+      trace("circle", { class: "anneau", cx, cy, r, "stroke-width": Math.max(3, r * .13) })));
+  };
+  const dessin = trace("svg", { class: `plan ${p.mode}`, viewBox: `-20 -20 ${L * e + 40} ${H * e + 40}`, role: aMoi ? "group" : "img",
+    "aria-label": `Plan du combat${p.nom ? ` : ${p.nom}` : ""}. ${poses.map(x => `${x.nom} : ${p.pieces.find(q => q.id === x.position.piece)?.nom || x.position.piece}`).join(", ")}` },
+    trace("defs", {}, trace("clipPath", { id: "rond-pion", clipPathUnits: "objectBoundingBox" }, trace("circle", { cx: .5, cy: .5, r: .5 }))),
+    ...p.pieces.map(q => {
+      const c = contour(q, "piece" + (!cases && q.id === p.ici ? " ici" : ""));
+      return voisines.includes(q.id) ? touchable(c, q.id, `Aller : ${q.nom || q.id}`) : c;
+    }),
+    ...(cases ? p.pieces.flatMap(quadrillage) : []),
+    ...(cases ? p.pieces.map(q => contour(q, "mur")) : []),
+    ...(p.obstacles || []).map(o => dessinerObstacle(o, X, Y, e)),
+    ...p.portes.map(d => trace("line", { class: "porte", x1: X(d.x) - (d.sens === "h" ? demi : 0), x2: X(d.x) + (d.sens === "h" ? demi : 0), y1: Y(d.y) - (d.sens === "v" ? demi : 0), y2: Y(d.y) + (d.sens === "v" ? demi : 0) })),
+    ...p.reperes.flatMap(r => [trace("circle", { class: "repere", cx: X(r.x), cy: Y(r.y), r: 7 }), trace("text", { class: "legende", x: X(r.x), y: Y(r.y) + 28, "font-size": 20 }, r.texte || "")]),
+    ...(visee?.chemin || p.chemin ? [trace("polyline", { class: "chemin", points: (visee?.chemin || p.chemin).map(([x, y]) => `${X(x + .5)},${Y(y + .5)}`).join(" ") })] : []),
+    ...[...poses].sort((a, b) => b.sorti - a.sorti).map(pion),
+    // Les noms par-dessus les pions, sans gêner le survol.
+    ...p.pieces.filter(q => q.nom).map(q => trace("text", { class: "nom", x: X(q.x + q.l / 2), y: Y(q.y) + Math.min(38, q.h * e * .3), "font-size": Math.min(30, q.l * e * .86 / (q.nom.length * .52)) }, q.nom)));
+  const camps = [["pj", "Toi"], ...Object.values(CAMPS)].filter(([c]) => poses.some(x => campDe(x) === c));
+  const taille = h("button", { type: "button", class: "taille-plan", "aria-pressed": String(planGrand()) }, planGrand() ? "Réduire" : "Agrandir");
+  taille.addEventListener("click", () => { localStorage.setItem("hemji.plan", planGrand() ? "" : "grand"); afficher(); });
+  return h("div", { class: "plan-combat" + (planGrand() ? " grand" : "") }, dessin,
+    aMoi ? (accessibles.size > 0 || voisines.length > 0) && commandesCarte(cases, k.round)
+      : accessibles.size > 0 && h("p", { class: "commandes-carte discret" }, "Tu pourras toucher la carte quand ce sera ton tour."),
+    h("p", { class: "legende-plan discret" }, camps.map(([c, nom]) => h("span", { class: `camp ${c}` }, nom)),
+      p.reste && h("span", { class: "camp portee" }, `Où tu peux aller (${p.reste})`), taille));
+}
+const planGrand = () => localStorage.getItem("hemji.plan") === "grand";
+/* Le joueur déplace son pion : il touche une case ou une pièce, voit le trajet, puis confirme : le bouton, ou la même case. */
+let visee = null;   // {vers, nom, situation, pret, chemin, distance, erreur, envoi}
+async function demanderCarte(vers, essai) {
+  const r = await fetch(`/api/campagnes/${encodeURIComponent(camp.id)}/combat/deplacer`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ vers, essai }) });
+  const corps = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(corps.erreur || `Erreur ${r.status}.`);
+  return corps;
+}
+/** Redessine sans perdre la place du clavier sur la carte. */
+function redessinerCarte(vers) {
+  afficher();
+  if (vers) document.querySelector(`.plan-combat [data-vers="${CSS.escape(vers)}"]`)?.focus({ preventScroll: true });
+}
+async function viserCarte(vers, nom, situation) {
+  if (visee?.envoi) return;
+  if (visee?.pret && visee.vers === vers) return allerCarte();
+  const v = visee = { vers, nom, situation };
+  redessinerCarte(vers);
+  try {
+    const r = await demanderCarte(vers, true);
+    Object.assign(v, { pret: true, chemin: r.chemin, distance: r.distance });
+  } catch (e) { v.erreur = e.message; }
+  if (visee === v) redessinerCarte(vers);   // sinon, une autre case a été touchée entre-temps
+}
+async function allerCarte() {
+  const v = visee;
+  if (!v?.pret || v.envoi) return;
+  // Hemji écrit peut-être le combat en ce moment même.
+  if (window.Meneur?.occupe()) { v.erreur = "Attends que Hemji ait fini de répondre."; return redessinerCarte(); }
+  Object.assign(v, { envoi: true, erreur: null });
+  redessinerCarte();
+  try {
+    await demanderCarte(v.vers, false);
+    window.Meneur?.carteTouchee();
+    visee = null;
+    await actualiser();
+  } catch (e) {
+    Object.assign(v, { envoi: false, erreur: e.message });
+    redessinerCarte();
+  }
+}
+function commandesCarte(cases, round) {
+  const v = visee;
+  const bouton = (nom, action, attributs) => {
+    const b = h("button", { type: "button", ...attributs }, nom);
+    b.addEventListener("click", action);
+    return b;
+  };
+  return h("div", { class: "commandes-carte", role: "status" },
+    v?.erreur && h("p", { class: "erreur" }, v.erreur),
+    v?.pret ? [bouton(cases ? `Y aller (${v.distance})` : v.nom, allerCarte, { disabled: v.envoi && "disabled" }),
+      bouton("Annuler", () => { visee = null; redessinerCarte(); }, { class: "annuler", disabled: v.envoi && "disabled" })]
+      : !v && h("p", { class: "discret" }, `${round ? "À toi : touche" : "Touche"} une ${cases ? "case colorée" : "pièce voisine"} pour t'y déplacer. Pour une pièce encore inconnue, dis-le à Hemji.`));
+}
+/** Sans mesure : range les pions dans leur pièce, sans se chevaucher ni couvrir le nom ou les obstacles. */
+function repartir(p, poses, X, Y, e) {
+  const groupes = p.pieces.map(q => ({ q, pions: poses.filter(x => x.position.piece === q.id && x.position.x == null) }));
+  const fixes = poses.filter(x => x.position.x != null).map(x => [x, [X(x.position.x), Y(x.position.y)]]);
+  const rang = x => ["pj", "allie", "neutre", "ennemi"].indexOf(campDe(x));
+  for (let r = 46; ; r -= 3) {
+    const places = new Map(fixes), dernier = r <= 13;
+    const tient = groupes.every(({ q, pions }) => {
+      if (!pions.length) return true;
+      const g = X(q.x), haut = Y(q.y) + (q.nom ? Math.min(50, q.h * e * .36) : 0), l = q.l * e, bas = Y(q.y) + q.h * e, pas = 2.35 * r;
+      const nx = Math.max(1, Math.floor((l - 12) / pas)), ny = Math.max(1, Math.floor((bas - haut - 8) / pas));
+      const mx = g + l / 2, my = (haut + bas) / 2, libres = [];
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+        const cx = mx + (i - (nx - 1) / 2) * pas, cy = my + (j - (ny - 1) / 2) * pas;
+        const gene = (p.obstacles || []).some(o => cx + r > X(o.x) && cx - r < X(o.x + o.l) && cy + r > Y(o.y) && cy - r < Y(o.y + o.h))
+          || p.reperes.some(o => Math.hypot(cx - X(o.x), cy - Y(o.y)) < r + 12)
+          || fixes.some(([, [a, b]]) => Math.hypot(cx - a, cy - b) < 2 * r)
+          || (q.rond && Math.hypot((cx - mx) / (l / 2 - r), (cy - Y(q.y + q.h / 2)) / (q.h * e / 2 - r)) > 1);
+        if (!gene || dernier) libres.push([cx, cy, Math.hypot(cx - mx, cy - my)]);
+      }
+      if (libres.length < pions.length && !dernier) return false;
+      // Ton camp à gauche, les adversaires à droite.
+      const choisies = libres.sort((a, b) => a[2] - b[2]).slice(0, pions.length).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      [...pions].sort((a, b) => rang(a) - rang(b)).forEach((x, i) => places.set(x, choisies[i] || choisies[i % choisies.length]));
+      return true;
+    });
+    if (tient) return { rayon: r, places };
+  }
 }
 const vignette = l => l.image ? h("img", { class: "paysage", src: l.image, alt: `Vue : ${l.nom}` }) : h("div", { class: "paysage sans-portrait" }, l.nom[0]);
 const grilleLieux = liste => h("div", { class: "lieux" }, liste.map(l => h("a", { href: lien(camp.id, "lieux", l.id) }, vignette(l), h("h2", {}, l.nom))));
@@ -509,8 +826,8 @@ function vueNotes() {
 }
 
 /* ---------- Navigation et mise à jour ---------- */
-const VUES = { "": vueCampagne, scenarios: vueScenario, personnage: vuePersonnage, rencontres: vueRencontres, lieux: vueLieux, documents: vueDocuments, chroniques: vueChroniques, carte: vueCarte, notes: vueNotes };
-const ONGLETS = [["", "Scénarios"], ["personnage", "Mon personnage"], ["rencontres", "Rencontres"], ["lieux", "Lieux"], ["documents", "Documents"], ["chroniques", "Chroniques"], ["carte", "Carte"], ["notes", "Mes notes"]];
+const VUES = { "": vueJeu, campagne: vueCampagne, scenarios: vueScenario, personnage: vuePersonnage, rencontres: vueRencontres, lieux: vueLieux, documents: vueDocuments, chroniques: vueChroniques, carte: vueCarte, notes: vueNotes };
+const ONGLETS = [["", "En jeu"], ["campagne", "Scénarios"], ["personnage", "Mon personnage"], ["rencontres", "Rencontres"], ["lieux", "Lieux"], ["documents", "Documents"], ["chroniques", "Chroniques"], ["carte", "Carte"], ["notes", "Mes notes"]];
 const recus = {};   // dernière réponse par adresse : {brut, etat}
 let vueActive = null;
 
@@ -535,8 +852,8 @@ function habiller() {
   document.getElementById("accueil").hidden = !camp;
 }
 function onglets(vue) {
-  document.getElementById("onglets").replaceChildren(...(camp ? ONGLETS : []).filter(([k]) => (k !== "carte" || camp.jeu.carte)).map(([k, nom]) =>
-    h("a", { href: k ? lien(camp.id, k) : lien(camp.id), "aria-current": (k === vue || (!k && vue === "scenarios")) && "page" }, nom)));
+  document.getElementById("onglets").replaceChildren(...(camp ? ONGLETS : []).filter(([k]) => (k !== "carte" || camp.jeu.carte) && (k || enCours())).map(([k, nom]) =>
+    h("a", { href: k ? lien(camp.id, k) : lien(camp.id), "aria-current": (k === vue || (k === "campagne" && (vue === "scenarios" || (!vue && !enCours())))) && "page" }, nom)));
 }
 function afficher(forcer = false) {
   const { id, vue, suite, adresse } = route(), recu = recus[adresse];
@@ -546,6 +863,7 @@ function afficher(forcer = false) {
   vueActive = id ? vue : null;
   habiller();
   onglets(vue);
+  situer(id && !vue && enCours());
   // Ne pas remplacer la zone de texte pendant que le joueur écrit.
   if (forcer || !memes) page.replaceChildren(id ? VUES[vue](...suite) : vueCampagnes(recu.etat));
   if (vueActive === "notes" && !memes) chargerNotes(carnet(camp.id));
@@ -564,6 +882,7 @@ async function actualiser() {
       camp = vueActive = null;
       habiller();
       onglets("");
+      situer(null);
       page.replaceChildren(h("a", { class: "retour", href: "#" }, "Toutes les campagnes"), vide("Page introuvable", JSON.parse(brut).erreur));
       return prevenir("");
     }
@@ -588,7 +907,7 @@ addEventListener("beforeunload", e => {
   toutEnregistrer();
   if (Object.values(carnets).some(n => n.conflit)) e.preventDefault();
 });
-addEventListener("hashchange", () => { afficher(); actualiser(); scrollTo(0, 0); page.focus({ preventScroll: true }); });
+addEventListener("hashchange", () => { ouvrirMenu(false); afficher(); actualiser(); scrollTo(0, 0); page.focus({ preventScroll: true }); });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return toutEnregistrer();
   actualiser();

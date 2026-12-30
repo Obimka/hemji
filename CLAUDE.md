@@ -11,11 +11,11 @@ Un joueur, un maître de jeu IA nommé Hemji, en français. Jeux publiés : In N
 
 | Dossier | Contenu |
 |---|---|
-| `jeux/JEU/` | Tout ce qui est propre à un jeu : règles, manifeste, dés, personnages prêts à jouer |
-| `outils/` | Communs à tous les jeux : `partie.py`, `des.py`, `fiche.py`, `combat.py`, `temps.py`, `lieu.py`, `memoire.py`, `portrait.py`, `livre.py`, `page_livre.py` |
+| `jeux/JEU/` | Tout ce qui est propre à un jeu : règles, manifeste, dés, modèles de PNJ, personnages prêts à jouer |
+| `outils/` | Communs à tous les jeux : `partie.py`, `des.py`, `fiche.py`, `combat.py`, `tour.py`, `temps.py`, `lieu.py`, `plan.py`, `memoire.py`, `portrait.py`, `livre.py`, `page_livre.py` |
 | `site/` | Commun à tous les jeux |
 | `donnees/JEU/CAMPAGNE/` | Ce que le joueur connaît, rangé par jeu, affiché par le site ; `notes.md` appartient au joueur, ne pas le modifier |
-| `secrets/JEU/CAMPAGNE/` | Réservé au MJ, jamais servi par le site : **ne pas en révéler le contenu au joueur**, même hors partie, sauf s'il le demande explicitement |
+| `secrets/JEU/CAMPAGNE/` | Réservé au MJ, jamais servi par le site, sauf les faits marqués comme connus du personnage (`memoire.faits_du_joueur`) : **ne pas en révéler le contenu au joueur**, même hors partie, sauf s'il le demande explicitement |
 | `Fading suns/`, `jeux/in-nomine-satanis/*.pdf` | Livres scannés, sans texte ; ne pas modifier |
 
 Ne jamais publier `donnees/`, `secrets/`, `comptes/`, `Fading suns/` ni `jeux/fading-suns/` (`.gitignore`).

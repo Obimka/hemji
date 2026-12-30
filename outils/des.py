@@ -4,6 +4,12 @@
   des.py libre 2d6+1      formule libre, dans tous les jeux
   des.py --help           commandes ajoutées par le jeu
 
+Valeurs lues sur la fiche : un trait sans chiffre est cherché sur la fiche du PJ, « QUI/Trait » sur celle d'un PNJ ou d'un combattant.
+  --bonus Discrétion   au lieu de --bonus Discrétion:8        --a tobie/Perception
+  attaque --arme Rapière --contre garde-1   bonus et dégâts de l'arme ; défense de la cible si elle a une fiche ;
+                                            dommages retirés dans le combat en cours
+Une valeur donnée dans la commande l'emporte toujours sur la fiche.
+
 Options communes : --qui NOM, --raison TEXTE, --secret (jet caché au joueur), --json.
 Les jets s'enregistrent dans le scénario en cours : visibles sur le site, sauf les jets secrets.
 """
@@ -13,6 +19,88 @@ import re
 import sys
 
 from commun import Campagne, Erreur, de, id_active, jeu_courant, maintenant
+
+
+TRAITS = ("--bonus", "--trait", "--a", "--b")   # options dont la valeur peut venir d'une fiche
+
+
+def completer(jeu, argv):
+    """Remplace ce qui est à lire sur les fiches. Renvoie (arguments, cible touchée ou None)."""
+    import combat
+    argv = list(argv)
+    if not argv or argv[0] not in getattr(jeu.module, "COMMANDES_FICHE", ()):
+        return argv, None
+    c = Campagne("active") if id_active() else None
+
+    def fiche(qui):
+        """La fiche, sous le nom que le joueur connaît : les jets sont publics. nom None : il ne le connaît pas."""
+        if not c:
+            raise Erreur("Aucune campagne en cours : donner les valeurs, par exemple Discrétion:8.")
+        try:
+            en_cours = combat.Combat(c)
+        except Erreur:   # aucun combat
+            en_cours = None
+        x = next((x for x in en_cours.d["combattants"] if x["id"] == qui), None) if en_cours else None
+        if x:
+            return {**en_cours.fiche(x)[1], "nom": x["nom"]}
+        try:
+            f = c.charger_fiche(qui)[1]
+        except Erreur as e:
+            presents = ", ".join(x["id"] for x in en_cours.d["combattants"]) if en_cours else ""
+            raise Erreur(f"{e}{f' Combattants : {presents}.' if presents else ''}")
+        return f if "--secret" in argv or c.fiche_connue(qui).exists() else {**f, "nom": None}
+
+    def public(f, option):
+        if f["nom"] is None:
+            raise Erreur(f"Le joueur ne connaît pas ce personnage : dire ce qu'il voit avec {option} \"…\", ou lancer avec --secret.")
+        return f["nom"]
+
+    def prendre(option):
+        if option not in argv:
+            return None
+        i = argv.index(option)
+        if i + 1 >= len(argv):
+            raise Erreur(f"{option} : valeur manquante.")
+        valeur = argv[i + 1]
+        del argv[i:i + 2]
+        return valeur
+
+    def separer(texte):
+        qui, _, nom = texte.rpartition("/")
+        return qui or "pj", nom
+
+    lus, ajouts = {}, []      # ajouts : placés avant ce que le MJ a écrit, qui l'emporte
+    arme, contre = prendre("--arme"), prendre("--contre")
+    if arme:
+        qui, nom = separer(arme)
+        f = fiche(qui)
+        ajouts += jeu.appeler("arme", f, nom) or []
+        lus["--bonus" if "--bonus" in ajouts else "--a"] = f
+    for i, x in enumerate(argv[:-1]):
+        # Avec un chiffre (« 8 », « 3+ », « Discrétion:8 »), rien à chercher.
+        if x in TRAITS and not re.search(r"(^|:)[+-]?\d+\+?$", argv[i + 1]):
+            qui, nom = separer(argv[i + 1])
+            lus[x] = fiche(qui)
+            nom, valeur = jeu.appeler("valeur", lus[x], nom)
+            argv[i + 1] = f"{nom}:{valeur}"
+    acteur = next((lus[x] for x in TRAITS[:3] if x in lus), None)
+    if acteur:
+        ajouts += jeu.appeler("acteur", acteur, defaut=[])
+        if "--qui" not in argv:
+            ajouts += ["--qui", argv[argv.index("--nom-a") + 1] if "--nom-a" in argv[:-1] else public(acteur, "--qui")]
+    if argv[0] in getattr(jeu.module, "COMMANDES_DEUX", ()):
+        for x, option in (("--a", "--nom-a"), ("--b", "--nom-b")):
+            if x in lus and option not in argv:
+                ajouts += [option, public(lus[x], option)]
+    cible = None
+    if contre:
+        cible = combat.Combat(c or Campagne("active"))
+        x = cible.trouver(contre)
+        ajouts += jeu.appeler("cible", cible.fiche(x)[1], defaut=[])
+        if argv[0] in getattr(jeu.module, "COMMANDES_DEUX", ()) and "--nom-b" not in argv and "--nom-b" not in ajouts:
+            ajouts += ["--nom-b", x["nom"]]
+        cible = (cible, contre)
+    return [argv[0], *ajouts, *argv[1:]], cible
 
 
 def faire_libre(a):
@@ -56,6 +144,7 @@ def journal(secret):
 
 def principal(argv=None):
     jeu = jeu_courant()
+    argv, cible = completer(jeu, sys.argv[1:] if argv is None else argv)
     a = analyseur(jeu).parse_args(argv)
     resultat, texte = a.f(a)
     # Description des dés pour le site, qui les fait rouler sans connaître le jeu.
@@ -68,11 +157,24 @@ def principal(argv=None):
         fichier.parent.mkdir(parents=True, exist_ok=True)
         with fichier.open("a", encoding="utf-8") as f:
             f.write(json.dumps(entree, ensure_ascii=False) + "\n")
+    suite = ""
+    if cible:
+        combat_en_cours, qui = cible
+        perte = jeu.appeler("perte", resultat, defaut=0)
+        if perte:
+            combat_en_cours.modifier_vie(qui, -perte)
+            combat_en_cours.enregistrer()
+            vie, maxi = combat_en_cours.vie(combat_en_cours.trouver(qui))
+            suite = f"Reporté : {qui} perd {perte}, reste {vie}/{maxi}. Ne pas le refaire avec « toucher »."
+        else:
+            suite = f"Rien à retirer à {qui}."
     if a.json:
         print(json.dumps(entree, ensure_ascii=False))
         return
     entete = " - ".join(x for x in (a.qui, a.raison) if x)
     print((f"[{entete}]\n" if entete else "") + texte)
+    if suite:
+        print(suite)
     if not fichier:
         print("(jet non enregistré : aucun scénario en cours)")
 

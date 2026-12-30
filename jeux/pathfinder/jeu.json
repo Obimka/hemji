@@ -21,6 +21,7 @@
     "accent": "#d99a4e",
     "perte": "#5a2f24"
   },
+  "plan": {"mode": "cases", "case": 1.5, "unite": "m", "diagonales": "une-sur-deux", "vitesse": "vitesse", "vitesse_defaut": 9},
   "jauge_astre": "pv",
   "jauges": {
     "pv": {"nom": "Points de vie", "valeur": "pv.actuels", "max": "pv.max", "debordement": "pv.agonie", "perte_bornee": true},
@@ -39,6 +40,15 @@
     "vigueur": "Vigueur",
     "reflexes": "Réflexes",
     "volonte": "Volonté"
+  },
+  "essentiel": {
+    "etat": [["Classe d'armure", "{ca.totale}"], ["Vitesse", "{vitesse}"]],
+    "listes": [
+      {"titre": "Attaquer", "champ": "armes", "details": ["{attaque}", "{degats}"], "combat": true},
+      {"titre": "Sorts", "champ": "sorts", "details": ["{jet}"]},
+      {"titre": "Capacités", "champ": "capacites", "combat": true},
+      {"titre": "Ce que tu fais le mieux", "champ": "competences", "signe": true, "nombre": 6}
+    ]
   },
   "fiche": {
     "identite": ["{race}", "{classe}", "niveau {niveau}", "FP {fp}", "{alignement}", "{dieu}", "{age} ans"],

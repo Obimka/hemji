@@ -1,0 +1,239 @@
+"""Plans des lieux : pièces, portes, obstacles, et déplacements des combattants. Rien n'y dépend d'un jeu.
+
+Le jeu choisit son mode dans jeu.json, clé « plan » (voir jeux/LISEZMOI.md) :
+  zones   on est dans une pièce, et on passe d'une pièce à sa voisine par une porte
+  cases   1 unité du plan = 1 case ; chemins et distances sont calculés ici, jamais par le MJ
+Utilisé par lieu.py (installer et montrer un plan) et combat.py (placer et déplacer).
+"""
+import heapq
+import json
+import re
+from math import ceil, floor, inf
+
+from commun import Erreur, ecrire_json, lire_json
+
+COTES = {"nord": (.5, 0, "h"), "sud": (.5, 1, "h"), "ouest": (0, .5, "v"), "est": (1, .5, "v")}
+DIAGONALES = ("simple", "une-sur-deux", "interdites")
+CASES_MAX = 4000
+
+
+# ---------- Le plan ----------
+def nombre(o, *cles):
+    for k in cles:
+        if not isinstance(o.get(k), (int, float)) or isinstance(o.get(k), bool):
+            raise Erreur(f"Plan : « {k} » doit être un nombre dans {json.dumps(o, ensure_ascii=False)}.")
+
+
+def placer_porte(p, pieces):
+    """Position d'une porte : milieu du mur commun, ou d'un côté donné."""
+    if "entre" in p:
+        if len(p["entre"]) != 2 or not set(p["entre"]) <= set(pieces):
+            raise Erreur(f"Porte entre deux pièces existantes attendue : {p}.")
+        a, b = (pieces[i] for i in p["entre"])
+        for u, v, lu, lv, sens in (("x", "y", "l", "h", "v"), ("y", "x", "h", "l", "h")):
+            for g, d in ((a, b), (b, a)):
+                debut, fin = max(g[v], d[v]), min(g[v] + g[lv], d[v] + d[lv])
+                if abs(g[u] + g[lu] - d[u]) < 1e-6 and fin > debut:
+                    return {u: d[u], v: (debut + fin) / 2, "sens": sens}
+        raise Erreur(f"Les pièces {p['entre'][0]} et {p['entre'][1]} n'ont pas de mur commun.")
+    if p.get("piece") not in pieces or p.get("cote") not in COTES:
+        raise Erreur(f"Porte : « entre » deux pièces, ou « piece » et « cote » (nord, sud, est, ouest) : {p}.")
+    q, (fx, fy, sens) = pieces[p["piece"]], COTES[p["cote"]]
+    return {"x": q["x"] + fx * q["l"], "y": q["y"] + fy * q["h"], "sens": sens}
+
+
+def centrer_porte(d):
+    """La même porte, au milieu d'une case."""
+    v = "y" if d["sens"] == "v" else "x"
+    return {**d, v: floor(d[v]) + .5}
+
+
+def etendue(q):
+    """« x de 0 à 9, y de 0 à 5 » : les coordonnées permises dans une pièce."""
+    return f"x de {q['x']:g} à {q['x'] + q['l'] - 1:g}, y de {q['y']:g} à {q['y'] + q['h'] - 1:g}"
+
+
+def verifier_plan(plan):
+    if not isinstance(plan, dict) or not plan.get("pieces"):
+        raise Erreur("Un plan demande au moins une pièce.")
+    pieces = {}
+    for q in plan["pieces"]:
+        nombre(q, "x", "y", "l", "h")
+        if not q.get("id") or q["id"] in pieces or q["id"] == "tout" or q["l"] <= 0 or q["h"] <= 0:
+            raise Erreur(f"Pièce incorrecte ou en double : {q}.")
+        for r in pieces.values():
+            if min(q["x"] + q["l"], r["x"] + r["l"]) - max(q["x"], r["x"]) > 1e-6 \
+                    and min(q["y"] + q["h"], r["y"] + r["h"]) - max(q["y"], r["y"]) > 1e-6:
+                raise Erreur(f"Les pièces {q['id']} et {r['id']} se chevauchent.")
+        pieces[q["id"]] = q
+    for p in plan.get("portes", []):
+        placer_porte(p, pieces)
+    for r in plan.get("reperes", []):
+        nombre(r, "x", "y")
+        if r.get("piece") not in pieces:
+            raise Erreur(f"Repère dans une pièce inconnue : {r}.")
+    for o in plan.get("obstacles", []):
+        nombre({"l": 1, "h": 1, **o}, "x", "y", "l", "h")
+        if o.get("piece") not in pieces:
+            raise Erreur(f"Obstacle dans une pièce inconnue : {o}.")
+        q, l, h = pieces[o["piece"]], o.get("l", 1), o.get("h", 1)
+        if l <= 0 or h <= 0 or o["x"] < q["x"] or o["y"] < q["y"] \
+                or o["x"] + l > q["x"] + q["l"] or o["y"] + h > q["y"] + q["h"]:
+            raise Erreur(f"L'obstacle {o.get('texte') or o} sort de la pièce {q['id']} : elle va de x={q['x']:g} à "
+                         f"{q['x'] + q['l']:g} et de y={q['y']:g} à {q['y'] + q['h']:g} (coordonnées du plan entier).")
+    return pieces
+
+
+def chemins_plan(c, ident):
+    return c.secrets / "lieux" / f"{ident}.plan.json", c.donnees / "lieux" / f"{ident}.plan.json"
+
+
+def montrer_plan(c, ident, nouvelles=(), ici=None):
+    """Recopie côté joueur les seules pièces découvertes. Rien n'y nomme les autres."""
+    secret, public = chemins_plan(c, ident)
+    plan = lire_json(secret)
+    if not plan:
+        raise Erreur(f"Aucun plan pour {ident}.")
+    pieces, deja = verifier_plan(plan), lire_json(public, {"pieces": []})
+    inconnues = {*nouvelles, *([ici] if ici else [])} - set(pieces) - {"tout"}
+    if inconnues:
+        raise Erreur(f"Pièces inconnues : {', '.join(sorted(inconnues))}. Pièces : {', '.join(pieces)}.")
+    vues = set(pieces) if "tout" in nouvelles else ({q["id"] for q in deja["pieces"]} | set(nouvelles) | ({ici} if ici else set())) & set(pieces)
+    if not vues:
+        return
+    ecrire_json(public, {
+        "pieces": [{k: q[k] for k in ("id", "nom", "x", "y", "l", "h", "rond") if k in q} for q in plan["pieces"] if q["id"] in vues],
+        "portes": [placer_porte(p, pieces) for p in plan.get("portes", []) if vues & {p.get("piece"), *p.get("entre", [])}],
+        "reperes": [{k: r.get(k) for k in ("x", "y", "texte")} for r in plan.get("reperes", []) if r["piece"] in vues],
+        "obstacles": [{"l": 1, "h": 1, **{k: o[k] for k in ("x", "y", "l", "h", "rond", "texte") if k in o}}
+                      for o in plan.get("obstacles", []) if o["piece"] in vues],
+        "ici": ici or (deja.get("ici") if deja.get("ici") in vues else None)})
+    # Un combat sur ce plan : ceux qui se cachaient dans les pièces découvertes apparaissent.
+    import combat
+    combat.rafraichir(c, ident)
+
+
+# ---------- Réglages du jeu ----------
+class Reglage:
+    """Clé « plan » de jeu.json. Un jeu qui ne déclare rien joue en zones."""
+
+    def __init__(self, jeu):
+        r = jeu.manifeste.get("plan") or {}
+        self.mode = r.get("mode", "zones")
+        self.case, self.unite = r.get("case", 1), r.get("unite", "cases")
+        self.diagonales = r.get("diagonales", "simple")
+        self.vitesse, self.vitesse_defaut = r.get("vitesse"), r.get("vitesse_defaut")
+        if self.mode not in ("zones", "cases") or self.diagonales not in DIAGONALES or not self.case > 0:
+            raise Erreur("jeu.json, « plan » : mode « zones » ou « cases », case > 0, "
+                         f"diagonales parmi {', '.join(DIAGONALES)}.")
+
+    @property
+    def cases(self):
+        return self.mode == "cases"
+
+    def mesure(self, cases):
+        return f"{cases * self.case:g}".replace(".", ",") + f" {self.unite}"
+
+    def en_cases(self, distance):
+        """Nombre de cases entières dans une distance : « 9 m », « 9,5 » ou 9."""
+        m = re.match(r"\s*(\d+(?:[.,]\d+)?)", str(distance))
+        return floor(float(m[1].replace(",", ".")) / self.case + 1e-9) if m else None
+
+
+# ---------- Zones ----------
+def voisines(plan, piece):
+    """Pièces reliées par une porte, dans l'ordre du plan."""
+    sortie = []
+    for p in plan.get("portes", []):
+        if piece in p.get("entre", []):
+            sortie += [i for i in p["entre"] if i != piece and i not in sortie]
+    return sortie
+
+
+# ---------- Cases ----------
+class Grille:
+    """Cases praticables d'un plan, ou des seules pièces données. Une case se nomme par son coin haut gauche."""
+
+    def __init__(self, plan, diagonales="simple", seulement=None):
+        pieces = verifier_plan(plan)
+        for q in pieces.values():
+            if any(q[k] != int(q[k]) for k in ("x", "y", "l", "h")):
+                raise Erreur(f"Plan en cases : x, y, l et h de la pièce {q['id']} doivent être des nombres entiers.")
+        if sum(q["l"] * q["h"] for q in pieces.values()) > CASES_MAX:
+            raise Erreur(f"Plan trop grand pour un combat : {CASES_MAX} cases au plus, et 1 unité = 1 case.")
+        self.diagonales, self.sol, self.obstacles, self.passages = diagonales, {}, set(), set()
+        for q in pieces.values():
+            for x in range(int(q["x"]), int(q["x"] + q["l"])):
+                for y in range(int(q["y"]), int(q["y"] + q["h"])):
+                    u, v = (x + .5 - q["x"]) / q["l"] * 2 - 1, (y + .5 - q["y"]) / q["h"] * 2 - 1
+                    if not q.get("rond") or u * u + v * v <= 1:
+                        self.sol[x, y] = q["id"]
+        for o in plan.get("obstacles", []):
+            self.obstacles |= set(self.cases_de(o))
+        for p in plan.get("portes", []):
+            if "entre" not in p:
+                continue
+            d = centrer_porte(placer_porte(p, pieces))
+            x, y = floor(d["x"]), floor(d["y"])
+            a, b = ((x - 1, y), (x, y)) if d["sens"] == "v" else ((x, y - 1), (x, y))
+            if {a, b} & self.obstacles:
+                raise Erreur(f"Un obstacle bouche la porte entre {p['entre'][0]} et {p['entre'][1]} : le déplacer.")
+            for i in p["entre"]:   # le seuil d'une pièce ronde fait partie de son sol
+                q = pieces[i]
+                self.sol[next(k for k in (a, b) if q["x"] <= k[0] < q["x"] + q["l"] and q["y"] <= k[1] < q["y"] + q["h"])] = i
+            self.passages |= {(a, b), (b, a)}
+        if seulement is not None:
+            self.sol = {k: i for k, i in self.sol.items() if i in seulement}
+
+    @staticmethod
+    def cases_de(o):
+        """Cases touchées par un obstacle, même en partie."""
+        return [(x, y) for x in range(floor(o["x"]), ceil(o["x"] + o.get("l", 1)))
+                for y in range(floor(o["y"]), ceil(o["y"] + o.get("h", 1)))]
+
+    def libre(self, case):
+        return case in self.sol and case not in self.obstacles
+
+    def contact(self, a, b):
+        """Deux cases côte à côte, sans mur entre elles."""
+        return (a, b) in self.passages or (a != b and self.sol.get(a) == self.sol.get(b) is not None
+                                           and max(abs(a[0] - b[0]), abs(a[1] - b[1])) == 1)
+
+    def autour(self, case):
+        x, y = case
+        return [k for k in ((x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)) if self.libre(k) and self.contact(case, k)]
+
+    def pas(self, a):
+        """(case, en diagonale) à un pas de a. Une diagonale ne coupe ni un mur ni l'angle d'un obstacle."""
+        for b in self.autour(a):
+            diagonale = a[0] != b[0] and a[1] != b[1]
+            if not diagonale:
+                yield b, False
+            elif self.diagonales != "interdites" and self.libre((a[0], b[1])) and self.libre((b[0], a[1])):
+                yield b, True
+
+    def explorer(self, depart, bloquees=(), limite=inf, parite=0):
+        """{case: distance en cases} de tout ce qu'on peut atteindre. `chemin` donne ensuite le détail."""
+        bloquees, file, self.faits, self.arrivees = set(bloquees), [(0, parite, depart, None)], {}, {}
+        while file:
+            cout, k, case, avant = heapq.heappop(file)
+            if (case, k) in self.faits:
+                continue
+            self.faits[case, k] = (cout, avant)
+            self.arrivees.setdefault(case, (case, k))
+            for b, diagonale in self.pas(case):
+                # « une-sur-deux » : la deuxième, la quatrième… comptent double. k retient où l'on en est.
+                prix = 1 + k if diagonale and self.diagonales == "une-sur-deux" else 1
+                suivant = (b, 1 - k if diagonale else k)
+                if b not in bloquees and suivant not in self.faits and cout + prix <= limite:
+                    heapq.heappush(file, (cout + prix, suivant[1], b, (case, k)))
+        return {case: self.faits[etat][0] for case, etat in self.arrivees.items()}
+
+    def chemin(self, case):
+        """[(case, distance, parité), …] du départ à cette case, d'après la dernière exploration."""
+        etapes, etat = [], self.arrivees[case]
+        while etat:
+            cout, avant = self.faits[etat]
+            etapes.append((etat[0], cout, etat[1]))
+            etat = avant
+        return etapes[::-1]

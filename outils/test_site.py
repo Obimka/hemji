@@ -89,6 +89,25 @@ class Site(unittest.TestCase):
         scenario = json.loads(self.requete("GET", chemin)[2])["scenarios"][0]
         self.assertEqual((scenario["scene"], scenario["precedemment"]), ("Il pleut.", "Ada a fui."))
 
+    def test_faits_connus(self):
+        """Du fichier du MJ ne sortent que les faits connus, sans sujets, ni nom encore secret."""
+        fichier = commun.SECRETS / JEU / ID / "faits.json"
+        self.addCleanup(fichier.unlink)
+        base = {"sujets": ["sujet-caché"], "scenario": "s1", "date": "2026-01-01T10:00:00", "moment": None}
+        ecrire_json(fichier, [{**base, "n": 1, "texte": "Le pont est coupé.", "connu": True, "anciens": ["Version ratée."]},
+                              {**base, "n": 2, "texte": "Le pont est piégé.", "connu": False},
+                              {**base, "n": 3, "texte": "BOB a payé.", "connu": True}, {**base, "n": 4, "texte": "Douteux.", "connu": "non"}])
+        texte = self.requete("GET", f"/api/campagnes/{ID}")[2].decode()
+        self.assertEqual([f["texte"] for f in json.loads(texte)["faits"]], ["Le pont est coupé."])
+        for cache in ("piégé", "BOB", "Douteux", "sujet-caché", "ratée"):
+            self.assertNotIn(cache, texte)
+        import memoire
+        c = commun.Campagne(ID)
+        self.assertTrue(any("non montrés au joueur" in x and " : 3." in x for x in memoire.controler(c)))
+        fichier.write_text("{abîmé", encoding="utf-8")
+        d = json.loads(self.requete("GET", f"/api/campagnes/{ID}")[2])
+        self.assertEqual((d["faits"], d["erreurs"]), ([], ["Les faits connus sont illisibles."]))
+
     def test_secrets_jamais_servis(self):
         tout = self.requete("GET", f"/api/campagnes/{ID}")[2].decode()
         self.assertNotIn("Bob", tout)

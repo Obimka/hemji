@@ -168,6 +168,20 @@ async function rafraichirNotes() {
   }
 }
 
+// Pareil pour un pion que le joueur a déplacé sur la carte (site/app.js) : sans cela, la prochaine commande du
+// meneur remettrait l'ancienne position.
+let carteTouchee = false;
+window.Meneur = { occupe: () => Boolean(enCours), carteTouchee: () => { carteTouchee = true; } };
+async function rafraichirCombat() {
+  if (stockage !== "serveur" || !carteTouchee) return;
+  for (const e of (await magasinServeur.load()).entries) {
+    if (!/\/(combat|[a-z0-9-]+\.plan)\.json$/.test(e.path) || !e.data) continue;
+    const texte = new TextDecoder().decode(Uint8Array.from(atob(e.data), x => x.charCodeAt(0)));
+    if (texte !== await shell.readFile(e.path).catch(() => "")) await shell.writeFile(e.path, texte);
+  }
+  carteTouchee = false;
+}
+
 /* ---------- Dés ---------- */
 // La page n'anime un jet que sur la page de la campagne. Ici, on suit la campagne active où que soit le joueur :
 // des.js (Des.arrivee) retient les jets déjà vus, et n'anime que les nouveaux.
@@ -395,6 +409,7 @@ async function envoyer(texte) {
   try {
     await pret;
     await rafraichirNotes();
+    await rafraichirCombat();
     const consignes = await shell.readFile(`${ACCUEIL}/.claude/agents/hemji.md`);
     const rappel = await rappeler(texte, enCours.signal);
     if (rappel) conversation.at(-1).rappel = rappel;

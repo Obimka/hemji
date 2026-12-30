@@ -16,7 +16,7 @@ import argparse
 import re
 import unicodedata
 
-from commun import Erreur, de, positif, score
+from commun import Erreur, de, positif, score, trouver_nom
 
 # Un niveau est compté en rangs : 3 = 6 rangs, 3+ = 7 rangs. Un rang = une colonne.
 SEUILS = [0, 11, 12, 13, 15, 21, 23, 26, 33, 36, 43, 46, 53, 55, 61, 63, 64, 65, 66]  # table unique multiple, p. 26
@@ -474,6 +474,43 @@ def animation(commande, r):
                 "ton": ton(r["a"]) if r["mr"] is not None or r["a"]["special"] else "echec"}
     return {"groupes": [{"nom": "Pouvoir" if commande == "tirage" else "D66", "faces": 6, "des": [{"v": v} for v in r["des"]]}],
             "verdict": str(r.get("nom") or r["total"]), "ton": "neutre"}
+
+
+# ---------- Valeurs lues sur les fiches (outils/des.py) ----------
+COMMANDES_FICHE = ("test", "oppose", "resiste", "attaque")
+COMMANDES_DEUX = ("oppose", "resiste", "attaque")
+
+
+def valeur(f, nom):
+    v = {NOMS[k]: x for k, x in f.get("caracs", {}).items() if k in NOMS} | f.get("talents", {})
+    nom = trouver_nom(list(v), nom)
+    return nom, str(v[nom])
+
+
+def arme(f, nom):
+    armes = {a["nom"]: a for a in f.get("armes", [])}
+    a = armes[trouver_nom(list(armes), nom)]
+    talent, niveau_talent = valeur(f, a["jet"])
+    contact = [] if talent.startswith("Tir") else ["--force", str(f["caracs"]["force"])]   # au contact seulement
+    return [*contact, "--a", f"{talent}:{niveau_talent}", "--precision", str(int(a.get("precision", 0))), "--puissance", str(int(a.get("puissance", 0)))]
+
+
+def acteur(f):
+    """Foi, camp et malus de blessure de celui qui agit."""
+    camp = {"Ange": "bien", "Soldat de Dieu": "bien", "Serviteur de Dieu": "bien", "Enfant de Dieu": "bien",
+            "Humain": "humain"}.get(f.get("espece"), "mal")
+    m = malus(f)
+    return ["--foi", str(f.get("caracs", {}).get("foi", 0)), "--camp", camp, *(["--mod", f"blessures:{m}"] if m else [])]
+
+
+def cible(f):
+    bl = f.get("seuils", {}).get("BL")
+    defense = f.get("talents", {}).get("Défense")
+    return ([] if bl is None else ["--bl", str(bl)]) + ([] if defense is None else ["--b", f"Défense:{defense}"]) + (["--armure", str(f["armure"]["points"])] if (f.get("armure") or {}).get("points") else [])
+
+
+def perte(r):
+    return r.get("pf", 0)
 
 
 def commandes(sp, commun):

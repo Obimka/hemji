@@ -9,6 +9,7 @@ Un jeu est un dossier `jeux/identifiant/`. Hemji, les outils et le site s'y adap
 | `regles/` | Règles rédigées à partir du livre | conseillé |
 | `livres/LIVRE/PAGE.md` | Texte des livres, un fichier par page (`047.md`, numéro imprimé), cherché et lu par `outils/livre.py` (voir plus bas) | facultatif |
 | `jeu.py` | Dés et contrôles propres au jeu | facultatif |
+| `modeles.json` | Fiches types des adversaires et PNJ courants (voir plus bas) | conseillé |
 | `pretires/NOM/` | `personnage.json` et `portraits/pj.jpg` | conseillé : sert de modèle de fiche |
 
 ## `jeu.json`
@@ -16,6 +17,9 @@ Un jeu est un dossier `jeux/identifiant/`. Hemji, les outils et le site s'y adap
 - `nom`, `style_portrait`, `style_lieu`, `style_carte` (en anglais, ajoutés à chaque description d'image), `requis` (champs exigés dans une fiche, en plus de `nom`).
 - `jauges` : `{"sante": {"nom": "Santé", "valeur": "pv.actuels", "max": "pv.max"}}`. `valeur` et `max` sont des chemins dans la fiche. Options : `perte_bornee` (une perte trop grande s'arrête à zéro au lieu d'être refusée), `debordement` (chemin où compter la perte au-delà de zéro, pour des points de vie négatifs), `cumul` (chemin du total gagné), `points` (`rond` ou `losange` : dessine la jauge en tête de fiche, si elle a un `max`).
 - `jauge_astre` : la jauge de vie, avec un `max`. Elle sert au suivi des combats et fait pâlir le disque de l'en-tête.
+- `plan` : comment on se bat sur le plan d'un lieu (`combat.py plan`). Sans cette clé, le jeu est en `zones`.
+  - `{"mode": "zones"}` : on est dans une pièce, sans mesure ; on passe d'une pièce à l'autre par une porte.
+  - `{"mode": "cases", "case": 1.5, "unite": "m", "diagonales": "une-sur-deux", "vitesse": "vitesse", "vitesse_defaut": 9}` : 1 unité du plan = 1 case de 1,5 m. `diagonales` : `simple` (une case), `une-sur-deux` (une sur deux compte double) ou `interdites`. `vitesse` : chemin, dans la fiche, du déplacement par round (« 9 m » ou 9) ; `vitesse_defaut` pour qui n'en a pas. Sans aucune des deux, le déplacement n'est pas limité.
 - `rappels_temps` : `[{"jours": 7, "texte": "guérison"}]`, signalés au MJ quand le temps passe.
 - `calendrier` : `{"mois": [["janvier", 31], …]}` si l'univers n'emploie pas nos mois. Années égales, journées de 24 heures.
 - `noms` : libellés des clés, par exemple `{"dexterite": "Dextérité"}`.
@@ -23,6 +27,9 @@ Un jeu est un dossier `jeux/identifiant/`. Hemji, les outils et le site s'y adap
 - `reserve` : `true` pour un jeu sous droits. Sur un site avec des comptes, seuls ceux choisis par `python3 site/comptes.py ouvrir-jeu NOM JEU` le voient ; sans compte, rien ne change.
 - `livres` : `{"base": {"pdf": "chemin depuis la racine du projet", "pages": 312, "decalage": 4}}`. `decalage` = page imprimée moins page du PDF. Le premier livre est celui par défaut. Sert à `page_livre.py`, qui montre l'image d'une page, hors du site seulement.
 - `carte` : `{"fichier": "carte.jpg", "titre": "…"}`. Sans elle, l'onglet disparaît.
+- `essentiel` : ce que la page « En jeu » montre du personnage, à côté du plan ou de la scène. Sans cette clé, elle n'affiche que les jauges, les munitions et un lien vers la fiche.
+  - `etat` : des lignes `[libellé, modèle]`, comme `["Défense", "{ca.totale}"]`.
+  - `listes` : `{"titre", "champ"}`, où `champ` désigne des objets (`format`, `{nom}` par défaut, et `details`), des textes, ou des scores (triés, les meilleurs d'abord ; `signe` écrit `+8`). `nombre` limite la liste ; `"combat": true` la réserve aux combats.
 - `fiche.identite` et `fiche.resume` : modèles comme `"{age} ans"`, ignorés si une valeur manque.
 - `fiche.blocs` : `{"titre": "…", "contenu": […], "pj": true}` (`pj` : caché pour les PNJ). Contenus possibles, avec `champ` et `titre` facultatif :
 
@@ -35,6 +42,24 @@ Un jeu est un dossier `jeux/identifiant/`. Hemji, les outils et le site s'y adap
 | `texte`, `recit` | un texte |
 
 Le site affiche aussi, dans tous les jeux : `nom`, `portrait`, `description`, `citation`, et pour les PNJ `relation`, `statut`, `lieu`. Les PNJ sont classés par `cercle` (`proche`, `allie`, `connaissance`, `adversaire`), puis par `importance` (5 à 1). Le PJ peut avoir des `possessions` (vaisseau, domaine) : voir `.claude/agents/hemji.md`.
+
+## `modeles.json`
+
+Des fiches types, pour que Hemji mette un adversaire en jeu en une commande et que `des.py` lise ses chiffres. Ce sont des points de départ : il peut les adapter, et en ajouter à une campagne. Sans ce fichier, tout marche encore, avec `--figurant NOM --vie N` et les valeurs données à la main.
+
+```json
+{"garde": {"nom": "Garde", "source": "Livre p. 120", "fiche": {
+  "description": "Un garde en cuir clouté.", "pv": {"max": 6}, "armes": [{"nom": "Lance", "attaque": "+2", "degats": "1d8+1"}]}}}
+```
+
+- **Clé** : minuscules, chiffres et tirets. `nom` : ce que le joueur voit (« Garde 1 », « Garde 2 »). `source` : la page du livre, ou « modèle maison » si les chiffres sont inventés.
+- **`fiche`** : les mêmes champs que les fiches du jeu (`pretires/`), sans `nom` ni valeurs courantes : chaque jauge qui a un `max` commence pleine. La jauge `jauge_astre` est indispensable. Y mettre ce que lisent `valeur`, `arme`, `cible` et `controler` de `jeu.py`, et le chemin `plan.vitesse` si le jeu est en cases.
+- **`description`** : neutre, car le joueur la lit quand le PNJ est révélé.
+- **Lesquels** : cinq à dix adversaires courants pour un personnage débutant, chiffres pris dans le livre. Inutile de viser la liste complète.
+- **S'en servir** : `fiche.py modeles` les liste ; `combat.py ajouter garde --modele garde --nombre 3` pour un combat ; `fiche.py creer tobie --modele garde --nom "Tobie Rusk"` pour un PNJ nommé, rangé côté MJ. Avec les deux, `--avec pv.max=11` change une valeur simple du modèle ou remplit un champ de `requis`.
+- **En ajouter à une campagne** : `fiche.py modele ID FICHIER.json` (même forme que ci-dessus, sans la clé ; `-` lit l'entrée standard). Rangé dans `secrets/JEU/CAMPAGNE/modeles.json`, il passe avant celui du jeu s'il a le même nom.
+- **Depuis une source en ligne ou un bestiaire** : un script du jeu peut écrire ce JSON. Exemple : `pathfinder/wiki.py "Ogre" --modele`. Expliquer dans `mj.md` où Hemji trouve les chiffres d'un adversaire sans modèle.
+- **Vérifier** : un test du jeu passe chaque modèle à `controler`, comme `test_modeles` dans les deux jeux.
 
 ## `livres/`
 
@@ -54,7 +79,19 @@ Ces textes partent dans le navigateur des joueurs, scénarios compris, et sur Gi
 Fonctions toutes facultatives. Sans ce fichier, seule la commande `des.py libre 2d6+1` existe.
 
 - `commandes(sp, commun)` : ajoute des commandes à `des.py` (`argparse`). Chacune fixe `f`, une fonction qui reçoit les arguments et renvoie `(resultat, texte)`. `outils/commun.py` fournit `de`, `score`, `positif` et `Erreur`.
-- `animation(commande, resultat)` : dés à faire rouler sur le site. `{"groupes": [{"nom", "faces", "des": [{"v": 14, "ok": true}], "texte"}], "verdict", "ton"}`. Tons : `reussite`, `triomphe`, `echec`, `desastre`, `neutre`. Pour une opposition, ajouter `gagnant` (le nom d'un des groupes) à un jet neutre : le site le montre réussi ou manqué selon le côté de `--qui`. Formes dessinées : d4, d6, d8, d10, d12, d20 ; les autres prennent celle du d10.
+- `animation(commande, resultat)` : dés à faire rouler sur le site. `{"groupes": [{"nom", "faces", "des": [{"v": 14, "ok": true}], "texte"}], "verdict", "ton"}`. Tons : `reussite`, `triomphe`, `echec`, `desastre`, `neutre`. Pour une opposition, ajouter `gagnant` (le nom d'un des groupes) à un jet neutre : le site le montre réussi ou manqué du côté du PJ s'il y participe, sinon de `--qui`. Formes dessinées : d4, d6, d8, d10, d12, d20 ; les autres prennent celle du d10.
+- Valeurs lues sur les fiches, pour que `des.py` les prenne lui-même (exemples dans les deux jeux) :
+  - `COMMANDES_FICHE` : commandes concernées ; `COMMANDES_DEUX` : celles qui ont `--nom-a` et `--nom-b`.
+  - `valeur(fiche, nom)` : `(nom exact, valeur)` d'un trait écrit sans chiffre après `--bonus`, `--trait`, `--a` ou `--b`. `commun.trouver_nom` aide à le retrouver.
+  - `arme(fiche, nom)`, `acteur(fiche)`, `cible(fiche)` : arguments à ajouter pour `--arme`, pour celui qui agit et pour `--contre`. Ce que le MJ écrit l'emporte.
+  - `perte(resultat)` : points de la jauge de vie à retirer à la cible.
+  - Les fiches viennent du PJ, des PNJ (`tobie/Trait`) et du combat en cours (`garde-1/Trait`). Le nom écrit dans les jets est celui que le joueur connaît.
 - `presentation(fiche)` : `{"alerte": "texte", "reperes": {"jauge": {"5": "-2"}}}`.
 - `initiative(fiche)` : `(malus, départage)`, ajouté à l'initiative donnée par le MJ, puis valeur qui tranche les égalités.
-- `controler(fiche)` : liste des erreurs trouvées.
+- `controler(fiche)` : liste des erreurs trouvées. Doit accepter une fiche de PNJ sans les champs réservés au PJ.
+
+## Essayer un nouveau jeu
+
+1. Écrire `test_jeu.py` à côté de `jeu.py` : dés imposés, cas limites du livre, modèles. Le lancer : `python3 -m unittest discover -s jeux/JEU`.
+2. Créer une campagne d'essai dans des dossiers à part, sans toucher aux vraies parties : variables `JDR_DONNEES` et `JDR_SECRETS`, puis `outils/partie.py`.
+3. Vérifier `fiche.py valider`, un jet lu sur la fiche, un combat avec un modèle, puis les pages « En jeu », « Scénarios » et « Mon personnage » du site.

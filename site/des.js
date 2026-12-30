@@ -4,6 +4,10 @@ function tonJet(j) {
   if (!a) return "neutre";
   if ((a.ton || "neutre") !== "neutre" || !gagnant) return a.ton || "neutre";
   const camps = (a.groupes || []).map(g => g.nom), qui = (j.qui || "").toLowerCase();
+  // Si le personnage du joueur est en jeu, c'est de son côté qu'on regarde, quoi qu'ait écrit le MJ.
+  const pj = (typeof camp === "undefined" ? "" : camp?.personnage?.nom || "").toLowerCase();
+  const sien = pj && camps.find(n => n && (n.toLowerCase() === pj || ` ${pj} `.includes(` ${n.toLowerCase()} `)));
+  if (sien) return gagnant === sien ? "reussite" : "echec";
   // « Ganji » et « Sire Ganji Saikin » désignent la même personne ; à défaut, le premier camp est celui qui agit.
   const lanceur = camps.find(n => n.toLowerCase() === qui)
     ?? camps.find(n => qui && n && (qui.includes(n.toLowerCase()) || n.toLowerCase().includes(qui))) ?? camps[0];

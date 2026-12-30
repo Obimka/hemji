@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Enregistre ce qui vient d'être joué, en une commande : site, journal, temps, mémoire et notes du MJ.
+
+  tour.py "Liane tient l'arc, le gobelin dort toujours."          la scène affichée (ce que le PJ perçoit)
+          --journal "Liane a volé l'arc du dormeur."               événement marquant, montré au joueur (répétable)
+          --fait "Liane a l'arc du gobelin" gobelin,arc            fait connu du PJ, lu par le joueur, et ses sujets (répétable)
+          --fait-cache "Le coffre est piégé" coffre                fait ignoré du PJ (répétable)
+          --note "Discrétion 17 contre 6. Il ne s'est pas réveillé."   notes du chapitre, réservées au MJ (répétable)
+          --objectif "Trouver la clef" "en cours"                  ajoute un objectif ou change son état : en cours, atteint, perdu
+          --presents tobie,anselme                                 PNJ dans la scène ; "" si le PJ est seul
+          --temps 10min                                            temps écoulé (10min, 3h, 1j6h)
+
+Tout est facultatif, dans n'importe quel ordre. Finit par le contrôle de memoire.py : traiter ce qu'il signale.
+"""
+import argparse
+import sys
+from pathlib import Path
+
+import memoire
+import temps
+from commun import Campagne, Erreur, lire_json
+from fiche import noter
+
+sys.path.append(str(Path(__file__).resolve().parent.parent / "site"))
+ETATS = ("en cours", "atteint", "perdu")
+
+
+def sujets(texte):
+    return [x.strip() for x in texte.split(",") if x.strip()]
+
+
+def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), objectifs=(), presents=None, duree=None):
+    """Vérifie tout avant d'écrire : une erreur ne laisse pas un tour à moitié enregistré."""
+    dossier = c.scenario()
+    s = lire_json(dossier / "scenario.json")
+    for texte, mots in [*faits, *caches]:
+        if not texte.strip() or not sujets(mots):
+            raise Erreur("Un fait demande un texte et au moins un sujet : --fait \"Texte\" sujet1,sujet2.")
+    if not all(x.strip() for x in [*journal, *notes]):
+        raise Erreur("Texte vide dans --journal ou --note.")
+    corps = {}
+    if scene:
+        corps["scene"] = scene
+    if presents is not None:
+        corps["presents"] = sujets(presents)
+    if objectifs:
+        liste = [dict(o) for o in s.get("objectifs", [])]
+        for texte, etat in objectifs:
+            if etat not in ETATS:
+                raise Erreur(f"État d'objectif attendu : {', '.join(ETATS)}. Reçu : « {etat} ».")
+            connu = next((o for o in liste if memoire.simplifier(o["texte"]) == memoire.simplifier(texte)), None)
+            if connu:
+                connu["etat"] = etat
+            else:
+                liste.append({"texte": texte, "etat": etat})
+        corps["objectifs"] = liste
+    if duree:
+        temps.exiger(c)
+        temps.duree(duree)
+    if corps:
+        import serveur   # l'API du site contrôle ce qu'on écrit
+        code, reponse = serveur.appeler("PATCH", f"/api/campagnes/{c.id}/scenarios/actif", corps)
+        if code != 200:
+            raise Erreur(reponse["erreur"])
+    alertes = temps.avancer(c, duree) if duree else []
+    for texte in journal:
+        noter(c, dossier, texte.strip())
+    for liste, connu in ((faits, True), (caches, False)):
+        for texte, mots in liste:
+            memoire.ajouter_fait(c, texte, sujets(mots), connu)
+    if notes:
+        fichier = memoire.notes_du_chapitre(c, dossier, s)
+        fichier.parent.mkdir(parents=True, exist_ok=True)
+        debut = "" if not fichier.exists() or fichier.read_text(encoding="utf-8").endswith("\n") else "\n"
+        with fichier.open("a", encoding="utf-8") as f:
+            f.write(debut + "".join(f"- {n.strip()}\n" for n in notes))
+    return alertes
+
+
+def principal(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("scene", nargs="?")
+    p.add_argument("--journal", action="append", default=[])
+    p.add_argument("--fait", nargs=2, action="append", default=[], metavar=("TEXTE", "SUJETS"))
+    p.add_argument("--fait-cache", nargs=2, action="append", default=[], metavar=("TEXTE", "SUJETS"))
+    p.add_argument("--note", action="append", default=[])
+    p.add_argument("--objectif", nargs=2, action="append", default=[], metavar=("TEXTE", "ETAT"))
+    p.add_argument("--presents")
+    p.add_argument("--temps")
+    a = p.parse_args(argv)
+    if not any(v is not None and v != [] for v in vars(a).values()):
+        p.error("rien à enregistrer.")
+    c = Campagne("active")
+    for m in enregistrer(c, a.scene, a.journal, a.fait, a.fait_cache, a.note, a.objectif, a.presents, a.temps):
+        print(">>", m)
+    print("Enregistré.")
+    # Un combat ouvert est normal en cours de partie.
+    for x in memoire.controler(c):
+        if not x.startswith("Combat encore ouvert"):
+            print("-", x)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(principal())
+    except Erreur as e:
+        sys.exit(str(e))

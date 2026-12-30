@@ -78,6 +78,20 @@ class Regles(unittest.TestCase):
         f["caracs"]["force"] = 6
         self.assertTrue(controler(f))
 
+    def test_modeles(self):
+        """Chaque modèle est une fiche correcte, dont les armes et la défense se lisent."""
+        import jeu
+        from commun import Jeu
+        from fiche import instancier
+        jeu_entier = Jeu(ICI.name)
+        self.assertGreaterEqual(len(jeu_entier.modeles), 5)
+        for ident in jeu_entier.modeles:
+            f = instancier(jeu_entier, ident)
+            self.assertEqual(jeu.controler(f), [], ident)
+            self.assertTrue(f["description"] and jeu.cible(f) and f["armes"], ident)
+            for a in f["armes"]:
+                self.assertIn("--puissance", jeu.arme(f, a["nom"]), ident)
+
     def test_tirages(self):
         tous = [10 * x + y for x in range(1, 7) for y in range(1, 7)]
         for profil in PROFILS:

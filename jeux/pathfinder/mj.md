@@ -53,7 +53,14 @@ Détail : `regles/univers.md`.
 
 ## Dés
 
+Un trait sans chiffre est lu sur la fiche du PJ, `tobie/Perception` sur celle d'un PNJ. `gobelin-1/Perception` sur celle d'un combattant ajouté avec `--modele`. Avec un chiffre, rien n'est lu : c'est pour les figurants sans modèle. Une caractéristique donne son modificateur.
+
 ```bash
+python3 outils/des.py test --bonus Discrétion --dd 15 --raison "Longer le mur"
+python3 outils/des.py oppose --a Perception:-1 --mod-a endormi:-10 --b Discrétion --nom-a "Le gobelin" --raison "Approcher"
+python3 outils/des.py attaque --arme "gobelin-1/Épée courte" --contre pj --raison "Riposter"
+python3 outils/des.py attaque --arme Rapière --contre gobelin --ca 16 --sournoise 1d6 --raison "Frapper le gobelin"
+python3 outils/des.py attaque --bonus Épieu:2 --degats 1d6 --contre pj --qui "Le gobelin" --raison "Riposter"
 python3 outils/des.py test --bonus Perception:5 --dd 15 --mod porte:-5 --qui "Nom" --raison "Écouter à la porte"
 python3 outils/des.py test --bonus Sabotage:9 --dd 25 --faire 20 --qui "Nom" --raison "Crocheter sans se presser"
 python3 outils/des.py sauvegarde --bonus Réflexes:6 --dd 14 --qui "Nom" --raison "Éviter les flammes"
@@ -68,6 +75,7 @@ python3 outils/des.py test --bonus Constitution:3 --mod "pv négatifs:-4" --dd 1
 - Avant un jet du PJ, annonce la compétence, son bonus, ce qui le compose et le DD, sauf si le connaître dévoilerait un secret.
 - `oppose` : **A** doit dépasser **B**. Pour la Discrétion, A est l'observateur.
 - Perception passive, pièges, mensonges : `--secret`.
+- `--contre QUI` : retire les dégâts dans le combat en cours. La CA vient de la fiche ; donne `--ca` pour un figurant sans modèle, ou pour la CA de contact. Dégâts non létaux : à reporter à la main.
 - Attaque à outrance : une commande par attaque.
 - `--rate 20` dans la pénombre, `--rate 50` contre une cible invisible. `--reduction` pour la RD de la cible.
 - Mécanismes à rappeler la première fois : DD, faire 10 et 20, actions du round, attaque d'opportunité, critique, prise en tenaille, sauvegardes, emplacements de sorts, mourant, points héroïques.
@@ -75,7 +83,8 @@ python3 outils/des.py test --bonus Constitution:3 --mod "pv négatifs:-4" --dd 1
 ## Combat et temps
 
 - Initiative tirée **une fois** : `combat.py round pj=17 gobelin=12`. Ensuite `combat.py round` sans valeur garde l'ordre. Un round dure 6 secondes.
-- Figurants : `--vie` = pv de la page du monstre. Un PNJ nommé à 0 sort du combat ; s'il est utile, il est mourant, pas mort.
+- Avec un plan, `deplacer` permet une action de mouvement par round (la vitesse de la fiche ; figurants : 9 m, sinon `ajouter … --vitesse 6`). Double mouvement : `--max` et le double de la vitesse ; course ou charge : `--max` selon les règles ; pas de placement : `--max 1,5`. L'outil ne gère ni la portée, ni l'allonge, ni les attaques d'opportunité.
+- Adversaires : `combat.py ajouter gobelin --modele gobelin --nombre 2`. **Tout monstre du wiki** devient un modèle de la campagne en une ligne : `python3 jeux/pathfinder/wiki.py "Ogre" --modele | python3 outils/fiche.py modele ogre -`. Lis ensuite sa page pour ses capacités spéciales. Une réduction de dégâts, écrite dans `defenses`, se donne avec `--reduction`. Figurant sans modèle : `--vie` = pv de sa page. Un PNJ nommé à 0 sort du combat ; s'il est utile, il est mourant, pas mort.
 - Un ennemi doué de raison fuit ou se rend quand il perd.
 - Durées de sorts : `temps.py`. Nouvelle journée : préparer les sorts, renouveler les compteurs.
 

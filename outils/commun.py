@@ -20,6 +20,7 @@ import re
 import sys
 import tempfile
 import time
+import unicodedata
 from datetime import datetime, timedelta
 from functools import cached_property, lru_cache
 from pathlib import Path
@@ -172,6 +173,18 @@ def score(texte):
         raise argparse.ArgumentTypeError("format attendu : 7 ou Dextérité:7")
 
 
+def trouver_nom(noms, cherche):
+    """Le nom d'une fiche désigné par le MJ : exact, sinon seul à commencer ainsi, sans accent ni majuscule."""
+    def plat(t):
+        return "".join(x for x in unicodedata.normalize("NFKD", t) if not unicodedata.combining(x)).lower().strip()
+    exacts = [n for n in noms if plat(n) == plat(cherche)]
+    proches = exacts or [n for n in noms if plat(cherche) and plat(n).startswith(plat(cherche))]
+    if len(proches) != 1:
+        raise Erreur(f"« {cherche} » : {'plusieurs réponses' if proches else 'absent de la fiche'}. "
+                     f"Donner sa valeur ({cherche}:N) ou choisir parmi : {', '.join(proches or noms)}.")
+    return proches[0]
+
+
 def positif(texte):
     n = int(texte)
     if not 0 <= n <= 100:
@@ -191,6 +204,11 @@ class Jeu:
     @cached_property
     def manifeste(self):
         return lire_json(self.dossier / "jeu.json")
+
+    @cached_property
+    def modeles(self):
+        """Fiches types des adversaires et des PNJ courants, facultatives : voir jeux/LISEZMOI.md."""
+        return lire_json(self.dossier / "modeles.json", {})
 
     @cached_property
     def module(self):

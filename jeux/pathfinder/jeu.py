@@ -14,7 +14,7 @@
 """
 import re
 
-from commun import Erreur, de, positif, score
+from commun import Erreur, de, positif, score, trouver_nom
 
 CARACS = ["force", "dexterite", "constitution", "intelligence", "sagesse", "charisme"]
 SAUVEGARDES = ["vigueur", "reflexes", "volonte"]
@@ -86,6 +86,48 @@ def controler(f):
         except Erreur as e:
             err.append(f"arme {a.get('nom', '?')} : {e}")
     return err
+
+
+# ---------- Valeurs lues sur les fiches (outils/des.py) ----------
+COMMANDES_FICHE = ("test", "sauvegarde", "manoeuvre", "oppose", "attaque")
+COMMANDES_DEUX = ("oppose",)
+NOMS_CARACS = dict(zip(CARACS, ["Force", "Dextérité", "Constitution", "Intelligence", "Sagesse", "Charisme"]))
+NOMS_SAUVEGARDES = dict(zip(SAUVEGARDES, ["Vigueur", "Réflexes", "Volonté"]))
+
+
+def premier(texte):
+    """« +6/+1 » : l'attaque principale."""
+    m = re.match(r"\s*([+-]?\d+)", str(texte))
+    if not m:
+        raise Erreur(f"Bonus illisible sur la fiche : « {texte} ».")
+    return int(m[1])
+
+
+def valeur(f, nom):
+    v = {NOMS_CARACS[k]: modificateur(x) for k, x in f.get("caracs", {}).items() if k in NOMS_CARACS}
+    v |= {NOMS_SAUVEGARDES[k]: x for k, x in f.get("sauvegardes", {}).items() if k in NOMS_SAUVEGARDES}
+    v |= {a["nom"]: a.get("attaque", "") for a in f.get("armes", [])}
+    if "bmo" in f:
+        v["Manœuvre"] = f["bmo"]
+    v |= f.get("competences", {})
+    nom = trouver_nom(list(v), nom)
+    return nom, premier(v[nom])
+
+
+def arme(f, nom):
+    armes = {a["nom"]: a for a in f.get("armes", [])}
+    a = armes[trouver_nom(list(armes), nom)]
+    return ["--bonus", f"{a['nom']}:{premier(a.get('attaque', ''))}", "--degats", a["degats"], "--critique", a.get("critique", "x2")]
+
+
+def cible(f):
+    ca = f.get("ca", {}).get("totale")
+    return [] if ca is None else ["--ca", str(ca)]
+
+
+def perte(r):
+    """Points de vie à retirer ; les dégâts non létaux se comptent à part."""
+    return 0 if r.get("non_letal") else r.get("degats", 0)
 
 
 # ---------- Commandes ----------

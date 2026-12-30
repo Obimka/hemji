@@ -1,0 +1,207 @@
+"""Jets lus sur la fiche, dommages reportés, et tour enregistré en une commande."""
+import contextlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+TMP = tempfile.TemporaryDirectory()
+BASE = Path(TMP.name)
+RACINE = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(RACINE / "outils"), str(RACINE / "site")]
+
+import combat  # noqa: E402
+import commun  # noqa: E402
+import des  # noqa: E402
+import fiche  # noqa: E402
+import memoire  # noqa: E402
+import partie  # noqa: E402
+import temps  # noqa: E402
+import tour  # noqa: E402
+from commun import Erreur, lire_json  # noqa: E402
+
+# Un petit jeu inventé : un trait, une arme, des points de vie.
+JEU = '''
+from commun import trouver_nom, score
+COMMANDES_FICHE = ("frapper", "opposer")
+COMMANDES_DEUX = ("opposer",)
+def valeur(f, nom):
+    nom = trouver_nom(list(f["traits"]), nom)
+    return nom, f["traits"][nom]
+def arme(f, nom):
+    return ["--bonus", f"{nom}:4", "--degats", "3"]
+def cible(f):
+    return ["--ca", str(f["ca"])] if "ca" in f else []
+def perte(r):
+    return r["degats"]
+def commandes(sp, commun):
+    s = sp.add_parser("frapper", parents=[commun])
+    s.add_argument("--bonus", type=score, required=True)
+    s.add_argument("--degats", type=int, default=0)
+    s.add_argument("--ca", type=int, required=True)
+    s.set_defaults(f=lambda a: ({"degats": a.degats if a.bonus[1] >= a.ca else 0}, f"{a.bonus} contre {a.ca}"))
+    s = sp.add_parser("opposer", parents=[commun])
+    for c in "ab":
+        s.add_argument(f"--{c}", type=score, required=True)
+        s.add_argument(f"--nom-{c}", default=c)
+    s.set_defaults(f=lambda a: ({}, f"{a.nom_a} {a.a} {a.nom_b} {a.b}"))
+'''
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(setattr, commun, "JEUX", commun.JEUX)
+        self.addCleanup(commun._DOSSIERS.set, commun._DOSSIERS.get())
+        dossier = Path(tempfile.mkdtemp(dir=BASE))
+        commun.JEUX = dossier / "jeux"
+        commun.utiliser_dossiers(dossier / "donnees", dossier / "secrets")
+        commun.ecrire_json(commun.JEUX / "essai/jeu.json", {"nom": "Essai", "jauge_astre": "pv", "jauges": {
+            "pv": {"nom": "PV", "valeur": "pv.a", "max": "pv.m", "perte_bornee": True}}})
+        (commun.JEUX / "essai/jeu.py").write_text(JEU, encoding="utf-8")
+        self.c = partie.creer_campagne("une", "Une", jeu="essai")
+        partie.creer_scenario(self.c, "s1", "Premier")
+        commun.ecrire_json(self.c.fiche_connue("pj"), {"nom": "Vala", "ca": 5, "pv": {"a": 8, "m": 8},
+                                                       "traits": {"Discrétion": 8, "Tir": 2, "Tir (arc)": 6}})
+
+    def lancer(self, *argv):
+        with contextlib.redirect_stdout(io.StringIO()) as sortie:
+            des.principal(list(argv))
+        return sortie.getvalue()
+
+
+class Fiche(Base):
+    def test_traits(self):
+        t = self.lancer("opposer", "--a", "discretion", "--b", "Perception:-1", "--nom-b", "Garde")
+        self.assertIn("Vala ('Discrétion', 8) Garde ('Perception', -1)", t)
+        self.assertIn("[Vala]", t)
+        self.assertIn("('Tir', 2)", self.lancer("opposer", "--a", "Tir", "--b", "1"))        # nom exact d'abord
+        with self.assertRaisesRegex(Erreur, "absent de la fiche.*Discrétion"):
+            self.lancer("opposer", "--a", "Nage", "--b", "1")
+
+    def test_dommages(self):
+        k = combat.Combat(self.c, nouveau="Rixe")
+        k.ajouter("pj")
+        k.ajouter("garde", figurant="Garde", vie=6)
+        k.enregistrer()
+        self.assertIn("garde perd 3, reste 3/6", self.lancer("frapper", "--arme", "Hache", "--contre", "garde", "--ca", "4"))
+        self.assertIn("Rien à retirer", self.lancer("frapper", "--arme", "Hache", "--contre", "garde", "--ca", "9"))
+        # Contre une fiche, la défense est lue ; ce que le MJ écrit l'emporte.
+        self.assertIn("contre 5", self.lancer("frapper", "--bonus", "Griffe:7", "--degats", "2", "--contre", "pj"))
+        self.assertIn("contre 9", self.lancer("frapper", "--bonus", "Griffe:7", "--degats", "2", "--contre", "pj", "--ca", "9"))
+        self.assertEqual(lire_json(self.c.fiche_connue("pj"))["pv"]["a"], 6)
+        with self.assertRaisesRegex(Erreur, "Combattant inconnu"):
+            self.lancer("frapper", "--arme", "Hache", "--contre", "personne", "--ca", "4")
+
+    def avec_modele(self):
+        commun.ecrire_json(commun.JEUX / "essai/modeles.json", {"garde": {"nom": "Garde", "fiche": {
+            "ca": 6, "pv": {"m": 5}, "traits": {"Guet": 3}}}})
+        return commun.Campagne("une")
+
+    def test_modeles(self):
+        c = self.avec_modele()
+        k = combat.Combat(c, nouveau="Rixe")
+        k.ajouter("pj")
+        k.ajouter("garde", modele="garde", nombre=2)
+        k.ajouter("chef", modele="garde", figurant="Chef", avec=[("pv.m", "9"), ("ca", "8")])
+        k.enregistrer()
+        self.assertEqual([k.vie(k.trouver(x)) for x in ("garde-1", "garde-2", "chef")], [(5, 5), (5, 5), (9, 9)])
+        # La fiche du combat sert aux jets : défense de la cible, traits et armes de l'adversaire.
+        self.assertIn("contre 6", self.lancer("frapper", "--bonus", "Tir (arc)", "--degats", "2", "--contre", "garde-2"))
+        self.assertIn("contre 8", self.lancer("frapper", "--bonus", "1", "--contre", "chef"))
+        k = combat.Combat(c)
+        self.assertEqual([k.vie(k.trouver(x))[0] for x in ("garde-1", "garde-2")], [5, 3])
+        self.assertIn("Garde 1 ('Guet', 3) Vala", self.lancer("opposer", "--a", "garde-1/guet", "--b", "Discrétion"))
+        with self.assertRaisesRegex(Erreur, "Combattants : pj, garde-1"):
+            self.lancer("opposer", "--a", "garde/guet", "--b", "1")
+        self.assertNotIn("Guet", k.public.read_text(encoding="utf-8"))   # rien de chiffré côté joueur
+        with self.assertRaisesRegex(Erreur, "Modèle inconnu.*garde.*fiche.py modele"):
+            k.ajouter("x", modele="ogre")
+        # Un modèle propre à la campagne lève la limite, côté MJ seulement.
+        fiche.ajouter_modele(c, "ogre", {"nom": "Ogre", "fiche": {"ca": 9, "pv": {"m": 30}, "traits": {"Massue": 7}}})
+        k.ajouter("ogre", modele="ogre")
+        self.assertEqual(k.vie(k.trouver("ogre")), (30, 30))
+        self.assertEqual(set(fiche.modeles(c)), {"garde", "ogre"})
+        self.assertTrue((c.secrets / "modeles.json").exists())
+        for mauvais in ({}, {"nom": "Vide", "fiche": {}}, {"nom": "Texte", "fiche": "x"}):
+            with self.assertRaises(Erreur):
+                fiche.ajouter_modele(c, "vide", mauvais)
+
+    def test_fiche_creee(self):
+        c = self.avec_modele()
+        f = fiche.creer(c, "tobie", "garde", "Tobie Rusk", "Un garde las.", [("pv.m", "8"), ("ca", "7")])
+        self.assertEqual((f["nom"], f["ca"], f["pv"]), ("Tobie Rusk", 7, {"m": 8, "a": 8}))
+        self.assertFalse(c.fiche_connue("tobie").exists())
+        self.assertEqual(c.jeu.modeles["garde"]["fiche"]["pv"], {"m": 5})   # le modèle reste intact
+        for mauvais in ([("cb", "7")], [("ca", "haute")], [("pv", "8")]):
+            with self.assertRaises(Erreur):
+                fiche.creer(c, "autre", "garde", "Autre", None, mauvais)
+        with self.assertRaisesRegex(Erreur, "déjà une fiche"):
+            fiche.creer(c, "tobie", "garde", "Tobie")
+        # Un PNJ secret ne donne jamais son nom à la liste publique des jets.
+        with self.assertRaisesRegex(Erreur, "ne connaît pas"):
+            self.lancer("opposer", "--a", "tobie/guet", "--b", "Discrétion")
+        self.assertNotIn("Tobie", self.lancer("opposer", "--a", "tobie/guet", "--b", "Discrétion", "--nom-a", "Une ombre"))
+        self.assertIn("Tobie", self.lancer("opposer", "--a", "tobie/guet", "--b", "Discrétion", "--secret"))
+        k = combat.Combat(c, nouveau="Rixe")
+        k.ajouter("tobie", nom="Homme masqué")
+        k.enregistrer()
+        self.assertIn("Homme masqué", self.lancer("opposer", "--a", "tobie/guet", "--b", "Discrétion"))
+        jets = (c.scenario() / "jets.jsonl").read_text(encoding="utf-8")
+        self.assertNotIn("Tobie", jets)
+        self.assertIn("Une ombre", jets)
+
+    def test_vrais_jeux(self):
+        """Les fiches prêtes à jouer donnent des commandes que chaque jeu accepte."""
+        for ident, jets in {"pathfinder": [("test", "--bonus", "{}", "--dd", "10")], "in-nomine-satanis": [("test", "--trait", "{}")]}.items():
+            jeu = commun.Jeu.__new__(commun.Jeu)
+            jeu.id, jeu.dossier = ident, RACINE / "jeux" / ident
+            for chemin in (jeu.dossier / "pretires").glob("*/personnage.json"):
+                f = lire_json(chemin)
+                commun.ecrire_json(self.c.fiche_connue("pj"), f)
+                for trait in f.get("competences") or f["talents"]:
+                    for j in jets:
+                        argv, _ = des.completer(jeu, [x.format(trait) for x in j])
+                        des.analyseur(jeu).parse_args(argv)
+                for a in f["armes"]:
+                    argv, _ = des.completer(jeu, ["attaque", "--arme", a["nom"], *jeu.appeler("cible", f)])
+                    des.analyseur(jeu).parse_args(argv)
+
+
+class Tour(Base):
+    def test_tout(self):
+        temps.fixer(self.c, "2003-04-01", "10:00")
+        s = self.c.scenario()
+        with contextlib.redirect_stdout(io.StringIO()) as sortie:
+            tour.principal(["Vala est seule.", "--journal", "Vala a fui.", "--fait", "Le duc boite", "duc, jambe",
+                            "--fait-cache", "Le duc ment", "duc", "--note", "Jet raté.", "--note", "Pluie.",
+                            "--objectif", "Trouver la clef", "en cours", "--temps", "10min"])
+        self.assertIn("Enregistré", sortie.getvalue())
+        d = lire_json(s / "scenario.json")
+        self.assertEqual((d["scene"], d["journal"][0]["texte"], d["objectifs"]),
+                         ("Vala est seule.", "Vala a fui.", [{"texte": "Trouver la clef", "etat": "en cours"}]))
+        self.assertEqual([f["connu"] for f in memoire.lire_faits(self.c)], [True, False])
+        self.assertEqual(memoire.notes_du_chapitre(self.c, s, d).read_text(encoding="utf-8"), "- Jet raté.\n- Pluie.\n")
+        self.assertIn("10 h 10", temps.presenter(self.c)["texte"])
+        # Rien de secret côté joueur.
+        self.assertNotIn("duc ment", json.dumps(d, ensure_ascii=False))
+        tour.enregistrer(self.c, objectifs=[("trouver la clef", "atteint")])
+        self.assertEqual(lire_json(s / "scenario.json")["objectifs"], [{"texte": "Trouver la clef", "etat": "atteint"}])
+
+    def test_erreur_sans_rien_ecrire(self):
+        s = self.c.scenario() / "scenario.json"
+        avant = s.read_text(encoding="utf-8")
+        for mauvais in ({"objectifs": [("Clef", "fini")]}, {"faits": [("Le duc boite", "")]}, {"presents": "inconnu"},
+                        {"duree": "10min"}):   # date de l'univers non fixée
+            with self.assertRaises(Erreur):
+                tour.enregistrer(self.c, scene="Autre", journal=["Trace"], **mauvais)
+        self.assertEqual(s.read_text(encoding="utf-8"), avant)
+        self.assertEqual(memoire.lire_faits(self.c), [])
+        with mock.patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit):
+            tour.principal([])
+
+
+if __name__ == "__main__":
+    unittest.main()

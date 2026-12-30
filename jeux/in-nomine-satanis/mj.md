@@ -47,7 +47,13 @@ Détail et pages : `regles/univers.md`.
 
 ## Dés
 
+Un trait sans chiffre est lu sur la fiche du PJ, `tobie/Défense` sur celle d'un PNJ, `policier-1/Défense` sur celle d'un combattant ajouté avec `--modele`. La Foi, le camp et le malus des blessures ouvertes de celui qui agit s'ajoutent alors tout seuls : **ne les remets pas**.
+
 ```bash
+python3 outils/des.py test --trait Discrétion --mod nuit:2 --raison "Passer derrière le vigile"
+python3 outils/des.py oppose --a Baratin --b "Volonté:2+" --nom-b "Le vigile"
+python3 outils/des.py attaque --arme "Canne-épée" --contre vigile --raison "Le faire taire"
+python3 outils/des.py attaque --arme "vigile/Matraque" --contre pj --non-letal --raison "Riposter"
 python3 outils/des.py test --trait "Discrétion:3+" --mod nuit:2 --foi 2 --camp mal --qui "Nom" --raison "Passer derrière le vigile"
 python3 outils/des.py test --trait "Intrusion:2+" --difficulte tres-difficile --risque 1 --foi 2 --qui "Nom" --raison "Forcer le coffre"
 python3 outils/des.py oppose --a "Baratin:4" --b "Volonté:2+" --foi 2+ --nom-a "Nom" --nom-b "Le vigile"
@@ -63,13 +69,14 @@ python3 outils/des.py tirage corrupteur --camp mal
 - `--camp` et `--camp-b` : `mal`, `bien` ou `humain`. Ils décident de l'effet d'un **111** (Dieu) ou d'un **666** (Satan) : à raconter en grand, et à noter dans le journal.
 - `--foi` : Foi ou Chance du personnage. `--force` au contact seulement. `--bl` : seuil de blessure légère de la cible, visible sur sa fiche.
 - Défense : possible contre un tir aussi. Sans `--b`, la cible ne se défend pas ; ajoute `--mod contact:4` au contact, `--mod bout-portant:6` à bout portant.
+- `--contre QUI` : retire les PF dans le combat en cours. Son seuil `--bl`, sa Défense et sa protection viennent de sa fiche ; donne-les pour un figurant sans modèle. `--arme` ajoute la Force tout seul au contact : **ne la remets pas**. La blessure elle-même reste à noter : `combat.py effet` ou `blessures` de la fiche.
 - Déduis les PP dès que le pouvoir est tenté, même s'il échoue.
 - Mécanismes à rappeler la première fois : D666 et RU, niveaux « + », MR, prise de risque, doubles et triples, 111 et 666, seuils de blessure, PP et leur récupération, invocation.
 
 ## Combat et temps
 
 - Un round de `combat.py` = une seconde. Le livre n'a pas d'initiative chiffrée : donne **10** au PJ et à ses alliés, **5** aux adversaires ; l'inverse si l'adversaire a surpris le PJ.
-- Figurants : `--vie` = leurs PF. Une attaque retire les PF indiqués ; ajoute `combat.py effet QUI "Blessure grave (-2)"`. Les seuils des figurants sont en `REGLES.md`, section 6.
+- Adversaires : `combat.py ajouter vigile --modele policier --figurant "Vigile"`. Leurs pouvoirs restent à choisir. Pour tout autre profil (videur, prêtre exorciste, bête des Marches…), écris un modèle : pars d'une fiche de `modeles.json`, change caractéristiques, talents et armes (`REGLES.md`, sections 3 et 6), puis `fiche.py modele ID FICHIER.json`, qui vérifie les PF et les seuils et donne les bons s'ils sont faux. Sans modèle, `--vie` = leurs PF. Une attaque retire les PF indiqués ; ajoute `combat.py effet QUI "Blessure grave (-2)"`. Les seuils des figurants sont en `REGLES.md`, section 6.
 - Mort subite d'un humain, fuite, reddition : `combat.py sortir QUI`.
 - Un combat dure quelques secondes ; ses conséquences (police, témoins, rapport à rendre), des jours.
 - Calendrier réel. Commence au printemps 2003, sauf envie contraire du joueur.

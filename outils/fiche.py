@@ -4,6 +4,10 @@
   fiche.py ajuster QUI JAUGE=N…  exemple : ajuster pj sante=-3
   fiche.py compteur QUI NOM N    munitions, charges… : 6/6 fixe, -1 dépense, +2 ajoute
   fiche.py etat QUI
+  fiche.py modeles               fiches types du jeu et de la campagne : des points de départ, pas une limite
+  fiche.py modele ID FICHIER     ajoute à la campagne une fiche type ({"nom", "source", "fiche"} en JSON ; - : entrée standard)
+  fiche.py creer ID --modele garde --nom "Tobie Rusk" [--description "…"] [--avec ca.totale=16 pv.max=11 …]
+                                 fiche d'un PNJ nommé, rangée côté MJ ; le reste vient du modèle
   fiche.py reveler ID            PNJ rencontré : sa fiche et son portrait passent côté joueur
   fiche.py note "Texte"          journal du scénario en cours, visible sur le site
   fiche.py valider               contrôle toutes les fiches, portraits compris
@@ -11,10 +15,13 @@
 Les jauges disponibles sont définies par le jeu (jeux/JEU/jeu.json, « jauges »).
 """
 import argparse
+import copy
+import json
 import re
 import sys
+from pathlib import Path
 
-from commun import Campagne, Erreur, ecrire_json, lire_json, maintenant
+from commun import Campagne, Erreur, ecrire_json, lire_json, maintenant, verifier_id
 
 
 def lire_champ(f, chemin):
@@ -28,6 +35,69 @@ def ecrire_champ(f, chemin, valeur):
     for p in parents:
         f = f.setdefault(p, {})
     f[cle] = valeur
+
+
+def modeles(c):
+    """Fiches types du jeu, puis celles que le MJ a ajoutées à la campagne (côté MJ)."""
+    return {**c.jeu.modeles, **lire_json(c.secrets / "modeles.json", {})}
+
+
+def ajouter_modele(c, ident, m):
+    verifier_id(ident)
+    if not isinstance(m, dict) or not m.get("nom") or not isinstance(m.get("fiche"), dict):
+        raise Erreur('Modèle attendu : {"nom": "Ogre", "source": "…", "fiche": {…}}.')
+    f = instancier(c.jeu, ident, connus={ident: m})
+    vie = c.jeu.manifeste.get("jauges", {}).get(c.jeu.manifeste.get("jauge_astre"), {})
+    if vie.get("max") and not lire_champ(f, vie["max"]):
+        raise Erreur(f"Le modèle doit donner {vie['max']} ({vie['nom']}).")
+    propres = lire_json(c.secrets / "modeles.json", {})
+    ecrire_json(c.secrets / "modeles.json", {**propres, ident: m})
+    return f
+
+
+def paires(textes):
+    if faux := [x for x in textes if "=" not in x]:
+        raise Erreur(f"Format attendu : champ=valeur, et non {faux[0]!r}.")
+    return [x.split("=", 1) for x in textes]
+
+
+def instancier(jeu, modele, nom=None, changements=(), connus=None):
+    """Fiche neuve tirée d'un modèle du jeu, jauges pleines. changements : [("ca.totale", "16")]."""
+    connus = jeu.modeles if connus is None else connus
+    if modele not in connus:
+        raise Erreur(f"Modèle inconnu : {modele}. Modèles : {', '.join(connus) or 'aucun'}. En ajouter un : fiche.py modele.")
+    m = connus[modele]
+    f = {"nom": nom or m["nom"], **copy.deepcopy(m["fiche"])}
+    for chemin, valeur in changements:
+        avant = lire_champ(f, chemin)
+        if avant is None and chemin in jeu.manifeste.get("requis", []):
+            avant = ""   # exigé par le jeu, mais que le modèle ne peut pas deviner
+        if avant is None or isinstance(avant, (dict, list)):
+            raise Erreur(f"« {chemin} » n'est pas une valeur simple du modèle {modele}.")
+        if isinstance(avant, int):
+            if not re.fullmatch(r"[+-]?\d+", valeur):
+                raise Erreur(f"{chemin} : nombre attendu.")
+            valeur = int(valeur)
+        ecrire_champ(f, chemin, valeur)
+    for jauge in jeu.manifeste.get("jauges", {}).values():
+        maxi = lire_champ(f, jauge["max"]) if jauge.get("max") else None
+        if maxi is not None:
+            ecrire_champ(f, jauge["valeur"], maxi)
+    if err := jeu.appeler("controler", f, defaut=[]):
+        raise Erreur("Fiche incorrecte : " + " ; ".join(err))
+    return f
+
+
+def creer(c, ident, modele, nom, description=None, changements=()):
+    """Fiche d'un PNJ nommé, côté MJ jusqu'à « reveler »."""
+    chemin = c.secrets / "pnj" / f"{verifier_id(ident)}.json"
+    if ident == "pj" or chemin.exists() or c.fiche_connue(ident).exists():
+        raise Erreur(f"« {ident} » a déjà une fiche.")
+    f = {"type": "pnj", **instancier(c.jeu, modele, nom, changements, modeles(c))}
+    if description:
+        f["description"] = description
+    ecrire_json(chemin, f)
+    return f
 
 
 def ajuster(jeu, f, cle, delta):
@@ -178,6 +248,16 @@ def principal():
     s.add_argument("qui")
     s.add_argument("nom")
     s.add_argument("valeur")
+    sp.add_parser("modeles")
+    s = sp.add_parser("creer")
+    s.add_argument("qui")
+    s.add_argument("--modele", required=True)
+    s.add_argument("--nom", required=True)
+    s.add_argument("--description", help="lue par le joueur une fois le PNJ révélé")
+    s.add_argument("--avec", nargs="+", default=[], metavar="CHAMP=VALEUR")
+    s = sp.add_parser("modele")
+    s.add_argument("qui")
+    s.add_argument("fichier")
     sp.add_parser("reveler").add_argument("qui")
     sp.add_parser("etat").add_argument("qui")
     sp.add_parser("note").add_argument("texte")
@@ -198,6 +278,22 @@ def principal():
         compter(f, a.nom, a.valeur)
         ecrire_json(chemin, f)
         print(f"{f['nom']}, {a.nom} : {f['compteurs'][a.nom]['reste']}/{f['compteurs'][a.nom]['max']}")
+    elif a.cmd == "modeles":
+        for ident, m in modeles(c).items():
+            print(f"{ident} : {m['nom']} ({m.get('source', 'sans source')})")
+        print("Rien d'approchant ? En ajouter un à la campagne : fiche.py modele ID FICHIER.json (voir le mj.md du jeu).")
+    elif a.cmd == "modele":
+        try:
+            m = json.loads(sys.stdin.read() if a.fichier == "-" else Path(a.fichier).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            raise Erreur(f"Modèle illisible : {e}")
+        ajouter_modele(c, a.qui, m)
+        print(f"{m['nom']} : modèle ajouté à la campagne. combat.py ajouter {a.qui} --modele {a.qui}")
+    elif a.cmd == "creer":
+        f = creer(c, a.qui, a.modele, a.nom, a.description, paires(a.avec))
+        print(f"{f['nom']} : fiche créée côté MJ. Portrait : python3 outils/portrait.py {a.qui} \"description en anglais\"")
+        for x in controler(c.jeu, a.qui, f, c.secrets):
+            print("-", x)
     elif a.cmd == "reveler":
         print(reveler(c, a.qui))
     elif a.cmd == "etat":

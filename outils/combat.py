@@ -5,6 +5,8 @@
   combat.py ajouter pj                               personnage qui a une fiche
   combat.py ajouter baron --nom "Homme masqué"       identité cachée : seul ce nom est montré
   combat.py ajouter garde --figurant "Garde" --vie 9 --nombre 3 [--camp ennemi|allié|neutre]
+  combat.py ajouter garde --modele garde --nombre 3  adversaires d'un modèle : vie, défense, armes
+                                                     (liste : fiche.py modeles ; --avec ca.totale=16 pour adapter)
   combat.py round pj=8 garde-1=5 …                   nouveau round, avec les initiatives de base
   combat.py suivant                                  au combattant suivant
   combat.py toucher QUI N        combat.py soigner QUI N
@@ -14,15 +16,26 @@
   combat.py                                          état complet, pour le MJ
   combat.py fin ["Résumé pour le journal"]
 
+Avec un plan du lieu (lieu.py plan), facultatif :
+  combat.py plan [LIEU]                              montre le combat sur ce plan (sans LIEU : celui de la scène)
+  combat.py ajouter garde … --piece nef              ajoute et place d'un coup
+  combat.py placer QUI PIECE [X,Y]                   met en place, sans compter de déplacement
+  combat.py deplacer QUI PIECE                       va dans une pièce
+  combat.py deplacer QUI --vers CIBLE [--max 18]     va au contact d'un combattant, vers une pièce, un repère ou X,Y
+Les distances et les chemins sont calculés. Qui est dans une pièce non découverte est caché au joueur ;
+déplacer le PJ découvre les pièces où il passe.
+
 La vie exacte des adversaires reste côté MJ : le joueur voit « indemne », « blessé »…
 Les blessures sont retirées de l'initiative si le jeu le prévoit.
 """
 import argparse
 import re
 import sys
+from functools import cached_property
 
-from commun import Campagne, Erreur, ecrire_json, lire_json, verifier_id
-from fiche import ajuster, lire_champ, noter
+from commun import Campagne, Erreur, ecrire_json, lire_json, maintenant, verifier_id
+from fiche import ajuster, ecrire_champ, instancier, lire_champ, modeles, noter, paires
+from plan import Grille, Reglage, centrer_porte, chemins_plan, etendue, montrer_plan, verifier_plan, voisines
 
 
 class Combat:
@@ -37,6 +50,7 @@ class Combat:
             raise Erreur("Le jeu doit définir « jauge_astre » : une jauge de vie avec un maximum.")
         self.jauge = jauge
         self.d = lire_json(self.secret)
+        self.essai = False   # vrai : calculer un déplacement sans rien écrire
         if nouveau:
             if self.d:
                 raise Erreur(f"Un combat est en cours : {self.d['titre']}. Le clore avec « combat.py fin ».")
@@ -59,22 +73,27 @@ class Combat:
         f = self.fiche(x)[1]
         return lire_champ(f, self.jauge["valeur"]), lire_champ(f, self.jauge["max"])
 
-    def ajouter(self, ident, nom=None, camp=None, figurant=None, vie=None, nombre=1):
+    def ajouter(self, ident, nom=None, camp=None, figurant=None, vie=None, nombre=1, piece=None, vitesse=None, modele=None, avec=()):
+        ici = (self.vu or {}).get("ici")
+        if self.d.get("plan") and not piece and not (ident == "pj" and ici in self.vues):
+            # Sinon, le joueur le verrait avant qu'on ne le cache dans une pièce non découverte.
+            raise Erreur(f"Le combat a un plan : dire où est {ident}, avec --piece. Pièces : {self.nommer_pieces()}.")
         presents = {x["id"] for x in self.d["combattants"]}
+        if modele:
+            type_ = instancier(self.jeu, modele, None, avec, modeles(self.c))
+            figurant, vie = figurant or type_["nom"], vie or lire_champ(type_, self.jauge["max"])
         if figurant:
             if not vie or vie < 1 or not 1 <= nombre <= 20:
                 raise Erreur("Un figurant demande --vie, et --nombre entre 1 et 20.")
             verifier_id(ident)
             if ident == "pj" or self.c.fiche_connue(ident).exists() or (self.c.secrets / "pnj" / f"{ident}.json").exists():
-                raise Erreur(f"« {ident} » a déjà une fiche : l'ajouter sans --figurant.")
+                raise Erreur(f"« {ident} » a déjà une fiche : l'ajouter sans --figurant ni --modele.")
             nouveaux = []
             for i in range(1, nombre + 1):
-                f = {"nom": figurant if nombre == 1 else f"{figurant} {i}"}
+                n = figurant if nombre == 1 else f"{figurant} {i}"
+                f = instancier(self.jeu, modele, n, avec, modeles(self.c)) if modele else {"nom": n}
                 for champ in ("valeur", "max"):
-                    o, (*parents, cle) = f, self.jauge[champ].split(".")
-                    for p in parents:
-                        o = o.setdefault(p, {})
-                    o[cle] = vie
+                    ecrire_champ(f, self.jauge[champ], vie)
                 nouveaux.append({"id": ident if nombre == 1 else f"{ident}-{i}", "nom": f["nom"],
                                  "camp": camp or "ennemi", "fiche": f})
         else:
@@ -90,7 +109,11 @@ class Combat:
         for x in nouveaux:
             if self.vie(x)[1] is None:
                 raise Erreur(f"{x['nom']} n'a pas de jauge {self.jauge['nom']}.")
-            self.d["combattants"].append({**x, "initiative": 0, "effets": [], "sorti": False})
+            self.d["combattants"].append({**x, "initiative": 0, "effets": [], "sorti": False,
+                                          **({"vitesse": vitesse} if vitesse else {})})
+        if piece or self.d.get("plan"):
+            for x in nouveaux:
+                self.placer(x["id"], piece or ici)
 
     # ---------- Déroulement ----------
     def initiative(self, x):
@@ -107,6 +130,11 @@ class Combat:
         if not self.ordre():
             raise Erreur("Plus personne ne combat : « combat.py fin ».")
         self.d["round"] += 1
+        self.d.pop("chemin", None)
+        for x in self.d["combattants"]:
+            x.pop("parcouru", None)
+            x.pop("traverse", None)
+        self.d.pop("gestes", None)
         if self.d["round"] > 1:
             for x in self.d["combattants"]:
                 for e in x["effets"]:
@@ -120,6 +148,7 @@ class Combat:
     def suivant(self):
         if not self.d["round"]:
             raise Erreur("Commencer par « combat.py round QUI=N … ».")
+        self.d.pop("chemin", None)
         ordre = self.d["ordre"]
         reste = ordre[ordre.index(self.d["tour"]) + 1:] if self.d["tour"] else []
         self.d["tour"] = next((i for i in reste if not self.trouver(i)["sorti"]), None)
@@ -142,6 +171,304 @@ class Combat:
             raise Erreur("--rounds : au moins 1.")
         x["effets"] = reste if retirer else [*reste, {"texte": texte, "rounds": rounds}]
 
+    # ---------- Plan : positions et déplacements ----------
+    @cached_property
+    def reglage(self):
+        return Reglage(self.jeu)
+
+    @cached_property
+    def plan(self):
+        """Plan complet, réservé au MJ. Vide si son fichier a disparu : le combat doit pouvoir continuer."""
+        return lire_json(chemins_plan(self.c, self.d["plan"])[0]) or {} if self.d.get("plan") else {}
+
+    @cached_property
+    def pieces(self):
+        return verifier_plan(self.plan) if self.plan else {}
+
+    @cached_property
+    def grille(self):
+        return Grille(self.plan, self.reglage.diagonales)
+
+    @property
+    def vu(self):
+        """Plan tel que le joueur le connaît."""
+        return lire_json(chemins_plan(self.c, self.d["plan"])[1]) if self.d.get("plan") else None
+
+    @property
+    def vues(self):
+        return {q["id"] for q in (self.vu or {}).get("pieces", [])} & set(self.pieces)
+
+    def visible(self, x, vues=None):
+        """Faux pour qui se trouve dans une pièce que le joueur n'a pas découverte."""
+        return not x.get("position") or x["id"] == "pj" or x["position"]["piece"] in (self.vues if vues is None else vues)
+
+    def nommer_pieces(self, idents=None):
+        vues = self.vues
+        return ", ".join(i + ("" if i in vues else " (cachée)") for i in (self.pieces if idents is None else idents)) or "aucune"
+
+    def lier(self, ident=None):
+        if not ident:
+            ident = lire_json(self.c.scenario() / "scenario.json").get("lieu_id")
+            if not ident:
+                raise Erreur("Dire quel lieu : combat.py plan LIEU.")
+        verifier_id(ident)
+        if ident == self.d.get("plan"):
+            return
+        secret, _ = chemins_plan(self.c, ident)
+        if not (self.c.donnees / "lieux" / f"{ident}.json").exists():
+            raise Erreur(f"Le joueur ne connaît pas ce lieu. D'abord : lieu.py aller {ident}")
+        plan = lire_json(secret)
+        if not plan:
+            raise Erreur(f"Ce lieu n'a pas de plan. D'abord : lieu.py plan {ident} FICHIER.json")
+        if self.reglage.cases:
+            Grille(plan)
+        else:
+            verifier_plan(plan)
+        # Changer de plan ne doit pas montrer ceux qui étaient cachés : ils le restent jusqu'à être placés.
+        for x in self.d["combattants"]:
+            x["position"] = None if self.visible(x) else {"piece": None}
+        self.d["plan"] = ident
+        self.d.pop("chemin", None)
+        for cle in ("plan", "pieces", "grille"):
+            self.__dict__.pop(cle, None)
+        ici = (self.vu or {}).get("ici")
+        if ici in self.pieces and any(x["id"] == "pj" for x in self.d["combattants"]):
+            self.placer("pj", ici)
+
+    def exiger_plan(self):
+        if not self.d.get("plan"):
+            raise Erreur("Ce combat n'a pas de plan. D'abord : combat.py plan LIEU")
+        if not self.pieces:
+            raise Erreur(f"Le plan de {self.d['plan']} a disparu. Le réinstaller : lieu.py plan {self.d['plan']} FICHIER.json")
+
+    def case(self, x):
+        p = x.get("position") or {}
+        return (p["x"], p["y"]) if self.reglage.cases and "x" in p else None
+
+    def occupees(self, sauf, adversaires=False, parmi=None):
+        """Cases prises par les autres. On traverse ses alliés, pas ses adversaires."""
+        contre = {"allié": "ennemi", "ennemi": "allié"}.get(sauf["camp"])
+        return {self.case(y) for y in (self.d["combattants"] if parmi is None else parmi)
+                if y is not sauf and not y["sorti"] and self.case(y) and (not adversaires or y["camp"] == contre)}
+
+    def poser(self, x, piece, xy=None, traversees=()):
+        x["position"] = {"piece": piece, **({"x": xy[0], "y": xy[1]} if xy else {})}
+        if x["id"] == "pj" and not self.essai:
+            montrer_plan(self.c, self.d["plan"], traversees, piece)
+
+    def placer(self, ident, piece, xy=None):
+        """Met en place sans compter de déplacement. Sans X,Y, choisit une case libre."""
+        self.exiger_plan()
+        x = self.trouver(ident)
+        if piece not in self.pieces:
+            raise Erreur(f"Pièce inconnue : {piece}. Pièces : {self.nommer_pieces()}.")
+        q = self.pieces[piece]
+        self.d.pop("chemin", None)
+        if not self.reglage.cases:
+            if xy and not (q["x"] <= xy[0] <= q["x"] + q["l"] and q["y"] <= xy[1] <= q["y"] + q["h"]):
+                raise Erreur(f"{xy[0]:g},{xy[1]:g} est hors de {piece}. Sans X,Y, la place est choisie toute seule.")
+            return self.poser(x, piece, xy)
+        libres = [k for k, i in self.grille.sol.items() if i == piece and self.grille.libre(k) and k not in self.occupees(x)]
+        if not libres:
+            raise Erreur(f"Plus de case libre dans {piece}.")
+        if xy:
+            xy = tuple(xy)
+            if xy not in libres:
+                raise Erreur(f"{xy[0]:g},{xy[1]:g} n'est pas une case libre de {piece} ({etendue(q)}). "
+                             "Sans X,Y, la place est choisie toute seule.")
+        else:
+            # À distance des adversaires déjà dans la pièce, sinon au milieu.
+            autres = self.occupees(x, adversaires=True)
+            milieu = (q["x"] + (q["l"] - 1) / 2, q["y"] + (q["h"] - 1) / 2)
+            xy = min(libres, key=lambda k: (-min([6, *(max(abs(k[0] - a[0]), abs(k[1] - a[1])) for a in autres)]),
+                                            (k[0] - milieu[0]) ** 2 + (k[1] - milieu[1]) ** 2, k))
+        self.poser(x, piece, xy)
+
+    def viser(self, x, cible):
+        """(pièce, cases d'arrivée possibles, nom) d'une cible : combattant, pièce, X,Y, obstacle ou repère."""
+        g = self.grille if self.reglage.cases else None
+        autre = next((y for y in self.d["combattants"] if y["id"] == cible), None)
+        if autre is x:
+            raise Erreur(f"{x['nom']} ne peut pas se viser. Donner une autre cible.")
+        if autre:
+            piece = (autre.get("position") or {}).get("piece")
+            if not piece:
+                raise Erreur(f"{autre['nom']} n'est pas sur le plan. D'abord : combat.py placer {cible} PIECE")
+            return piece, set(g.autour(self.case(autre))) if g else None, autre["nom"]
+        if cible in self.pieces:
+            return cible, {k for k, i in g.sol.items() if i == cible} if g else None, self.pieces[cible].get("nom", cible)
+        if g and (m := re.fullmatch(r"(-?\d+),(-?\d+)", cible)):
+            k = (int(m[1]), int(m[2]))
+            if not g.libre(k):
+                raise Erreur(f"{cible} n'est pas une case libre du plan.")
+            return g.sol[k], {k}, f"la case {cible}"
+        for o in self.plan.get("obstacles", []) + self.plan.get("reperes", []):
+            if (o.get("texte") or "").casefold() == cible.casefold():
+                if not g:
+                    return o["piece"], None, o["texte"]
+                k = (int(o["x"] // 1), int(o["y"] // 1))
+                cases = {k} if g.libre(k) else {b for a in g.cases_de(o) for b in g.autour(a)}
+                return o["piece"], cases, o["texte"]
+        raise Erreur(f"Cible inconnue : {cible}. Combattants : {', '.join(y['id'] for y in self.d['combattants'] if y is not x)}. "
+                     f"Pièces : {self.nommer_pieces()}.")
+
+    def parcouru(self, x):
+        """Déplacement déjà fait ce round. Avant le premier round, le temps n'est pas compté : rien ne s'additionne."""
+        return x.get("parcouru") if self.d["round"] and x.get("parcouru") else {"cases": 0, "diagonales": 0}
+
+    def reste(self, x, maximum=None):
+        """Cases qu'il peut encore parcourir ce round ; None si le jeu ne fixe pas de vitesse."""
+        r, total = self.reglage, maximum
+        if total is None:
+            total = x.get("vitesse") or (r.vitesse and lire_champ(self.fiche(x)[1], r.vitesse)) or r.vitesse_defaut
+        total = None if total is None else r.en_cases(total)
+        return None if total is None else max(0, total - self.parcouru(x)["cases"])
+
+    def deplacer(self, ident, cible, maximum=None):
+        """Renvoie une phrase pour le MJ. Refuse ce qui est trop loin, ou sans passage."""
+        self.exiger_plan()
+        x = self.trouver(ident)
+        de = (x.get("position") or {}).get("piece")
+        if de not in self.pieces or (self.reglage.cases and not self.case(x)):
+            raise Erreur(f"{x['nom']} n'est pas sur le plan. D'abord : combat.py placer {ident} PIECE")
+        if x["sorti"]:
+            raise Erreur(f"{x['nom']} est hors du combat.")
+        piece, arrivees, nom = self.viser(x, cible)
+        if not self.reglage.cases:
+            if piece == de:
+                return f"{x['nom']} est déjà dans {piece}."
+            portes = voisines(self.plan, de)
+            if piece not in portes:
+                raise Erreur(f"Pas de porte entre {de} et {piece}. Depuis {de}, on peut aller dans : {self.nommer_pieces(portes)}.")
+            self.d.pop("chemin", None)
+            self.poser(x, piece)
+            x["traverse"] = self.d["round"] > 0
+            return f"{x['nom']} passe de {de} à {piece}."
+        return self.marcher(x, arrivees, nom, maximum)
+
+    def deplacer_joueur(self, cible, essai=False):
+        """Le joueur déplace son pion sur la carte, à son tour ou avant le premier round, là où le site le lui propose. Tout est calculé d'après
+        ce qu'il voit : ni un refus ni un trajet ne trahit une pièce ou quelqu'un de caché. `essai` : sans rien écrire."""
+        x, vues = self.trouver("pj"), self.vues
+        vus = {y["id"] for y in self.d["combattants"] if self.visible(y, vues)}
+        tour = self.tour_public(vus)
+        plan = self.plan_public(vus, tour)
+        if not plan or not plan.get("a_toi"):
+            raise Erreur("Ce n'est pas à toi d'agir : attends ton tour.")
+        if self.reglage.cases:
+            if cible not in {f"{a},{b}" for a, b in plan.get("accessibles", [])}:
+                raise Erreur("Cette case n'est pas à ta portée.")
+            self.grille = Grille(self.plan, self.reglage.diagonales, seulement=vues)
+        elif cible not in plan.get("voisines", []):
+            raise Erreur("Tu ne peux pas aller dans cette pièce maintenant.")
+        self.essai = essai
+        de = x["position"]
+        texte = self.deplacer("pj", cible)
+        reponse = {"texte": texte}
+        if self.reglage.cases:
+            reponse.update(distance=self.reglage.mesure(self.d["chemin"]["distance"]), chemin=self.d["chemin"]["cases"])
+        if not essai:
+            def ou(p):
+                return p["piece"] + (f" {p['x']:g},{p['y']:g}" if "x" in p else "")
+            self.d.setdefault("gestes", []).append({"date": maintenant().isoformat(),
+                                                    "texte": f"{texte} De {ou(de)} à {ou(x['position'])}."})
+            self.enregistrer()
+        return reponse
+
+    def marcher(self, x, arrivees, nom, maximum):
+        g, r, reste = self.grille, self.reglage, self.reste(x, maximum)
+        depart, prises, parcouru = self.case(x), self.occupees(x), self.parcouru(x)
+        if depart in arrivees:
+            return f"{x['nom']} y est déjà."
+        distances = g.explorer(depart, self.occupees(x, adversaires=True), parite=parcouru["diagonales"])
+        possibles = [k for k in arrivees if k in distances and k not in prises]
+        if not possibles:
+            raise Erreur(f"Aucun chemin libre jusqu'à {nom} : passage bloqué, ou plus de place.")
+        but = min(possibles, key=lambda k: (distances[k], k))
+        chemin = g.chemin(but)
+        if reste is not None and distances[but] > reste:
+            etape = next((k for k, d, _ in reversed(chemin) if d <= reste and k not in prises and k != depart), None)
+            raise Erreur(f"Trop loin : {nom} est à {r.mesure(distances[but])} de chemin, il reste {r.mesure(reste)} à {x['nom']} ce round. "
+                         + (f"S'en approcher : combat.py deplacer {x['id']} --vers {etape[0]},{etape[1]}. " if etape else "")
+                         + "Si les règles permettent plus (course…) : --max DISTANCE, total du round.")
+        if self.d["round"]:
+            x["parcouru"] = {"cases": parcouru["cases"] + distances[but], "diagonales": chemin[-1][2]}
+        self.d["chemin"] = {"qui": x["id"], "cases": [k for k, _, _ in chemin], "distance": distances[but]}
+        self.poser(x, g.sol[but], but, {g.sol[k] for k, _, _ in chemin})
+        suite = "" if reste is None else f", reste {r.mesure(reste - distances[but])}"
+        return f"{x['nom']} avance de {r.mesure(distances[but])}{suite}."
+
+    def situer(self, x):
+        """Où est ce combattant, pour le MJ : zone, qui est avec lui, pièces voisines."""
+        p = x.get("position") or {}
+        if p.get("piece") not in self.pieces:
+            return f"PAS SUR LE PLAN : combat.py placer {x['id']} PIECE"
+        def noms(l):
+            return ", ".join(y["id"] for y in l)
+        def dans(i):
+            return [y for y in self.d["combattants"] if y is not x and not y["sorti"] and (y.get("position") or {}).get("piece") == i]
+        vues, k = self.vues, self.case(x)
+        morceaux = [p["piece"] + (f" {k[0]},{k[1]}" if k else "") + ("" if self.visible(x, vues) else " (invisible du joueur)")]
+        if dans(p["piece"]):
+            morceaux.append(f"avec {noms(dans(p['piece']))}")
+        if k:
+            contacts = [y for y in self.d["combattants"] if y is not x and not y["sorti"] and self.case(y) and self.grille.contact(k, self.case(y))]
+            morceaux.append(f"au contact : {noms(contacts) or 'personne'}")
+            if self.reste(x) is not None:
+                morceaux.append(f"reste {self.reglage.mesure(self.reste(x))}")
+        details = [i + (f" ({t})" if (t := ", ".join(filter(None, ["" if i in vues else "cachée", noms(dans(i))]))) else "")
+                   for i in voisines(self.plan, p["piece"])]
+        if details:
+            morceaux.append(f"pièces voisines : {', '.join(details)}")
+        return " ; ".join(morceaux)
+
+    def tour_public(self, vus):
+        """Le tour de quelqu'un que le joueur ne voit pas ne se remarque pas : le précédent garde la main."""
+        ordre, tour = self.d.get("ordre", []), self.d["tour"]
+        if tour is None:
+            return None
+        avant = [i for i in ordre[:ordre.index(tour) + 1] if i in vus and (i == tour or not self.trouver(i)["sorti"])]
+        return avant[-1] if avant else next((i for i in ordre if i in vus and not self.trouver(i)["sorti"]), None)
+
+    def plan_public(self, vus, tour):
+        """Le plan affiché au joueur : seulement ce qu'il a découvert, et où son personnage peut aller."""
+        vu, vues, r = self.vu, self.vues, self.reglage
+        if not vu or not vues:
+            return None
+        pj = next((x for x in self.d["combattants"] if x["id"] == "pj"), None)
+        position = (pj or {}).get("position") or {}
+        sortie = {"mode": r.mode, "nom": lire_json(self.c.donnees / "lieux" / f"{self.d['plan']}.json", {}).get("nom"),
+                  **{k: vu.get(k, []) for k in ("pieces", "portes", "reperes", "obstacles")}, "ici": position.get("piece")}
+        ordre = self.d.get("ordre", [])
+        joue = tour and "pj" in ordre and ordre.index(tour) > ordre.index("pj")
+        immobile = not pj or pj["sorti"] or joue or self.vie(pj)[0] == 0
+        # Avant le premier round, personne n'a la main : le joueur approche librement.
+        sortie["a_toi"] = not immobile and (tour == "pj" or not self.d["round"])
+        if not r.cases:
+            # Sans mesure, une pièce par round. Une porte vers l'inconnu se passe avec le MJ, qui la raconte.
+            if sortie["a_toi"] and not pj.get("traverse"):
+                sortie["voisines"] = [i for i in voisines(self.plan, position.get("piece")) if i in vues]
+            return sortie
+        sortie["portes"] = [centrer_porte(d) for d in vu["portes"]]
+        g = Grille(self.plan, r.diagonales, seulement=vues)
+        chemin = self.d.get("chemin")
+        if chemin and chemin["qui"] in vus and all(tuple(k) in g.sol for k in chemin["cases"]):
+            sortie["chemin"] = chemin["cases"]
+        depart = pj and self.case(pj)
+        if immobile or not depart or depart not in g.sol:
+            return sortie
+        # Entre deux rounds, le joueur choisit ce qu'il fera au prochain : tout son déplacement est devant lui.
+        neuf = self.d["tour"] is None
+        reste = self.reste({**pj, "parcouru": {}} if neuf else pj)
+        if reste is not None:
+            presents = [x for x in self.d["combattants"] if x["id"] in vus]
+            prises = self.occupees(pj, parmi=presents)
+            parite = 0 if neuf else self.parcouru(pj)["diagonales"]
+            sortie["reste"] = r.mesure(reste)
+            sortie["accessibles"] = sorted(k for k in g.explorer(depart, self.occupees(pj, True, presents), reste, parite)
+                                           if k != depart and k not in prises)
+        return sortie
+
     # ---------- Enregistrement ----------
     def etat_visible(self, x):
         v, m = self.vie(x)
@@ -152,16 +479,26 @@ class Combat:
         return "indemne" if v >= m else "blessé" if v * 2 > m else "mal en point"
 
     def enregistrer(self):
+        vues = self.vues
+        # Numéros neutres : l'identifiant d'un PNJ masqué trahirait son identité. Attribués quand le joueur
+        # le voit pour la première fois : un numéro manquant trahirait quelqu'un de caché.
+        for x in self.d["combattants"]:
+            if "numero" not in x and self.visible(x, vues):
+                x["numero"] = max((y.get("numero", 0) for y in self.d["combattants"]), default=0) + 1
         ecrire_json(self.secret, self.d)
         rang = {i: n for n, i in enumerate(self.d.get("ordre", []))}
-        visibles = sorted(self.d["combattants"], key=lambda x: (x["sorti"], rang.get(x["id"], 99)))
-        # Numéros neutres : l'identifiant d'un PNJ masqué trahirait son identité.
-        cles = {x["id"]: x["id"] if self.c.fiche_connue(x["id"]).exists() and "fiche" not in x and not x.get("masque") else f"c{n}"
-                for n, x in enumerate(self.d["combattants"], 1)}
+        visibles = sorted((x for x in self.d["combattants"] if self.visible(x, vues)),
+                          key=lambda x: (x["sorti"], rang.get(x["id"], 99)))
+        cles = {x["id"]: x["id"] if self.c.fiche_connue(x["id"]).exists() and "fiche" not in x and not x.get("masque") else f"c{x['numero']}"
+                for x in visibles}
+        tour = self.tour_public(cles)
+        plan = self.plan_public(cles, tour)
         ecrire_json(self.public, {
-            "titre": self.d["titre"], "round": self.d["round"], "tour": cles.get(self.d["tour"]),
+            "titre": self.d["titre"], "round": self.d["round"], "tour": cles.get(tour),
             "combattants": [{"id": cles[x["id"]], "nom": x["nom"], "camp": x["camp"], "etat": self.etat_visible(x),
-                             "effets": x["effets"], "sorti": x["sorti"]} for x in visibles]})
+                             "effets": x["effets"], "sorti": x["sorti"],
+                             **({"position": x["position"]} if plan and x.get("position") else {})} for x in visibles],
+            **({"plan": plan} if plan else {})})
 
     def fin(self, resume):
         self.secret.unlink()
@@ -179,21 +516,58 @@ class Combat:
                        *(e["texte"] + (f" ({e['rounds']} round)" if e["rounds"] else "") for e in x["effets"]),
                        x["sorti"] and "SORTI"]
             print(f"{'->' if x['id'] == self.d['tour'] else '  '} {x['nom']} [{x['id']}] : " + ", ".join(d for d in details if d))
+            if self.d.get("plan") and not x["sorti"]:
+                print(f"      {self.situer(x)}")
+        for geste in self.d.get("gestes", [])[-3:]:
+            print(f"Déplacé par le joueur, sur la carte : {geste['texte']}")
         if self.d["round"] and not self.d["tour"]:
             print("Round terminé : annoncer les actions, puis « combat.py round QUI=N … ».")
+
+
+def rafraichir(c, lieu):
+    """Le joueur vient de découvrir des pièces de ce lieu : remet à jour ce qu'il voit du combat."""
+    try:
+        k = Combat(c)
+    except Erreur:
+        return   # pas de combat
+    if k.d.get("plan") == lieu:
+        k.enregistrer()
+
+
+def coordonnees(texte):
+    m = re.fullmatch(r"(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)", texte)
+    if not m:
+        raise argparse.ArgumentTypeError("format attendu : 5,3")
+    return tuple(int(n) if n == int(n) else n for n in map(float, m.groups()))
 
 
 def principal():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = p.add_subparsers(dest="cmd")
-    sp.add_parser("debut").add_argument("titre")
+    s = sp.add_parser("debut")
+    s.add_argument("titre")
+    s.add_argument("--plan", metavar="LIEU")
+    sp.add_parser("plan").add_argument("lieu", nargs="?")
+    s = sp.add_parser("placer")
+    s.add_argument("qui")
+    s.add_argument("piece")
+    s.add_argument("xy", nargs="?", type=coordonnees, metavar="X,Y")
+    s = sp.add_parser("deplacer")
+    s.add_argument("qui")
+    s.add_argument("piece", nargs="?")
+    s.add_argument("--vers", metavar="CIBLE")
+    s.add_argument("--max", metavar="DISTANCE", help="distance permise ce round, si ce n'est pas sa vitesse")
     s = sp.add_parser("ajouter")
     s.add_argument("qui")
     s.add_argument("--nom")
     s.add_argument("--camp", choices=["allié", "ennemi", "neutre"])
     s.add_argument("--figurant", metavar="NOM")
+    s.add_argument("--modele", metavar="TYPE", help="fiche type du jeu : fiche.py modeles")
+    s.add_argument("--avec", nargs="+", default=[], metavar="CHAMP=VALEUR", help="adapter le modèle")
     s.add_argument("--vie", type=int)
     s.add_argument("--nombre", type=int, default=1)
+    s.add_argument("--piece", help="où il est, si le combat a un plan")
+    s.add_argument("--vitesse", help="déplacement par round, pour un jeu en cases")
     sp.add_parser("round").add_argument("initiatives", nargs="*", metavar="QUI=N")
     sp.add_parser("suivant")
     for nom in ("toucher", "soigner"):
@@ -210,7 +584,17 @@ def principal():
     a = p.parse_args()
     k = Combat(Campagne("active"), nouveau=a.titre if a.cmd == "debut" else None)
     if a.cmd == "ajouter":
-        k.ajouter(a.qui, a.nom, a.camp, a.figurant, a.vie, a.nombre)
+        k.ajouter(a.qui, a.nom, a.camp, a.figurant, a.vie, a.nombre, a.piece, a.vitesse, a.modele, paires(a.avec))
+    elif a.cmd == "debut" and a.plan:
+        k.lier(a.plan)
+    elif a.cmd == "plan":
+        k.lier(a.lieu)
+    elif a.cmd == "placer":
+        k.placer(a.qui, a.piece, a.xy)
+    elif a.cmd == "deplacer":
+        if bool(a.piece) == bool(a.vers):
+            raise Erreur("Dire où : combat.py deplacer QUI PIECE, ou combat.py deplacer QUI --vers CIBLE.")
+        print(k.deplacer(a.qui, a.piece or a.vers, a.max))
     elif a.cmd == "round":
         initiatives = {}
         for x in a.initiatives:

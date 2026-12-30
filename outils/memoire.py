@@ -234,6 +234,9 @@ def controler(c):
         s = simplifier(f.read_text(encoding="utf-8"))
         pb += [f"FUITE possible : « {n} », encore secret, figure dans {f.relative_to(c.donnees)}." for n in secrets
                if re.search(rf"(?<!\w){re.escape(simplifier(n))}(?!\w)", s)]
+    if retenus := faits_du_joueur(c)[1]:
+        pb.append(f"Faits connus du PJ mais non montrés au joueur, car ils nomment quelqu'un ou un lieu encore secret : "
+                  f"{', '.join(map(str, retenus))}. S'il connaît ce nom, créer sa fiche connue ; sinon, reformuler le fait.")
     horloge = temps.horloge(c)
     if not horloge:
         pb.append("Date de l'univers non fixée : temps.py fixer.")
@@ -283,6 +286,24 @@ def mots_du_nom(nom):
     return {m for m in (simplifier(x) for x in re.findall(r"\w{3,}", nom) if x[0].isupper()) if m not in COMMUNS}
 
 
+def faits_du_joueur(c):
+    """(montrés, retenus) : les faits connus du PJ, sauf ceux qui nomment un PNJ ou un lieu encore secret.
+
+    Seuls le texte et la date sortent : les sujets et les anciennes versions restent au MJ.
+    """
+    publics = {m for base in ("pnj", "lieux") for f in (c.donnees / base).glob("*.json") for m in mots_du_nom((lire_json(f) or {}).get("nom") or "")}
+    secrets = {m for nom in noms_secrets(c) for m in mots_du_nom(nom)} - publics
+    montres, retenus = [], []
+    for f in lire_faits(c):
+        if f.get("connu") is not True:
+            continue
+        if secrets & set(re.findall(r"\w+", simplifier(f["texte"]))):
+            retenus.append(f["n"])
+        else:
+            montres.append({k: f.get(k) for k in ("n", "texte", "scenario", "moment", "date")})
+    return montres, retenus
+
+
 def connaissances(c):
     """[(clé, fiche, connue, mots du nom)] des PNJ et des lieux, la fiche du joueur avant celle du MJ."""
     vus, sortie = set(), []
@@ -313,6 +334,15 @@ def empreinte_notes(c, dossier):
     return h.hexdigest()
 
 
+def gestes_du_joueur(c, dits, echange):
+    """Ce que le joueur a fait lui-même sur la carte du combat depuis son dernier message."""
+    d = lire_json(c.secrets / "scenarios" / c.scenario().name / "combat.json") or {}
+    nouveaux = [g for g in d.get("gestes", []) if f"geste/{g['date']}" not in dits]
+    dits.update({f"geste/{g['date']}": echange for g in nouveaux})
+    return [f"Le joueur a déplacé son personnage sur la carte : {g['texte']} C'est déjà fait et compté : ne le refais pas, "
+            "et raconte la suite à partir de là." for g in nouveaux]
+
+
 def rappeler(c, message, etat, echange):
     """Le rappel pour ce message, ou "". `etat` retient ce qui a déjà été dit dans cette conversation."""
     d, dits = c.lire(), etat.setdefault("dits", {})
@@ -322,8 +352,9 @@ def rappeler(c, message, etat, echange):
     empreinte = empreinte_notes(c, dossier)
     if etat.get("empreinte") != empreinte:
         etat.update(empreinte=empreinte, note=echange)
+    gestes = gestes_du_joueur(c, dits, echange)
     if echange <= 1:  # la séance s'ouvre par « reprise », qui dit déjà tout
-        return ""
+        return "\n".join(gestes)
 
     def nouveau(cle):
         return cle not in dits or echange - dits[cle] >= REVOIR_APRES
@@ -360,7 +391,7 @@ def rappeler(c, message, etat, echange):
                           "lieu), inscris-le avant de raconter, sans le dire au joueur. Sinon, ne fais rien.")
     if echange % CAP_TOUS_LES == 0:
         lignes.append(CAP.format(jeu=c.jeu.manifeste["nom"]))
-    return "\n".join([EN_TETE, *lignes]) if lignes else ""
+    return "\n".join([*gestes, *([EN_TETE, *lignes] if lignes else [])])
 
 
 def rappel(session, echange, crochet):
