@@ -26,7 +26,7 @@ Un jeu est un dossier `jeux/identifiant/`. Hemji, les outils et le site s'y adap
 - `calendrier` : `{"mois": [["janvier", 31], …]}` si l'univers n'emploie pas nos mois. Années égales, journées de 24 heures.
 - `noms` : libellés des clés, par exemple `{"dexterite": "Dextérité"}`.
 - `theme` : `fond`, `panneau`, `trait`, `texte`, `discret`, `accent`, `perte`, et si besoin `succes` et `echec` (vert et rouge par défaut, pour les dés).
-- `reserve` : `true` pour un jeu sous droits. Sur un site avec des comptes, seuls ceux choisis par `python3 site/comptes.py ouvrir-jeu NOM JEU` le voient ; sans compte, rien ne change.
+- `reserve` : `true` pour un jeu sous droits. Sur un site avec des comptes, seuls ceux choisis par un administrateur (« Mon compte », ou `python3 site/comptes.py ouvrir-jeu NOM JEU`) le voient ; sans compte, rien ne change.
 - `livres` : `{"base": {"pdf": "chemin depuis la racine du projet", "pages": 312, "decalage": 4}}`. `decalage` = page imprimée moins page du PDF. Le premier livre est celui par défaut. Sert à `page_livre.py`, qui montre l'image d'une page, hors du site seulement.
 - `carte` : `{"fichier": "carte.jpg", "titre": "…"}`. Sans elle, l'onglet disparaît.
 - `essentiel` : ce que la page « En jeu » montre du personnage, à côté du plan ou de la scène. Sans cette clé, elle n'affiche que les jauges, les munitions et un lien vers la fiche.

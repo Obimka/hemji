@@ -302,7 +302,7 @@ async function systeme(consignes, fin = "") {
 
 /* ---------- Rappel : ce qui est établi sur ce que le joueur évoque (outils/memoire.py rappel) ---------- */
 // Gardé à part du message : le joueur ne le voit pas, sauf en mode debug, et le modèle le relit au même endroit.
-const pourModele = ({ rappel, session, depassee, ...m }) => rappel ? { ...m, content: `${m.content}\n\n<rappel>\n${rappel}\n</rappel>` } : m;
+const pourModele = ({ rappel, session, depassee, archivee, ...m }) => rappel ? { ...m, content: `${m.content}\n\n<rappel>\n${rappel}\n</rappel>` } : m;
 async function rappeler(texte, signal) {
   try {
     const session = conversation[0].session ??= String(Date.now());
@@ -417,20 +417,40 @@ async function archiver() {
     const session = conversation[0].session ??= String(Date.now());
     await executer(`mkdir -p ${guillemets(dossier)}`);
     await shell.writeFile(`${dossier}/${session}.b64`, await compresser(JSON.stringify({ session, fin: Date.now(), messages: conversation })));
+    conversation[0].archivee = true;  // si elle disparaît ensuite, c'est qu'on l'a supprimée : ne pas la recréer
+    garder();
   } catch { /* pas encore de campagne : la conversation reste dans ce navigateur */ }
 }
-// Les conversations gardées de toutes les campagnes, la plus récente d'abord.
+// Les conversations gardées de toutes les campagnes, la plus récente d'abord. `derniere` : la partie n'a pas avancé
+// dans une autre depuis, même supprimée (.supprimee garde la date de la plus récente qu'on a effacée).
 async function archives() {
   await pret;
   const r = await executer("for f in secrets/*/*/.conversations/*.b64; do [ -f \"$f\" ] && echo \"$f\"; done; true");
+  const effacees = new Map();
   const lues = await Promise.all(r.stdout.split("\n").filter(Boolean).map(async f => {
     try {
       const campagne = f.split("/")[2];
       const fiche = JSON.parse(await shell.readFile(`${ACCUEIL}/${f.split("/").slice(0, 3).join("/").replace("secrets", "donnees")}/campagne.json`));
-      return { ...JSON.parse(await decompresser(await shell.readFile(`${ACCUEIL}/${f}`))), campagne, titre: fiche.titre };
+      const dossier = `${ACCUEIL}/${f.slice(0, f.lastIndexOf("/"))}`;
+      if (!effacees.has(campagne)) effacees.set(campagne, shell.readFile(`${dossier}/.supprimee`).then(Number, () => 0));
+      await effacees.get(campagne);
+      return { ...JSON.parse(await decompresser(await shell.readFile(`${ACCUEIL}/${f}`))), campagne, titre: fiche.titre, dossier };
     } catch { return null; }  // illisible : les autres restent proposées
   }));
-  return lues.filter(a => a?.messages?.length).sort((a, b) => b.fin - a.fin);
+  const triees = lues.filter(a => a?.messages?.length).sort((a, b) => b.fin - a.fin), vues = new Set();
+  for (const a of triees) {
+    a.derniere = !vues.has(a.campagne) && a.fin >= (await effacees.get(a.campagne) || 0);
+    vues.add(a.campagne);
+  }
+  return triees;
+}
+async function supprimerArchive(a) {
+  const marque = `${a.dossier}/.supprimee`;
+  const fin = Math.max(a.fin, Number(await shell.readFile(marque).catch(() => 0)) || 0);
+  await shell.writeFile(marque, String(fin));
+  const r = await executer(`rm -f ${guillemets(`${a.dossier}/${a.session}.b64`)}`);
+  if (r.exit_code) throw new Error(r.stderr.trim() || "suppression impossible");
+  if (conversation[0]?.session === a.session) { conversation = []; garder(); }
 }
 
 let enCours = null;
@@ -981,6 +1001,27 @@ function montrer(message, profondeur = 0) {
   }
 }
 
+// Un personnage prêt à jouer, présenté avant d'être choisi. Valider envoie la demande à Hemji.
+function presenterPretire(j, p, fermer) {
+  const jouer = el("button", { type: "button", class: "jouer" }, `Jouer ${p.nom}`);
+  jouer.onclick = () => {
+    if (enCours) return;
+    saisie.value = "";
+    saisie.classList.remove("suggestion");
+    fil.replaceChildren();
+    envoyer(`Je veux commencer une nouvelle partie de ${j.nom} avec ${p.nom}, le personnage prêt à jouer.`);
+  };
+  const autre = el("button", { type: "button" }, "Voir les autres");
+  autre.onclick = fermer;
+  return el("div", { class: "presentation", role: "group", "aria-label": p.nom, tabindex: "-1" },
+    p.portrait ? el("img", { src: p.portrait, alt: "" }) : null,
+    el("div", {}, el("h4", {}, p.nom), p.identite ? el("p", { class: "discret" }, p.identite) : null,
+      p.description ? el("p", {}, p.description) : null),
+    p.histoire ? el("details", {}, el("summary", {}, "Son histoire"),
+      ...p.histoire.split(/\n{2,}/).map(t => el("p", {}, t))) : null,
+    el("div", { class: "actions" }, jouer, autre));
+}
+
 // Conversation vide : les jeux disponibles et leurs personnages prêts à jouer. Un clic prépare la demande.
 function choisir(texte) {
   saisie.value = "";
@@ -1006,9 +1047,19 @@ async function accueil() {
     if (j.pretires.length) {
       const pretires = el("ul", { class: "pretires", "aria-label": "Personnages prêts à jouer" });
       for (const p of j.pretires) {
-        const choix = el("button", { type: "button", title: p.description || "" },
+        const choix = el("button", { type: "button", "aria-expanded": "false" },
           p.portrait ? el("img", { src: p.portrait, alt: "", loading: "lazy" }) : null, el("span", {}, p.nom));
-        choix.onclick = () => choisir(`Je veux commencer une nouvelle partie de ${j.nom} avec ${p.nom}, le personnage prêt à jouer.`);
+        choix.onclick = () => {
+          const ouverte = carte.querySelector(".presentation"), dejaLa = choix.getAttribute("aria-expanded") === "true";
+          ouverte?.remove();
+          pretires.querySelectorAll("button").forEach(b => b.setAttribute("aria-expanded", "false"));
+          if (dejaLa) return;
+          choix.setAttribute("aria-expanded", "true");
+          const vue = presenterPretire(j, p, () => { choix.click(); choix.focus(); });
+          pretires.after(vue);
+          vue.focus({ preventScroll: true });
+          vue.scrollIntoView({ block: "nearest" });
+        };
         pretires.append(el("li", {}, choix));
       }
       carte.append(el("p", { class: "discret" }, "Ou directement avec un personnage prêt à jouer :"), pretires);
@@ -1066,7 +1117,7 @@ function afficherConversation() {
   if (dernier.role === "assistant" && !dernier.tool_calls && !parleHorsJeu()) proposer(suggestion(dernier.content));
   enBas();
 }
-async function reprendre(archive, derniere) {
+async function reprendre(archive) {
   if (enCours) return;
   const actif = JSON.parse(await shell.readFile(`${ACCUEIL}/donnees/actif.json`).catch(() => "{}")).campagne;
   if (archive.campagne !== actif) {
@@ -1076,7 +1127,7 @@ async function reprendre(archive, derniere) {
   if (location.hash.slice(1).split("/")[0] !== archive.campagne) location.hash = archive.campagne;
   conversation = archive.messages;
   // Une autre conversation a fait avancer la partie depuis : Hemji relira la situation avant de répondre.
-  if (!derniere) conversation[0].depassee = true;
+  if (!archive.derniere) conversation[0].depassee = true;
   garder();
   afficherConversation();
   chargerGlossaire();
@@ -1084,30 +1135,53 @@ async function reprendre(archive, derniere) {
 }
 const DATE = new Intl.DateTimeFormat("fr", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const extrait = (t, n) => t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, "")}…` : t;
-function carteArchive(a, derniere) {
+function carteArchive(a) {
+  const affichee = a.session === conversation[0]?.session;
   const dits = a.messages.filter(m => m.role === "user");
   const chapitre = a.messages.flatMap(m => m.role === "assistant" ? [...(m.content || "").matchAll(/^##\s+(.+)$/gm)] : []).at(-1)?.[1];
   const bouton = el("button", { type: "button", class: "conversation" },
-    el("strong", {}, a.titre), el("span", { class: "discret" }, `${DATE.format(a.fin)}, ${dits.length} message${dits.length > 1 ? "s" : ""}`),
+    el("strong", {}, a.titre), affichee ? el("span", {}, "Conversation affichée") : null,
+    el("span", { class: "discret" }, `${DATE.format(a.fin)}, ${dits.length} message${dits.length > 1 ? "s" : ""}`),
     chapitre ? el("span", {}, chapitre.replace(/[*_]/g, "")) : null,
     el("span", { class: "discret" }, `Ton dernier message : « ${extrait(dits.at(-1)?.content.replace(/\s+/g, " ") || "", 110)} »`));
-  bouton.onclick = () => reprendre(a, derniere);
-  return el("li", {}, bouton);
+  bouton.onclick = () => affichee ? afficherConversation() : reprendre(a);
+  const oter = el("button", { type: "button", class: "oter", title: "Supprimer cette conversation",
+    "aria-label": `Supprimer la conversation « ${a.titre} », ${DATE.format(a.fin)}` }, "Supprimer");
+  const carte = el("li", {}, bouton, oter);
+  oter.onclick = () => {
+    const non = el("button", { type: "button" }, "Annuler"), oui = el("button", { type: "button", class: "danger" }, "Supprimer");
+    const question = el("div", { class: "question", role: "group", "aria-label": "Confirmer la suppression" },
+      el("p", {}, "Supprimer cette conversation pour de bon ? La partie, elle, ne change pas."), el("div", { class: "actions" }, oui, non));
+    non.onclick = () => { question.replaceWith(oter); oter.focus(); };
+    oui.onclick = async () => {
+      if (enCours) return;
+      oui.disabled = non.disabled = true;
+      try {
+        await supprimerArchive(a);
+        statut("");
+        const liste = carte.parentElement;
+        carte.remove();
+        // Dans la page « Reprendre » : le bouton de retour suit ce qui reste affichable.
+        if (listeOuverte) await ouvrirListe(); else if (!liste.children.length) accueil();
+      } catch (e) {
+        statut(`Conversation non supprimée : ${e.message}`, true);
+        oui.disabled = non.disabled = false;
+      }
+    };
+    oter.replaceWith(question);
+    non.focus();
+  };
+  return carte;
 }
-// `sauf` : la conversation affichée, à laquelle on revient par un bouton à part.
-async function listeArchives(sauf) {
-  const toutes = await archives(), vues = new Set();
-  const cartes = [];
-  for (const a of toutes) {
-    const derniere = !vues.has(a.campagne);
-    vues.add(a.campagne);
-    if (a.session !== sauf) cartes.push(carteArchive(a, derniere));
-  }
+async function listeArchives() {
+  const cartes = (await archives()).map(carteArchive);
   return cartes.length ? el("ul", { class: "conversations" }, ...cartes) : null;
 }
-historique.onclick = async () => {
+historique.onclick = () => {
   if (enCours) return;
-  if (listeOuverte) { afficherConversation(); return; }
+  if (listeOuverte) afficherConversation(); else ouvrirListe();
+};
+async function ouvrirListe() {
   listeOuverte = true;
   reglages.open = false;
   suivre = false;
@@ -1116,9 +1190,9 @@ historique.onclick = async () => {
   const attente = el("p", { class: "discret" }, "Recherche des conversations…");
   fil.replaceChildren(el("h3", {}, "Reprendre une conversation"), attente, retour);
   fil.scrollTop = 0;
-  const liste = await listeArchives(conversation[0]?.session).catch(() => null);
-  if (listeOuverte) attente.replaceWith(liste || el("p", { class: "discret" }, "Aucune autre conversation gardée. Elles le sont dès qu'une campagne est commencée."));
-};
+  const liste = await listeArchives().catch(() => null);
+  if (listeOuverte) attente.replaceWith(liste || el("p", { class: "discret" }, "Aucune conversation gardée. Elles le sont dès qu'une campagne est commencée."));
+}
 choixStockage.onchange = () => {
   if (enCours) return;
   localStorage[CLE + "stockage"] = choixStockage.value;
@@ -1167,6 +1241,6 @@ pret.then(async () => {
     conversation = gardee.messages;
     garder();
     afficherConversation();
-  } else if (!gardee) await archiver();  // conversation d'avant cette sauvegarde
+  } else if (!gardee && !conversation[0].archivee) await archiver();  // conversation d'avant cette sauvegarde
 }).catch(() => {});
 pret.catch(e => statut(`Le shell n'a pas démarré : ${e.message}`, true));

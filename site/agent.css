@@ -61,14 +61,34 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
   padding: .8rem .9rem; background: var(--fond); }
 #meneur .jeu h3 { font-size: 1.1rem; margin-bottom: .3rem; }
 #meneur .jeu p { font-size: .9rem; margin-bottom: .6rem; }
-#meneur .pretires { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .7rem; }
-#meneur .pretires button { display: flex; flex-direction: column; align-items: center; gap: .25rem; width: 5.5rem;
-  padding: .4rem .3rem; background: transparent; }
+#meneur .pretires { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-bottom: .7rem; }
+#meneur .pretires button { display: flex; flex-direction: column; align-items: center; gap: .25rem; width: 100%; height: 100%;
+  margin: 0; padding: .4rem .2rem; background: transparent; }
+@media (max-width: 420px) { #meneur .pretires { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #meneur .pretires img { width: 3.6rem; height: 3.6rem; border-radius: 50%; object-fit: cover; }
 #meneur .pretires span { font-size: .78rem; line-height: 1.2; text-align: center; }
+#meneur .pretires button[aria-expanded=true] { border-color: var(--accent-jeu, var(--accent)); }
 #meneur .jeu .jouer { width: 100%; }
+#meneur .presentation { display: grid; grid-template-columns: 6.5rem 1fr; gap: .7rem .9rem; margin-bottom: .8rem; padding: .8rem;
+  border: 1px solid var(--trait); border-radius: 6px; background: var(--panneau); outline: 0; }
+#meneur .presentation > :not(img, img + div) { grid-column: 1 / -1; }
+#meneur .presentation img { width: 100%; aspect-ratio: 1; border-radius: 5px; object-fit: cover; }
+#meneur .presentation h4 { margin: 0 0 .2rem; font: 600 1.05rem var(--recit); }
+#meneur .presentation p { margin: 0 0 .4rem; }
+#meneur .presentation summary { cursor: pointer; font-size: .9rem; }
+#meneur .presentation details p { margin-top: .5rem; }
+#meneur .presentation .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+#meneur .presentation .jouer { flex: 1 1 10rem; width: auto; background: var(--accent-jeu, var(--accent)); color: var(--fond); font-weight: 600; }
 #meneur .conversations { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+#meneur .conversations button { margin: 0; }
 #meneur .conversation { width: 100%; display: flex; flex-direction: column; gap: .15rem; text-align: left; padding: .6rem .8rem; }
+#meneur .conversations li { display: flex; flex-direction: column; align-items: flex-end; gap: .25rem; }
+#meneur .conversations .oter { padding: .1rem .5rem; font-size: .8rem; color: var(--discret); background: none; border-color: transparent; text-decoration: underline; }
+#meneur .conversations .oter:hover { color: var(--echec); }
+#meneur .conversations .question { align-self: stretch; padding: .5rem .8rem; border: 1px solid var(--echec); border-radius: 4px; font-size: .9rem; }
+#meneur .conversations .question p { margin: 0 0 .5rem; }
+#meneur .conversations .question .actions { display: flex; gap: .5rem; }
+#meneur .conversations .danger { background: var(--echec); border-color: var(--echec); color: #1a0806; font-weight: 600; }
 #meneur .conversation strong { font: 600 1rem var(--recit); }
 #meneur .fil { gap: .9rem; }
 #meneur .joueur { align-self: flex-end; max-width: 85%; padding: .5rem .85rem; border-radius: 12px 12px 3px 12px;

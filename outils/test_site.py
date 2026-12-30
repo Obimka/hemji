@@ -579,13 +579,17 @@ class Site(unittest.TestCase):
 
     def test_jeux_disponibles(self):
         jeu = commun.JEUX / "site-essai"
-        ecrire_json(jeu / "pretires/ada/personnage.json", {"nom": "Ada", "description": "Une voleuse.", "portrait": "pj.jpg"})
+        self.assertTrue(all("theme" in c for c in json.loads(self.requete("GET", "/api/etat")[2])["campagnes"]))
+        ecrire_json(jeu / "pretires/ada/personnage.json", {"nom": "Ada", "description": "Une voleuse.", "portrait": "pj.jpg",
+                                                          "age": 30, "histoire": "Née un lundi."})
         (jeu / "pretires/ada/portraits").mkdir(parents=True, exist_ok=True)
         (jeu / "pretires/ada/portraits/pj.jpg").write_bytes(b"\xff\xd8ada")
         jeux = {j["id"]: j for j in json.loads(self.requete("GET", "/api/jeux")[2])["jeux"]}
         self.assertEqual(jeux["site-essai"]["pretires"],
-                         [{"id": "ada", "nom": "Ada", "description": "Une voleuse.",
+                         [{"id": "ada", "nom": "Ada", "description": "Une voleuse.", "identite": "", "histoire": "Née un lundi.",
                            "portrait": "/jeux/site-essai/pretires/ada/portrait"}])
+        self.assertEqual(serveur.presentation({"fiche": {"identite": ["{metier}", "{age} ans", "niveau {n.x}"]}},
+                                              {"age": 30, "n": {"x": 0}}), "30 ans, niveau 0")
         self.assertEqual(self.requete("GET", "/jeux/site-essai/pretires/ada/portrait")[2], b"\xff\xd8ada")
         for chemin in ("/jeux/site-essai/pretires/..%2F..%2Fx/portrait", "/jeux/site-essai/pretires/bob/portrait"):
             self.assertEqual(self.requete("GET", chemin)[0], 404, chemin)

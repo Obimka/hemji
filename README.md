@@ -68,10 +68,10 @@ Toute API compatible OpenAI convient (`HEMJI_IA_MODELES` limite la liste des mod
 
 - **Où garder les parties** (menu ⚙) : sur le serveur (`donnees/` et `secrets/`), dans ce navigateur, ou dans un dossier Nextcloud (`HEMJI_NEXTCLOUD_URL`, `HEMJI_NEXTCLOUD_UTILISATEUR`, `HEMJI_NEXTCLOUD_MOT_DE_PASSE` avec un mot de passe d'application, `HEMJI_NEXTCLOUD_DOSSIER`).
 - **Debug** montre les commandes du shell ; sinon, une ligne dit ce que fait Hemji (« lance les dés… »).
-- « Reprendre » rouvre une conversation précédente. Elles sont gardées avec la campagne (`secrets/JEU/CAMPAGNE/.conversations/`), et se retrouvent donc sur un autre appareil.
+- « Reprendre » rouvre une conversation précédente, ou la supprime (la partie, elle, ne change pas). Elles sont gardées avec la campagne (`secrets/JEU/CAMPAGNE/.conversations/`), et se retrouvent donc sur un autre appareil.
 - L'interrupteur « Hors jeu » permet de parler à Hemji sans faire agir le personnage, tant qu'il est allumé.
 - Hemji propose une action dans le champ de saisie ; les dés roulent sur la page ; le texte hors jeu et les rappels de règles sont mis à part.
-- Une liste des jeux et de leurs personnages prêts à jouer ouvre chaque nouvelle conversation.
+- Une liste des jeux et de leurs personnages prêts à jouer (quatre par jeu) ouvre chaque nouvelle conversation. Un clic sur un personnage le présente, un second bouton lance la partie avec lui.
 
 Images : `HEMJI_IMAGES_URL`, `HEMJI_IMAGES_CLE` et `HEMJI_IMAGES_MODELE` pour une API d'images compatible OpenAI ; sinon, le générateur local décrit dans les prérequis.
 
@@ -83,7 +83,7 @@ Sans compte, le site n'accepte que cette machine, sans connexion. Le premier com
 python3 site/comptes.py ajouter VOTRE-NOM --admin --parties-du-serveur
 ```
 
-Il faut alors se connecter. Chaque compte a ses parties (`comptes/ID/`), sauf celui créé avec `--parties-du-serveur`, qui reprend `donnees/` et `secrets/`, ceux que voit Claude Code. Le bouton à son nom, en haut à droite, ouvre « Mon compte » : mot de passe, IA et Nextcloud personnels, et pour les administrateurs, la liste des comptes. Les mots de passe sont hachés (scrypt), les sessions durent trente jours, `comptes/` n'est jamais publié.
+Il faut alors se connecter. Chaque compte a ses parties (`comptes/ID/`), sauf celui créé avec `--parties-du-serveur`, qui reprend `donnees/` et `secrets/`, ceux que voit Claude Code. Le bouton à son nom, en haut à droite, ouvre la page « Mon compte » : mot de passe, IA et Nextcloud personnels, et pour les administrateurs, les comptes et les jeux visibles par chacun. Les mots de passe sont hachés (scrypt), les sessions durent trente jours, `comptes/` n'est jamais publié.
 
 Claude Code continue de marcher à côté : Hemji y met le site à jour par `python3 site/serveur.py --api`, qui écrit directement les fichiers, sans connexion.
 

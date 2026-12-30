@@ -29,7 +29,8 @@ C = identifiant de campagne ou « active », S = scénario ou « actif », QUI =
 FIN
 Comptes (s'il y en a) : GET /api/compte, POST /api/connexion {id, mot_de_passe}, POST /api/deconnexion,
   PATCH /api/compte/reglages, POST /api/compte/mot-de-passe {actuel, nouveau} ;
-  administrateurs : GET et POST /api/comptes {id, mot_de_passe, admin}, DELETE /api/comptes/ID
+  administrateurs : GET et POST /api/comptes {id, mot_de_passe, admin}, DELETE /api/comptes/ID,
+  PATCH /api/comptes/ID {"jeux": {"JEU": true ou false}} : jeux visibles par ce compte
 Créer ou clore une campagne ou un scénario : outils/partie.py. Combats, temps, lieux : combat.py, temps.py, lieu.py.
 """
 import argparse
@@ -46,7 +47,7 @@ from urllib.parse import unquote, urlsplit
 
 SITE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SITE.parent / "outils"))
-from commun import (Campagne, Erreur, Jeu, dossiers, ecrire_json, ecrire_texte, id_active, lire_json,  # noqa: E402
+from commun import (Campagne, Erreur, Jeu, dossiers, ecrire_json, ecrire_texte, id_active, jeu_permis, lire_json,  # noqa: E402
                     liste_campagnes, liste_jeux, maintenant, verifier_id)
 from fiche import ajuster, controler, marquer_scenario, noter, valeurs  # noqa: E402
 import combat  # noqa: E402
@@ -347,14 +348,33 @@ def etat():
     for ident in liste_campagnes():
         try:
             c = Campagne(ident)
+            if not jeu_permis(c.donnees.parent.name):
+                continue  # jeu fermé à ce compte : ses campagnes reviennent s'il est rouvert
             d, pj = c.lire(), lire_json(c.fiche_connue("pj"))
             campagnes.append({
                 "id": ident, "titre": d["titre"], "resume": d.get("resume"), "jeu": c.jeu.manifeste["nom"],
+                "theme": c.jeu.manifeste.get("theme"),
                 "scenarios": [{"id": x.name, **{k: s.get(k) for k in ("titre", "numero", "etat")}} for s, x in c.scenarios()],
                 "personnage": pj and {"nom": pj.get("nom"), "portrait": adresse_image(c, "portraits", pj.get("portrait"))}})
         except Exception as e:  # une campagne abîmée ne doit pas cacher les autres
             erreurs.append(f"{ident} : {e}")
     return {"active": id_active(), "campagnes": campagnes, "erreurs": erreurs}
+
+
+def presentation(manifeste, fiche):
+    """« Elfe, Magicien, niveau 1 » : la ligne d'identité du manifeste (fiche.identite), comme sur la page du personnage."""
+    def valeur(chemin):
+        v = fiche
+        for cle in chemin.split("."):
+            v = v.get(cle) if isinstance(v, dict) else None
+        return v
+
+    lignes = []
+    for modele in (manifeste.get("fiche") or {}).get("identite") or []:
+        valeurs = {c: valeur(c) for c in re.findall(r"\{([\w.]+)\}", modele)}
+        if all(v not in (None, "") for v in valeurs.values()):
+            lignes.append(re.sub(r"\{([\w.]+)\}", lambda m: str(valeurs[m[1]]), modele))
+    return ", ".join(lignes)
 
 
 def jeux():
@@ -367,6 +387,7 @@ def jeux():
             f = lire_json(d)
             portrait = d.parent / "portraits" / (f.get("portrait") or "-")
             pretires.append({"id": d.parent.name, "nom": f.get("nom"), "description": f.get("description"),
+                             "identite": presentation(j.manifeste, f), "histoire": f.get("histoire"),
                              "portrait": f"/jeux/{ident}/pretires/{d.parent.name}/portrait" if portrait.is_file() else None})
         sortie.append({"id": ident, "nom": j.manifeste.get("nom", ident), "description": j.manifeste.get("description"),
                        "accent": (j.manifeste.get("theme") or {}).get("accent"), "pretires": pretires})
@@ -486,6 +507,8 @@ class Requete(BaseHTTPRequestHandler):
             m = COMPTE.fullmatch(chemin)
             if methode == "DELETE" and m:
                 return comptes.supprimer(m[1], par=compte)
+            if methode == "PATCH" and m:
+                return comptes.regler_jeux(m[1], corps.get("jeux"))
         return None
 
     def vider(self, taille):
@@ -574,7 +597,7 @@ class Requete(BaseHTTPRequestHandler):
             if chemin == "/api/comptes" and compte:
                 if not compte.get("admin"):
                     return self.json(403, {"erreur": "Réservé aux administrateurs."})
-                return self.json(200, {"comptes": comptes.liste()})
+                return self.json(200, {"comptes": comptes.liste(), "jeux": comptes.catalogue()})
             if chemin == "/api/espace":
                 return self.json(200, meneur.instantane())
             if chemin in ("/api/nextcloud", "/api/nextcloud/espace"):

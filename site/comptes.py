@@ -10,7 +10,7 @@ comptes/ID/secrets ; un compte créé avec --parties-du-serveur reprend donnees/
   python3 site/comptes.py liste
   python3 site/comptes.py mot-de-passe NOM
   python3 site/comptes.py supprimer NOM                                  (ses parties restent sur le disque)
-  python3 site/comptes.py ouvrir-jeu NOM JEU                             (jeu réservé : "reserve" dans jeu.json)
+  python3 site/comptes.py ouvrir-jeu NOM JEU                             (aussi dans « Mon compte », administrateur)
   python3 site/comptes.py fermer-jeu NOM JEU
 
 Réglages d'un compte (page « Mon compte ») : son IA (adresse, clé, modèles) et son Nextcloud. Sans IA à
@@ -142,7 +142,9 @@ def utiliser(compte):
     import commun
     _COURANT.set(compte)
     # Un jeu réservé ne s'ouvre qu'aux comptes choisis, administrateurs compris ; à personne sans connexion.
-    commun.ouvrir_jeux((compte.get("jeux") or []) if compte else [] if actifs() else None)
+    # Un administrateur peut aussi fermer un jeu ordinaire à un compte.
+    commun.ouvrir_jeux((compte.get("jeux") or []) if compte else [] if actifs() else None,
+                       (compte or {}).get("jeux_fermes") or [])
     if compte:
         commun.utiliser_dossiers(*dossiers_parties(compte))
     else:
@@ -263,7 +265,7 @@ def _fermer_sessions(ident, sauf=None):
 def public(compte):
     r = compte.get("reglages") or {}
     return {"id": compte["id"], "admin": bool(compte.get("admin")), "parties": compte.get("parties", "compte"),
-            "jeux": compte.get("jeux") or [],
+            "jeux": compte.get("jeux") or [], "jeux_fermes": compte.get("jeux_fermes") or [],
             "reglages": {k: v for k, v in r.items() if k not in SECRETS_REGLAGES},
             "secrets_definis": sorted(k for k in SECRETS_REGLAGES if r.get(k)),
             "ia_personnelle": os.environ.get("HEMJI_IA_PERSONNELLE") == "1",
@@ -360,18 +362,36 @@ def redefinir_mot_de_passe(ident, mot_de_passe):
     _fermer_sessions(ident)
 
 
-def ouvrir_jeu(ident, jeu, ouvert=True):
-    """Donne ou retire à un compte l'accès à un jeu réservé."""
-    from commun import Jeu
-    if ouvert:
-        Jeu(jeu)  # refuse un jeu inconnu
+def catalogue():
+    """Tous les jeux installés, même ceux que l'administrateur ne voit pas lui-même."""
+    from commun import JEUX, lire_json
+    return [{"id": f.parent.name, "nom": d.get("nom") or f.parent.name, "reserve": bool(d.get("reserve"))}
+            for f in sorted(JEUX.glob("*/jeu.json")) if (d := lire_json(f))]
+
+
+def regler_jeux(ident, choix):
+    """{jeu: visible ou non} pour un compte. Un jeu réservé est fermé tant qu'on ne l'ouvre pas (« jeux ») ; les
+    autres sont ouverts tant qu'on ne les ferme pas (« jeux_fermes »), y compris ceux installés plus tard."""
+    if not isinstance(choix, dict) or not all(isinstance(v, bool) for v in choix.values()):
+        raise Refus(400, "jeux : {jeu: true ou false} attendu.")
+    reserves = {j["id"]: j["reserve"] for j in catalogue()}
     with VERROU:
         comptes = dict(_comptes())
         if ident not in comptes:
             raise Refus(404, f"Compte inconnu : {ident}.")
-        permis = set(comptes[ident].get("jeux") or [])
-        comptes[ident] = {**comptes[ident], "jeux": sorted(permis | {jeu} if ouvert else permis - {jeu})}
+        ouverts, fermes = (set(comptes[ident].get(k) or []) for k in ("jeux", "jeux_fermes"))
+        for jeu, visible in choix.items():
+            if jeu not in reserves and (visible or jeu not in ouverts | fermes):
+                raise Refus(400, f"Jeu inconnu : {jeu}. Jeux installés : {', '.join(reserves) or 'aucun'}.")
+            ouverts.discard(jeu)
+            fermes.discard(jeu)
+            if reserves.get(jeu) and visible:
+                ouverts.add(jeu)
+            elif reserves.get(jeu) is False and not visible:
+                fermes.add(jeu)
+        comptes[ident] = {**comptes[ident], "jeux": sorted(ouverts), "jeux_fermes": sorted(fermes)}
         _enregistrer(comptes)
+    return public(comptes[ident])
 
 
 # ---------- Ligne de commande ----------
@@ -405,7 +425,8 @@ def main():
             for c in liste():
                 print(f"{c['id']}{'  administrateur' if c['admin'] else ''}"
                       f"{'  parties du serveur' if c['parties'] == 'serveur' else ''}"
-                      f"{'  jeux réservés : ' + ', '.join(c['jeux']) if c['jeux'] else ''}")
+                      f"{'  jeux réservés : ' + ', '.join(c['jeux']) if c['jeux'] else ''}"
+                      f"{'  jeux fermés : ' + ', '.join(c['jeux_fermes']) if c['jeux_fermes'] else ''}")
         elif args.commande == "mot-de-passe":
             redefinir_mot_de_passe(args.nom, _demander())
             print("Mot de passe changé ; ses sessions sont fermées.")
@@ -413,7 +434,7 @@ def main():
             supprimer(args.nom)
             print(f"Compte {args.nom} supprimé ; ses parties restent dans {dossier() / args.nom}.")
         else:
-            ouvrir_jeu(args.nom, args.jeu, args.commande == "ouvrir-jeu")
+            regler_jeux(args.nom, {args.jeu: args.commande == "ouvrir-jeu"})
             print(f"Jeu {args.jeu} {'ouvert' if args.commande == 'ouvrir-jeu' else 'fermé'} pour {args.nom}.")
     except (Refus, Erreur) as e:
         raise SystemExit(str(e))

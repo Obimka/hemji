@@ -68,7 +68,7 @@ class JeuxReserves(unittest.TestCase):
                 comptes.creer(nom, MOT, admin=nom == "bob")
                 jeton, _ = comptes.connexion({"id": nom, "mot_de_passe": MOT}, "192.0.2.1")
                 cookies[nom] = {"Cookie": f"{comptes.COOKIE}={jeton}"}
-            comptes.ouvrir_jeu("ada", RESERVE)
+            comptes.regler_jeux("ada", {RESERVE: True})
             for _ in range(2):  # chacun son archive, même après celle de l'autre
                 for vus in self.vu(cookies["ada"]):
                     self.assertLessEqual({LIBRE, RESERVE}, vus)
@@ -90,11 +90,51 @@ class JeuxReserves(unittest.TestCase):
                                              {**cookies[nom], "Content-Type": "application/json"})
                 wiki[nom] = json.loads(corps)["exit_code"]
             self.assertEqual(wiki, {"ada": 0, "bob": 1})
-            comptes.ouvrir_jeu("ada", RESERVE, ouvert=False)
+            comptes.regler_jeux("ada", {RESERVE: False})
             for vus in self.vu(cookies["ada"]):
                 self.assertNotIn(RESERVE, vus)
-            with self.assertRaises(commun.Erreur):
-                comptes.ouvrir_jeu("ada", "jeu-absent")
+            with self.assertRaises(comptes.Refus):
+                comptes.regler_jeux("ada", {"jeu-absent": True})
+
+    def test_reglage_par_un_administrateur(self):
+        import comptes
+        with tempfile.TemporaryDirectory() as t, mock.patch.dict(os.environ, HEMJI_COMPTES=t):
+            entetes = {}
+            for nom in ("ada", "bob"):
+                comptes.creer(nom, MOT, admin=nom == "bob")
+                jeton, _ = comptes.connexion({"id": nom, "mot_de_passe": MOT}, "192.0.2.1")
+                entetes[nom] = {"Cookie": f"{comptes.COOKIE}={jeton}", "Content-Type": "application/json"}
+
+            def regler(qui, jeux):
+                return self.requete("PATCH", "/api/comptes/ada", {"jeux": jeux}, entetes[qui])[0]
+
+            # L'administrateur voit au catalogue même le jeu réservé qui lui est fermé.
+            corps = json.loads(self.requete("GET", "/api/comptes", entetes=entetes["bob"])[2])
+            self.assertIn({"id": RESERVE, "nom": RESERVE, "reserve": True}, corps["jeux"])
+            self.assertEqual(regler("ada", {RESERVE: True}), 403)
+            for faux in ({"jeu-absent": True}, {"../x": False}, {RESERVE: "oui"}, None, [RESERVE]):
+                self.assertEqual(regler("bob", faux), 400)
+            ecrire_json(comptes.dossiers_parties(comptes._comptes()["ada"])[0] / LIBRE / "foire/campagne.json",
+                        {"titre": "Foire", "jeu": LIBRE})
+
+            def campagnes():
+                etat = json.loads(self.requete("GET", "/api/etat", entetes=entetes["ada"])[2])
+                self.assertEqual(etat["erreurs"], [])
+                return [c["id"] for c in etat["campagnes"]]
+
+            self.assertEqual(campagnes(), ["foire"])
+            self.assertEqual(regler("bob", {RESERVE: True, LIBRE: False}), 200)
+            for vus in self.vu(entetes["ada"]):
+                self.assertIn(RESERVE, vus)
+                self.assertNotIn(LIBRE, vus)
+            self.assertEqual(campagnes(), [])
+            for vus in self.vu(entetes["bob"]):
+                self.assertIn(LIBRE, vus)
+            self.assertEqual(regler("bob", {RESERVE: False, LIBRE: True}), 200)
+            for vus in self.vu(entetes["ada"]):
+                self.assertIn(LIBRE, vus)
+                self.assertNotIn(RESERVE, vus)
+            self.assertEqual(campagnes(), ["foire"])
 
 
 if __name__ == "__main__":

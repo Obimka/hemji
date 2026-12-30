@@ -48,11 +48,12 @@
   }
 
   let moi = null;
-  const fenetre = el("dialog", { id: "compte", "aria-label": "Mon compte" });
+  // La page « Mon compte » (#/compte), que app.js place dans le site : toujours le même élément, rempli à chaque visite.
+  const page = el("div", { id: "compte" }, el("h1", {}, "Mon compte"));
 
   // Réglages : un secret déjà enregistré n'est jamais renvoyé ; champ vide = on le garde.
   function formulaireReglages(titre, explication, champs) {
-    const f = el("form", { class: "bloc" }, el("h3", {}, titre), el("p", { class: "discret" }, explication));
+    const f = el("form", { class: "bloc" }, el("h2", {}, titre), el("p", { class: "discret" }, explication));
     for (const [etiquette, nom, secret, aide] of champs) {
       const defini = moi.secrets_definis.includes(nom);
       f.append(champ(etiquette, nom, secret
@@ -75,14 +76,16 @@
       }
       if (!Object.keys(corps).length) return "Rien n'a changé.";
       moi = { ...moi, ...(await api("PATCH", "/api/compte/reglages", corps)) };
-      construire();
-      return "Enregistré. Recharge la page pour que Hemji en tienne compte.";
+      const neuf = formulaireReglages(titre, explication, champs);  // les secrets « enregistrés » ont pu changer
+      f.replaceWith(neuf);
+      dire(neuf.querySelector(".message"), "Enregistré. Recharge la page pour que Hemji en tienne compte.");
+      neuf.querySelector("button[type=submit]").focus();
     });
     return f;
   }
 
   function formulaireMotDePasse() {
-    const f = el("form", { class: "bloc" }, el("h3", {}, "Mot de passe"),
+    const f = el("form", { class: "bloc" }, el("h2", {}, "Mot de passe"),
       champ("Mot de passe actuel", "actuel", { type: "password", autocomplete: "current-password", required: true }),
       champ("Nouveau (10 caractères au moins)", "nouveau", { type: "password", autocomplete: "new-password", minlength: "10", required: true }),
       champ("Encore", "encore", { type: "password", autocomplete: "new-password", required: true }),
@@ -97,13 +100,13 @@
   }
 
   async function blocAdministration() {
-    const bloc = el("section", { class: "bloc" }, el("h3", {}, "Comptes"));
+    const bloc = el("section", { class: "bloc" }, el("h2", {}, "Comptes"));
     const liste = el("ul", { class: "comptes" });
     const ligne = message();
     async function remplir() {
-      const { comptes } = await api("GET", "/api/comptes");
+      const { comptes, jeux } = await api("GET", "/api/comptes");
       liste.replaceChildren(...comptes.map(c => el("li", {},
-        el("span", {}, el("strong", {}, c.id), c.admin ? " · administrateur" : "",
+        el("div", { class: "nom-compte" }, el("span", {}, el("strong", {}, c.id), c.admin ? " · administrateur" : "",
           c.parties === "serveur" ? " · parties du serveur" : ""),
         c.id === moi.id ? el("span", { class: "discret" }, "toi") : el("button", {
           type: "button", class: "discret",
@@ -112,7 +115,25 @@
             try { await api("DELETE", `/api/comptes/${encodeURIComponent(c.id)}`, {}); dire(ligne, `Compte ${c.id} supprimé.`); remplir(); }
             catch (x) { dire(ligne, x.message, true); }
           },
-        }, "Supprimer"))));
+        }, "Supprimer")), choixJeux(c, jeux))));
+    }
+    // Un jeu réservé se coche compte par compte ; les autres sont visibles tant qu'on ne les décoche pas.
+    function choixJeux(c, jeux) {
+      const visible = (compte, j) => j.reserve ? compte.jeux.includes(j.id) : !compte.jeux_fermes.includes(j.id);
+      return el("fieldset", { class: "jeux-visibles" }, el("legend", {}, `Jeux visibles par ${c.id}`), jeux.map(j => {
+        const coche = el("input", { type: "checkbox", checked: visible(c, j) });
+        coche.addEventListener("change", async () => {
+          coche.disabled = true;
+          try {
+            const regle = await api("PATCH", `/api/comptes/${encodeURIComponent(c.id)}`, { jeux: { [j.id]: coche.checked } });
+            coche.checked = visible(regle, j);
+            dire(ligne, `${j.nom} : ${coche.checked ? "visible" : "caché"} pour ${c.id}, dès le prochain chargement de la page.`);
+          } catch (x) { coche.checked = !coche.checked; dire(ligne, x.message, true); }
+          coche.disabled = false;
+          coche.focus();
+        });
+        return el("label", { class: "case" }, coche, ` ${j.nom}`, j.reserve ? el("span", { class: "discret" }, "réservé") : null);
+      }));
     }
     const ajout = el("form", { class: "ajout" },
       champ("Identifiant", "id", { required: true, pattern: "[a-z0-9][a-z0-9\\-]{1,31}", placeholder: "minuscules, chiffres, tirets" }),
@@ -125,22 +146,24 @@
       remplir();
       return `Compte ${c.id} créé : donne-lui son mot de passe, il pourra le changer.`;
     });
-    bloc.append(liste, ligne, el("h3", {}, "Nouveau compte"), ajout);
+    bloc.append(el("p", { class: "discret" }, "Cacher un jeu à un joueur cache aussi ses campagnes de ce jeu, sans rien effacer."),
+      liste, ligne, el("h3", {}, "Nouveau compte"), ajout);
     try { await remplir(); } catch (x) { dire(ligne, x.message, true); }
     return bloc;
   }
 
   async function construire() {
-    const fermer = el("button", { type: "button", class: "fermer", "aria-label": "Fermer", onclick: () => fenetre.close() }, "×");
     const sortir = el("button", {
       type: "button", onclick: async () => { await api("POST", "/api/deconnexion", {}).catch(() => {}); location.replace("/"); },
     }, "Se déconnecter");
-    fenetre.replaceChildren(
-      el("header", {}, el("h2", {}, "Mon compte"), fermer),
+    const administration = moi.admin ? await blocAdministration() : null;
+    // replaceChildren écrirait « null » : rien du tout pour un compte ordinaire.
+    page.replaceChildren(el("h1", {}, "Mon compte"),
       el("section", { class: "bloc identite-compte" },
         el("p", {}, "Connecté en tant que ", el("strong", {}, moi.id), moi.admin ? " (administrateur)" : "", "."),
         el("p", { class: "discret" }, moi.parties === "serveur" ? "Tes parties sont celles du serveur (donnees/)."
           : "Tes parties sont à toi : les autres comptes ne les voient pas."), sortir),
+      ...(administration ? [administration] : []),
       formulaireMotDePasse(),
       formulaireReglages("Intelligence artificielle", moi.ia_personnelle
         ? "Hemji a besoin de ta propre clé d'IA pour jouer. " + (moi.ia_defaut.url
@@ -151,19 +174,22 @@
         ["Modèle par défaut", "ia_modele", false, moi.ia_personnelle ? moi.ia_defaut.modele : ""], ["Modèles proposés (séparés par des virgules)", "ia_modeles", false, "tous"]]),
       formulaireReglages("Nextcloud", "Pour garder tes parties dans ton Nextcloud. Crée un mot de passe d'application : Paramètres, Sécurité.", [
         ["Adresse", "nextcloud_url", false, "https://cloud.exemple.fr"], ["Identifiant", "nextcloud_utilisateur", false],
-        ["Mot de passe d'application", "nextcloud_mot_de_passe", true], ["Dossier", "nextcloud_dossier", false, "Hemji"]]),
-      // replaceChildren écrirait « null » : rien du tout pour un compte ordinaire.
-      ...(moi.admin ? [await blocAdministration()] : []));
+        ["Mot de passe d'application", "nextcloud_mot_de_passe", true], ["Dossier", "nextcloud_dossier", false, "Hemji"]]));
   }
 
-  (async () => {
-    let etat;
-    try { etat = await api("GET", "/api/compte"); } catch { return; }
+  const chargement = (async () => {
+    const etat = await api("GET", "/api/compte");
     if (!etat.comptes || !etat.connecte) return;
     moi = etat;
-    document.body.append(fenetre);
-    const bouton = el("button", { type: "button", id: "ouvrir-compte", title: "Mon compte",
-      onclick: async () => { await construire(); fenetre.showModal(); } }, moi.id);
-    document.querySelector("body > header")?.append(bouton);
-  })();
+    document.querySelector("body > header")?.append(
+      el("a", { href: "#/compte", id: "ouvrir-compte", title: "Mon compte" }, moi.id));
+  })().catch(() => {});
+  window.Compte = {
+    page() {
+      const probleme = texte => page.replaceChildren(el("h1", {}, "Mon compte"), el("p", {}, texte));
+      chargement.then(() => moi ? construire() : probleme("Ce site n'a pas de comptes : tes parties sont celles de cette machine."))
+        .catch(x => probleme(x.message));
+      return page;
+    },
+  };
 })();

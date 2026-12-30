@@ -55,20 +55,22 @@ def utiliser_dossiers(donnees, secrets):
     _DOSSIERS.set((Path(donnees), Path(secrets)))
 
 
-# Jeux réservés ("reserve": true dans jeu.json) ouverts au compte de la requête. None : pas de compte, tout
-# est ouvert (outils, site d'une seule personne).
+# (jeux réservés ouverts, jeux ordinaires fermés) au compte de la requête ; réservé : "reserve": true dans
+# jeu.json. None : pas de compte, tout est ouvert (outils, site d'une seule personne).
 _JEUX_OUVERTS = contextvars.ContextVar("hemji_jeux_ouverts", default=None)
 
 
-def ouvrir_jeux(idents):
-    """Pour la suite du fil d'exécution courant : les jeux réservés permis, ou None pour ne rien restreindre."""
-    _JEUX_OUVERTS.set(None if idents is None else frozenset(idents))
+def ouvrir_jeux(idents, fermes=()):
+    """Pour la suite du fil d'exécution courant : les jeux réservés permis et les autres jeux fermés, ou None
+    pour ne rien restreindre."""
+    _JEUX_OUVERTS.set(None if idents is None else (frozenset(idents), frozenset(fermes)))
 
 
 def jeu_permis(ident):
-    ouverts = _JEUX_OUVERTS.get()
-    return (ouverts is None or ident in ouverts
-            or not (lire_json(JEUX / ident / "jeu.json") or {}).get("reserve"))
+    if _JEUX_OUVERTS.get() is None:
+        return True
+    ouverts, fermes = _JEUX_OUVERTS.get()
+    return ident in ouverts if (lire_json(JEUX / ident / "jeu.json") or {}).get("reserve") else ident not in fermes
 
 
 ID_VALIDE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")

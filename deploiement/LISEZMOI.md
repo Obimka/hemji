@@ -68,14 +68,14 @@ services:
 
 `docker compose up -d` applique le changement. Mettre l'image à jour ne touche pas ce dossier ; pour mettre le jeu à jour, relancez la copie, puis `docker compose restart hemji`.
 
-**Qui y a accès** : avec `"reserve": true` dans son `jeu.json`, personne tant que vous n'avez pas choisi les comptes, administrateurs compris. Ces comptes reçoivent le texte des livres dans leur navigateur : à réserver à ceux qui y ont droit.
+**Qui y a accès** : avec `"reserve": true` dans son `jeu.json`, personne tant que vous n'avez pas choisi les comptes, administrateurs compris. Le plus simple est de cocher les jeux de chacun dans « Mon compte », section « Comptes » (administrateurs). Ces comptes reçoivent le texte des livres dans leur navigateur : à réserver à ceux qui y ont droit.
 
 ```sh
 docker compose run --rm hemji python3 site/comptes.py ouvrir-jeu NOM JEU
 docker compose run --rm hemji python3 site/comptes.py fermer-jeu NOM JEU    # ce qui a déjà été reçu reste chez lui
 ```
 
-Sans `reserve`, le jeu est ouvert à tous les comptes, et sa carte et ses portraits se voient sans connexion. L'image du serveur doit être assez récente pour connaître `reserve` : la mettre à jour avant de copier le jeu.
+Sans `reserve`, le jeu est ouvert à tous les comptes, sauf ceux à qui vous le fermez de la même façon, et sa carte et ses portraits se voient sans connexion. L'image du serveur doit être assez récente pour connaître `reserve` : la mettre à jour avant de copier le jeu.
 
 ## Réglages (`hemji.env`)
 

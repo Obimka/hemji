@@ -49,6 +49,13 @@ function enScene(s) {
 }
 
 /* ---------- Campagnes ---------- */
+function teindre(element, theme) {
+  for (const c of THEME) {
+    const v = theme?.[c];
+    v ? element.style.setProperty("--" + c, v) : element.style.removeProperty("--" + c);
+  }
+  return element;
+}
 function vueCampagnes(etat) {
   if (!etat.campagnes.length)
     return vide("Aucune campagne", "Parle à Hemji dans le panneau de droite (bouton « Hemji »), ou lance ",
@@ -56,11 +63,12 @@ function vueCampagnes(etat) {
   const tri = [...etat.campagnes].sort((a, b) => (b.id === etat.active) - (a.id === etat.active));
   return h("div", {}, h("h1", {}, "Mes campagnes"), h("div", { class: "campagnes" }, tri.map(c => {
     const s = c.scenarios.find(x => x.etat === "en cours");
-    return h("a", { href: lien(c.id) }, portrait(c.personnage || { nom: c.titre }),
+    // Les couleurs du jeu ne valent que dans ce cadre. Pas d'attribut style : la CSP le bloque.
+    return teindre(h("a", { href: lien(c.id) }, portrait(c.personnage || { nom: c.titre }),
       h("div", {}, h("h2", {}, c.titre),
         h("p", { class: "discret" }, enchainer(c.jeu, c.personnage?.nom, `${c.scenarios.length} scénario${c.scenarios.length > 1 ? "s" : ""}`)),
         c.resume && h("p", {}, c.resume),
-        s && h("p", { class: "en-cours" }, `En cours : ${s.titre}`)));
+        s && h("p", { class: "en-cours" }, `En cours : ${s.titre}`))), c.theme);
   })));
 }
 function vueCampagne() {
@@ -318,20 +326,21 @@ let parlerAccueil = false;   // sans campagne ouverte : la conversation au lieu 
 const carteOuverte = () => localStorage.getItem("hemji.carte") === "1";
 function telephone(id, vue) {
   const s = id && enCours(), f = camp?.personnage;
-  document.body.classList.toggle("parler", id ? Boolean(camp) && !vue : parlerAccueil);
+  const compte = !id && vue === "compte";
+  document.body.classList.toggle("parler", id ? Boolean(camp) && !vue : parlerAccueil && !compte);
   document.body.classList.toggle("carte-ouverte", Boolean(s) && carteOuverte());
   const bouton = (icone, nom, actif, href, action) => {
     const e = h(href ? "a" : "button", { ...(href ? { href } : { type: "button" }), "aria-current": actif && "page" }, trace("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, trace("path", { d: ICONES[icone] })), nom);
     if (action) e.addEventListener("click", action);
     return e;
   };
-  const accueil = oui => () => { parlerAccueil = oui; if (oui) document.body.classList.remove("sans-ia"); telephone("", ""); };
+  const accueil = oui => () => { parlerAccueil = oui; if (oui) document.body.classList.remove("sans-ia"); if (compte) location.hash = ""; else telephone("", ""); };
   document.getElementById("bas").replaceChildren(...(camp ? [
     bouton("jouer", "Jouer", !vue, lien(camp.id)),
     f && bouton("perso", "Perso", vue === "personnage", lien(camp.id, "personnage")),
     bouton("carnet", "Carnet", vue === "scenarios" || vue === "campagne", s ? lien(camp.id, "scenarios", s.id) : lien(camp.id, "campagne")),
     bouton("plus", "Plus", !["", "personnage", "scenarios", "campagne"].includes(vue), null, () => ouvrirMenu(!document.body.classList.contains("menu-ouvert"))),
-  ] : [bouton("campagnes", "Campagnes", !parlerAccueil, null, accueil(false)), bouton("jouer", "Hemji", parlerAccueil, null, accueil(true))]).filter(Boolean));
+  ] : [bouton("campagnes", "Campagnes", !parlerAccueil && !compte, null, accueil(false)), bouton("jouer", "Hemji", parlerAccueil && !compte, null, accueil(true))]).filter(Boolean));
   const bande = document.getElementById("bande");
   bande.hidden = !s;
   if (!s) return;
@@ -853,19 +862,17 @@ const VUES = { "": vueJeu, campagne: vueCampagne, scenarios: vueScenario, person
 const ONGLETS = [["", "En jeu"], ["campagne", "Scénarios"], ["personnage", "Mon personnage"], ["rencontres", "Rencontres"], ["lieux", "Lieux"], ["documents", "Documents"], ["chroniques", "Chroniques"], ["carte", "Carte"], ["notes", "Mes notes"]];
 const recus = {};   // dernière réponse par adresse : {brut, etat}
 let vueActive = null;
+let quittee = null;   // la campagne d'où l'on vient, pour y retourner depuis « Mon compte »
 
 function route() {
   let morceaux;
   try { morceaux = decodeURIComponent(location.hash.slice(1)).split("/"); } catch { morceaux = [""]; }
   const [id, vue = "", ...suite] = morceaux;
-  return { id, vue: Object.hasOwn(VUES, vue) ? vue : "", suite, adresse: id ? `/api/campagnes/${encodeURIComponent(id)}` : "/api/etat" };
+  // « #/compte » : sans campagne, donc jamais confondu avec l'une d'elles.
+  return { id, vue: Object.hasOwn(VUES, vue) || (!id && vue === "compte") ? vue : "", suite, adresse: id ? `/api/campagnes/${encodeURIComponent(id)}` : "/api/etat" };
 }
 function habiller() {
-  const racine = document.documentElement.style;
-  for (const c of THEME) {
-    const v = camp?.jeu.theme?.[c];
-    v ? racine.setProperty("--" + c, v) : racine.removeProperty("--" + c);
-  }
+  teindre(document.documentElement, camp?.jeu.theme);
   // L'astre de l'en-tête pâlit avec la jauge vitale du personnage.
   const j = camp?.jeu.jauges?.[camp.jeu.jauge_astre], f = camp?.personnage;
   const max = j && f && lire(f, j.max);
@@ -882,6 +889,8 @@ function afficher(forcer = false) {
   const { id, vue, suite, adresse } = route(), recu = recus[adresse];
   if (!recu) return;
   const memes = vue === "notes" && vueActive === "notes" && camp?.id === recu.etat.id;
+  const compte = !id && vue === "compte";
+  if (camp && !id) quittee = compte ? { id: camp.id, titre: camp.titre } : null;
   camp = id ? recu.etat : null;
   vueActive = id ? vue : null;
   habiller();
@@ -889,6 +898,14 @@ function afficher(forcer = false) {
   situer(id && !vue && enCours());
   telephone(id, vue);
   annoncerJets();
+  document.getElementById("ouvrir-compte")?.setAttribute("aria-current", compte ? "page" : "false");
+  if (compte) {
+    document.title = "Mon compte";
+    // Déjà là : ne pas vider un formulaire que le joueur remplit.
+    if (!page.querySelector("#compte")) page.replaceChildren(quittee ? h("a", { class: "retour", href: lien(quittee.id) }, `Retour à ${quittee.titre}`)
+      : h("a", { class: "retour", href: "#" }, "Toutes les campagnes"), window.Compte.page());
+    return;
+  }
   // Ne pas remplacer la zone de texte pendant que le joueur écrit.
   if (forcer || !memes) page.replaceChildren(id ? VUES[vue](...suite) : vueCampagnes(recu.etat));
   if (vueActive === "notes" && !memes) chargerNotes(carnet(camp.id));
