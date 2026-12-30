@@ -1,0 +1,592 @@
+{
+ "villageois": {
+  "nom": "Villageois",
+  "source": "modèle maison",
+  "fiche": {
+   "peuple": "Humain",
+   "description": "Un villageois en sabots, bonnet enfoncé, un bâton à la main.",
+   "caracs": {
+    "taille": 10,
+    "apparence": 10,
+    "constitution": 10,
+    "force": 10,
+    "agilite": 10,
+    "dexterite": 10,
+    "vue": 10,
+    "ouie": 10,
+    "odorat_gout": 10,
+    "volonte": 10,
+    "intellect": 10,
+    "empathie": 10,
+    "reve": 10,
+    "chance": 10
+   },
+   "derivees": {
+    "melee": 10,
+    "tir": 10,
+    "lancer": 10,
+    "derobee": 10
+   },
+   "vie": {
+    "max": 10
+   },
+   "endurance": {
+    "max": 20
+   },
+   "fatigue": {
+    "max": 40,
+    "cochees": 0
+   },
+   "reve": {
+    "actuels": 10,
+    "seuil": 10
+   },
+   "dom": 0,
+   "sc": 3,
+   "armure": {
+    "nom": "Aucune",
+    "points": 0
+   },
+   "vitesse": "12 m",
+   "competences": {
+    "Masse à 2 mains": -2,
+    "Corps à corps": 0,
+    "Esquive": -1,
+    "Vigilance": -1,
+    "Survie en extérieur": 0
+   },
+   "armes": [
+    {
+     "nom": "Bâton",
+     "competence": "Masse à 2 mains",
+     "dom": 1
+    },
+    {
+     "nom": "Poings",
+     "competence": "Corps à corps",
+     "dom": 0,
+     "non_mortel": true
+    }
+   ]
+  }
+ },
+ "brigand": {
+  "nom": "Brigand",
+  "source": "modèle maison",
+  "fiche": {
+   "peuple": "Humain",
+   "description": "Un brigand au manteau rapiécé, qui regarde d'abord les bagages.",
+   "caracs": {
+    "taille": 10,
+    "apparence": 10,
+    "constitution": 11,
+    "force": 11,
+    "agilite": 11,
+    "dexterite": 10,
+    "vue": 10,
+    "ouie": 10,
+    "odorat_gout": 10,
+    "volonte": 10,
+    "intellect": 10,
+    "empathie": 10,
+    "reve": 10,
+    "chance": 10
+   },
+   "derivees": {
+    "melee": 11,
+    "tir": 10,
+    "lancer": 10,
+    "derobee": 11
+   },
+   "vie": {
+    "max": 11
+   },
+   "endurance": {
+    "max": 21
+   },
+   "fatigue": {
+    "max": 42,
+    "cochees": 0
+   },
+   "reve": {
+    "actuels": 10,
+    "seuil": 10
+   },
+   "dom": 0,
+   "sc": 3,
+   "armure": {
+    "nom": "Cuir souple",
+    "points": 2
+   },
+   "vitesse": "12 m",
+   "competences": {
+    "Masse à 1 main": 2,
+    "Dague": 1,
+    "Esquive": 2,
+    "Discrétion": 2,
+    "Vigilance": 1,
+    "Course": 1
+   },
+   "armes": [
+    {
+     "nom": "Massette",
+     "competence": "Masse à 1 main",
+     "dom": 2
+    },
+    {
+     "nom": "Dague",
+     "competence": "Dague",
+     "dom": 1
+    }
+   ],
+   "bouclier": false
+  }
+ },
+ "garde": {
+  "nom": "Garde",
+  "source": "modèle maison",
+  "fiche": {
+   "peuple": "Humain",
+   "description": "Un garde de la ville, casque de cuir et lance, qui prend le règlement au sérieux.",
+   "caracs": {
+    "taille": 10,
+    "apparence": 10,
+    "constitution": 12,
+    "force": 12,
+    "agilite": 10,
+    "dexterite": 10,
+    "vue": 11,
+    "ouie": 10,
+    "odorat_gout": 10,
+    "volonte": 10,
+    "intellect": 10,
+    "empathie": 10,
+    "reve": 10,
+    "chance": 10
+   },
+   "derivees": {
+    "melee": 11,
+    "tir": 10,
+    "lancer": 11,
+    "derobee": 10
+   },
+   "vie": {
+    "max": 11
+   },
+   "endurance": {
+    "max": 22
+   },
+   "fatigue": {
+    "max": 44,
+    "cochees": 0
+   },
+   "reve": {
+    "actuels": 10,
+    "seuil": 10
+   },
+   "dom": 0,
+   "sc": 4,
+   "armure": {
+    "nom": "Cuir épais",
+    "points": 3
+   },
+   "vitesse": "12 m",
+   "competences": {
+    "Lance": 3,
+    "Bouclier": 3,
+    "Esquive": 0,
+    "Corps à corps": 2,
+    "Vigilance": 3,
+    "Survie en cité": 2
+   },
+   "armes": [
+    {
+     "nom": "Lance courte",
+     "competence": "Lance",
+     "dom": 2
+    },
+    {
+     "nom": "Poings",
+     "competence": "Corps à corps",
+     "dom": 0,
+     "non_mortel": true
+    }
+   ],
+   "bouclier": true
+  }
+ },
+ "groin": {
+  "nom": "Groin",
+  "source": "Monde p. 208",
+  "fiche": {
+   "peuple": "Groin",
+   "description": "Un humanoïde à tête de porc, trapu, la défense jaune et le bouclier cabossé.",
+   "caracs": {
+    "taille": 11,
+    "apparence": 10,
+    "constitution": 11,
+    "force": 11,
+    "agilite": 10,
+    "dexterite": 10,
+    "vue": 10,
+    "ouie": 10,
+    "odorat_gout": 10,
+    "volonte": 10,
+    "intellect": 5,
+    "empathie": 10,
+    "reve": 10,
+    "chance": 10
+   },
+   "derivees": {
+    "melee": 10,
+    "tir": 10,
+    "lancer": 10,
+    "derobee": 10
+   },
+   "vie": {
+    "max": 11
+   },
+   "endurance": {
+    "max": 22
+   },
+   "fatigue": {
+    "max": 44,
+    "cochees": 0
+   },
+   "reve": {
+    "actuels": 10,
+    "seuil": 10
+   },
+   "dom": 0,
+   "sc": 3,
+   "armure": {
+    "nom": "Cuir et graisse",
+    "points": 2
+   },
+   "vitesse": "12 m",
+   "competences": {
+    "Masse à 1 main": 3,
+    "Bouclier": 3,
+    "Esquive": 3,
+    "Course": 3,
+    "Saut": 3,
+    "Survie en extérieur": 3
+   },
+   "armes": [
+    {
+     "nom": "Massue",
+     "competence": "Masse à 1 main",
+     "dom": 3
+    }
+   ],
+   "bouclier": true
+  }
+ },
+ "chafouin": {
+  "nom": "Chafouin",
+  "source": "Monde p. 204",
+  "fiche": {
+   "peuple": "Chafouin",
+   "description": "Un petit être au museau pointu, tout en nerfs, qui sent fort et ne fait aucun bruit.",
+   "caracs": {
+    "taille": 7,
+    "apparence": 8,
+    "constitution": 10,
+    "force": 10,
+    "agilite": 14,
+    "dexterite": 11,
+    "vue": 10,
+    "ouie": 13,
+    "odorat_gout": 13,
+    "volonte": 6,
+    "intellect": 5,
+    "empathie": 10,
+    "reve": 10,
+    "chance": 10
+   },
+   "derivees": {
+    "melee": 12,
+    "tir": 10,
+    "lancer": 10,
+    "derobee": 14
+   },
+   "vie": {
+    "max": 9
+   },
+   "endurance": {
+    "max": 17
+   },
+   "fatigue": {
+    "max": 34,
+    "cochees": 0
+   },
+   "reve": {
+    "actuels": 10,
+    "seuil": 10
+   },
+   "dom": 0,
+   "sc": 3,
+   "armure": {
+    "nom": "Aucune",
+    "points": 0
+   },
+   "vitesse": "12 m",
+   "competences": {
+    "Corps à corps": 3,
+    "Esquive": 3,
+    "Discrétion": 5,
+    "Vigilance": 5
+   },
+   "armes": [
+    {
+     "nom": "Morsure",
+     "competence": "Corps à corps",
+     "dom": 0,
+     "naturelle": true
+    }
+   ]
+  }
+ },
+ "ogre": {
+  "nom": "Ogre",
+  "source": "Monde p. 209",
+  "fiche": {
+   "peuple": "Ogre",
+   "description": "Une montagne de muscles et d'appétit, la lance en travers des épaules.",
+   "caracs": {
+    "taille": 15,
+    "apparence": 10,
+    "constitution": 13,
+    "force": 13,
+    "agilite": 10,
+    "dexterite": 10,
+    "vue": 10,
+    "ouie": 10,
+    "odorat_gout": 12,
+    "volonte": 10,
+    "intellect": 7,
+    "empathie": 8,
+    "reve": 10,
+    "chance": 10
+   },
+   "derivees": {
+    "melee": 11,
+    "tir": 10,
+    "lancer": 11,
+    "derobee": 8
+   },
+   "vie": {
+    "max": 14
+   },
+   "endurance": {
+    "max": 28
+   },
+   "fatigue": {
+    "max": 56,
+    "cochees": 0
+   },
+   "reve": {
+    "actuels": 10,
+    "seuil": 10
+   },
+   "dom": 2,
+   "sc": 4,
+   "armure": {
+    "nom": "Peaux épaisses",
+    "points": 3
+   },
+   "vitesse": "14 m",
+   "competences": {
+    "Lance": 3,
+    "Javelot": 3,
+    "Corps à corps": 3,
+    "Survie en extérieur": 3,
+    "Bouclier": 3
+   },
+   "armes": [
+    {
+     "nom": "Lance",
+     "competence": "Lance",
+     "dom": 4
+    },
+    {
+     "nom": "Javelot",
+     "competence": "Javelot",
+     "dom": 2
+    }
+   ],
+   "bouclier": true
+  }
+ },
+ "loup": {
+  "nom": "Loup",
+  "source": "Monde p. 218, d'après le lycan",
+  "fiche": {
+   "peuple": "Loup",
+   "description": "Un grand loup gris, tête basse, qui tourne avant d'approcher.",
+   "caracs": {
+    "taille": 8,
+    "constitution": 11,
+    "force": 12,
+    "perception": 13,
+    "volonte": 10,
+    "reve": 10
+   },
+   "endurance": {
+    "max": 21
+   },
+   "dom": 0,
+   "armure": {
+    "nom": "Aucune",
+    "points": 0
+   },
+   "vitesse": "12 m",
+   "armes": [
+    {
+     "nom": "Morsure",
+     "carac": 13,
+     "niveau": 4,
+     "dom": 1,
+     "naturelle": true
+    }
+   ],
+   "actions": {
+    "Esquive": [
+     11,
+     3
+    ],
+    "Course": [
+     12,
+     3
+    ],
+    "Discrétion": [
+     12,
+     3
+    ],
+    "Vigilance": [
+     13,
+     3
+    ]
+   },
+   "vie": {
+    "max": 10
+   },
+   "sc": 3
+  }
+ },
+ "sanglier": {
+  "nom": "Sanglier",
+  "source": "Monde p. 215, le cornicochon",
+  "fiche": {
+   "peuple": "Sanglier",
+   "description": "Une masse de soies noires, deux cornes et très mauvais caractère.",
+   "caracs": {
+    "taille": 20,
+    "constitution": 18,
+    "force": 16
+   },
+   "endurance": {
+    "max": 37
+   },
+   "dom": 4,
+   "armure": {
+    "nom": "Cuir naturel",
+    "points": 3
+   },
+   "vitesse": "12 m",
+   "armes": [
+    {
+     "nom": "Cornes",
+     "carac": 13,
+     "niveau": 4,
+     "dom": 4,
+     "naturelle": true
+    }
+   ],
+   "actions": {
+    "Esquive": [
+     11,
+     3
+    ]
+   },
+   "vie": {
+    "max": 19
+   },
+   "sc": 6
+  }
+ },
+ "squelette": {
+  "nom": "Squelette",
+  "source": "Monde p. 228",
+  "fiche": {
+   "peuple": "Squelette",
+   "description": "Des os debout, sans fil ni tendon, qui avancent comme si on les appelait.",
+   "caracs": {
+    "taille": 11,
+    "reve": 15
+   },
+   "endurance": {
+    "max": 26
+   },
+   "dom": 0,
+   "armure": {
+    "nom": "Aucune",
+    "points": 0
+   },
+   "vitesse": "12 m",
+   "armes": [
+    {
+     "nom": "Griffes",
+     "carac": 13,
+     "niveau": 3,
+     "dom": 2,
+     "naturelle": true
+    }
+   ],
+   "actions": {
+    "Esquive": [
+     12,
+     3
+    ]
+   },
+   "notes": "Entité de cauchemar : pas de points de vie, dissipée à zéro d'endurance."
+  }
+ },
+ "zombi": {
+  "nom": "Zombi",
+  "source": "Monde p. 228",
+  "fiche": {
+   "peuple": "Zombi",
+   "description": "Un mort gonflé et lent, qui ne lâche pas ce qu'il attrape.",
+   "caracs": {
+    "taille": 12,
+    "reve": 12
+   },
+   "endurance": {
+    "max": 24
+   },
+   "dom": 0,
+   "armure": {
+    "nom": "Aucune",
+    "points": 0
+   },
+   "vitesse": "12 m",
+   "armes": [
+    {
+     "nom": "Griffes",
+     "carac": 12,
+     "niveau": 1,
+     "dom": 2,
+     "naturelle": true
+    }
+   ],
+   "actions": {
+    "Esquive": [
+     10,
+     1
+    ]
+   },
+   "notes": "Entité de cauchemar : pas de points de vie, dissipé à zéro d'endurance."
+  }
+ }
+}

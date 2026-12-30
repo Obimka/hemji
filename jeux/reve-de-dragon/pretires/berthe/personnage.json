@@ -1,0 +1,156 @@
+{
+  "type": "pj",
+  "nom": "Berthe Taillis",
+  "peuple": "Humaine",
+  "metier": "Trappeuse",
+  "reveur": "vrai-rêvante",
+  "age": 41,
+  "heure_naissance": "du Faucon",
+  "description": "Une grande trappeuse aux mains calleuses, qui parle peu, cuisine bien et entend tout.",
+  "histoire": "Berthe a passé vingt ans dans la même forêt. Un matin, au sortir d'un brouillard un peu trop bleu, la forêt n'était plus la même : des arbres inconnus, une rivière à l'envers, et pas trace de sa cabane, ni de son chien.\n\nElle a cherché une saison entière, puis elle a compris que c'était elle qui était ailleurs. Elle marche depuis. Elle ne se plaint pas. Elle siffle deux notes, le soir, avant de se coucher, et elle écoute un moment si quelque chose répond.",
+  "portrait": "pj.jpg",
+  "caracs": {
+    "taille": 12,
+    "apparence": 9,
+    "constitution": 14,
+    "force": 12,
+    "agilite": 12,
+    "dexterite": 13,
+    "vue": 14,
+    "ouie": 13,
+    "odorat_gout": 12,
+    "volonte": 12,
+    "intellect": 9,
+    "empathie": 11,
+    "reve": 9,
+    "chance": 8
+  },
+  "beaute": 10,
+  "competences": {
+    "Arc": 3,
+    "Hache à 1 main": 3,
+    "Dague": 1,
+    "Corps à corps": 2,
+    "Esquive": 2,
+    "Survie en extérieur": 3,
+    "Survie en forêt": 3,
+    "Survie en montagne": 2,
+    "Survie en marais": 1,
+    "Survie en cité": -3,
+    "Discrétion": 3,
+    "Vigilance": 3,
+    "Escalade": 2,
+    "Course": 2,
+    "Saut": 1,
+    "Cuisine": 2,
+    "Bricolage": 2,
+    "Charpenterie": 2,
+    "Zoologie": 2,
+    "Botanique": 1,
+    "Maroquinerie": 1,
+    "Natation": 1,
+    "Chirurgie": 0,
+    "Légendes": -3,
+    "Chant": 1,
+    "Équitation": 0,
+    "Commerce": 0
+  },
+  "haut_revant": false,
+  "armes": [
+    {
+      "nom": "Arc",
+      "competence": "Arc",
+      "dom_arme": 2,
+      "notes": "Portées 10, 20 et 50 m",
+      "dom": 2
+    },
+    {
+      "nom": "Hachette",
+      "competence": "Hache à 1 main",
+      "dom_arme": 2,
+      "dom": 3
+    },
+    {
+      "nom": "Dague",
+      "competence": "Dague",
+      "dom_arme": 1,
+      "dom": 2
+    },
+    {
+      "nom": "Poings",
+      "competence": "Corps à corps",
+      "dom_arme": 0,
+      "non_mortel": true,
+      "dom": 1
+    }
+  ],
+  "compteurs": {
+    "Flèches": {
+      "reste": 20,
+      "max": 20
+    }
+  },
+  "armure": {
+    "nom": "Cuir souple",
+    "points": 2
+  },
+  "deniers": 1450,
+  "archetype": {
+    "Survie en forêt": 11,
+    "Zoologie": 9
+  },
+  "dragon": [],
+  "equipement": [
+    "Sac à dos",
+    "Collets et fil",
+    "Marmite et cuillère de bois",
+    "Couverture de laine, briquet à silex",
+    "Corde de 10 m",
+    "Outre d'eau",
+    "Vivres pour trois jours",
+    "Un collier de chien"
+  ],
+  "portrait_description": "a tall sturdy woman of forty-one, forest trapper, weathered pale skin, short sandy hair, broken nose, calm grey eyes, brown leather tunic, wool scarf, bow slung on the shoulder, hatchet at the belt, an old empty dog collar tied around her wrist",
+  "derivees": {
+    "melee": 12,
+    "tir": 13,
+    "lancer": 12,
+    "derobee": 10
+  },
+  "vie": {
+    "actuels": 13,
+    "max": 13,
+    "en_dessous": 0
+  },
+  "endurance": {
+    "actuels": 26,
+    "max": 26
+  },
+  "fatigue": {
+    "cochees": 0,
+    "max": 52
+  },
+  "reve": {
+    "actuels": 9,
+    "seuil": 9
+  },
+  "points_chance": {
+    "actuels": 8,
+    "max": 8
+  },
+  "destinee": {
+    "actuels": 1,
+    "max": 7
+  },
+  "moral": 0,
+  "stress": 0,
+  "refoulement": 0,
+  "ethylisme": 0,
+  "surcharge": 0,
+  "dom": 1,
+  "sc": 4,
+  "sust": 3,
+  "encombrement": 12.0,
+  "vitesse": "12 m",
+  "experience": {}
+}

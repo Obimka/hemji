@@ -1,0 +1,189 @@
+{
+  "type": "pj",
+  "nom": "Halcyone Broc",
+  "peuple": "Humaine",
+  "metier": "Herboriste",
+  "reveur": "haut-rêvante",
+  "age": 27,
+  "heure_naissance": "de l'Araignée",
+  "description": "Une herboriste aux doigts tachés de vert, qui parle aux plantes à voix basse et aux gens à voix claire.",
+  "histoire": "Halcyone soignait un village qui l'aimait bien, tant qu'on croyait qu'elle ne soignait qu'avec des herbes. Un soir d'hiver, elle a rendu le courage à un homme qui voulait se laisser mourir. Il s'est levé en riant, et il a raconté à tout le monde ce qu'elle avait fait.\n\nPersonne n'a crié. On a seulement cessé de lui amener les enfants. Elle est partie au printemps, avec son mortier, trois carnets et la recette d'une soupe dont elle n'est pas fière. Elle cherche une plante qu'elle n'a vue qu'en rêve, et dont elle connaît pourtant l'odeur.",
+  "portrait": "pj.jpg",
+  "caracs": {
+    "taille": 10,
+    "apparence": 11,
+    "constitution": 13,
+    "force": 8,
+    "agilite": 12,
+    "dexterite": 12,
+    "vue": 11,
+    "ouie": 10,
+    "odorat_gout": 11,
+    "volonte": 13,
+    "intellect": 13,
+    "empathie": 13,
+    "reve": 15,
+    "chance": 8
+  },
+  "beaute": 10,
+  "competences": {
+    "Dague": 0,
+    "Corps à corps": 0,
+    "Esquive": 2,
+    "Botanique": 3,
+    "Médecine": 1,
+    "Chirurgie": 3,
+    "Zoologie": 0,
+    "Écriture": 2,
+    "Légendes": 1,
+    "Alchimie": 0,
+    "Astrologie": 0,
+    "Vigilance": 2,
+    "Discrétion": 2,
+    "Cuisine": 2,
+    "Course": 0,
+    "Escalade": 0,
+    "Chant": 1,
+    "Saut": -1,
+    "Survie en extérieur": 3,
+    "Survie en forêt": 2,
+    "Survie en cité": 0,
+    "Commerce": 0,
+    "Équitation": -3,
+    "Hypnos": 3,
+    "Oniros": 1,
+    "Narcos": -3
+  },
+  "haut_revant": true,
+  "armes": [
+    {
+      "nom": "Dague",
+      "competence": "Dague",
+      "dom_arme": 1,
+      "dom": 1
+    },
+    {
+      "nom": "Poings",
+      "competence": "Corps à corps",
+      "dom_arme": 0,
+      "non_mortel": true,
+      "dom": 0
+    }
+  ],
+  "armure": {
+    "nom": "Drap matelassé",
+    "points": 1
+  },
+  "sorts": [
+    {
+      "nom": "Repos",
+      "voie": "Hypnos",
+      "case": "Cité",
+      "difficulte": -3,
+      "cout": "2+",
+      "notes": "Efface un segment de fatigue pour 2 points de rêve. Portée 13 m."
+    },
+    {
+      "nom": "Sérénité",
+      "voie": "Hypnos",
+      "case": "Collines",
+      "difficulte": -3,
+      "cout": "3+",
+      "notes": "Rend 1 point de moral pour 3 points de rêve, sans dépasser 0. Portée 13 m."
+    },
+    {
+      "nom": "Tympan d'Hypnos",
+      "voie": "Hypnos",
+      "case": "Collines",
+      "difficulte": -5,
+      "cout": 4,
+      "notes": "Change la voix, le cri ou le son d'une cible en un autre du même genre. Portée 13 m."
+    },
+    {
+      "nom": "Transfiguration",
+      "voie": "Hypnos",
+      "case": "Monts",
+      "difficulte": -6,
+      "cout": 4,
+      "notes": "Change l'apparence d'une cible en une autre du même genre, à taille égale. Illusion pour la vue seule. Portée 13 m."
+    },
+    {
+      "nom": "Lumière",
+      "voie": "Oniros",
+      "case": "Plaines",
+      "difficulte": -4,
+      "cout": 3,
+      "notes": "Une zone en plein jour, que l'on ne voit pas du dehors. Portée 13 m."
+    },
+    {
+      "nom": "Illusion animale",
+      "voie": "Oniros",
+      "case": "Forêt",
+      "difficulte": -4,
+      "cout": 4,
+      "notes": "Un animal déjà vu, vivant et bruyant, qui ne sort pas de la zone. Portée 13 m."
+    }
+  ],
+  "case_tmr": "J4",
+  "bonus_cases": {},
+  "dragon": [],
+  "deniers": 1240,
+  "archetype": {
+    "Botanique": 11,
+    "Narcos": 9
+  },
+  "equipement": [
+    "Sac à dos",
+    "Mortier et fioles",
+    "Matériel de chirurgie",
+    "Trois carnets et une mine de plomb",
+    "Couverture, briquet à silex, marmite",
+    "Outre d'eau",
+    "Vivres pour trois jours",
+    "Quatre brins de Méritoine",
+    "Deux brins d'Ortigal"
+  ],
+  "portrait_description": "a woman of twenty-seven, traveling herbalist, slim, freckled brown skin, long dark braid coming undone with small leaves caught in it, attentive hazel eyes, green-stained fingers holding a sprig of herbs, quilted grey-blue jacket, leather satchel with glass vials",
+  "derivees": {
+    "melee": 10,
+    "tir": 11,
+    "lancer": 9,
+    "derobee": 11
+  },
+  "vie": {
+    "actuels": 12,
+    "max": 12,
+    "en_dessous": 0
+  },
+  "endurance": {
+    "actuels": 25,
+    "max": 25
+  },
+  "fatigue": {
+    "cochees": 0,
+    "max": 50
+  },
+  "reve": {
+    "actuels": 15,
+    "seuil": 15
+  },
+  "points_chance": {
+    "actuels": 8,
+    "max": 8
+  },
+  "destinee": {
+    "actuels": 1,
+    "max": 7
+  },
+  "moral": 0,
+  "stress": 0,
+  "refoulement": 0,
+  "ethylisme": 0,
+  "surcharge": 0,
+  "dom": 0,
+  "sc": 4,
+  "sust": 3,
+  "encombrement": 9.0,
+  "vitesse": "12 m",
+  "experience": {}
+}

@@ -67,12 +67,37 @@ Des fiches types, pour que Hemji mette un adversaire en jeu en une commande et q
 
 Le texte des livres, pour que Hemji y cherche ce que `regles/` ne dit pas, y compris dans le site, où les PDF ne sont pas envoyés. Rien à déclarer dans `jeu.json` : un dossier par livre suffit, de préférence du même nom que dans `livres` du manifeste.
 
-- **Obtenir le texte** : `pdftotext -layout` si le PDF en contient. Sinon, reconnaissance de caractères, en Markdown ; Tesseract lit bien la prose, mal les tableaux.
+- **Obtenir le texte** : `pdftotext -layout` si le PDF en contient. Sinon, reconnaissance de caractères avec Tesseract, dans Docker (voir plus bas), puis mise en Markdown. Il lit bien la prose, mal les tableaux.
 - **Découper** : un fichier par page, nommé par le numéro imprimé, et non par celui du PDF. Pas de fichier pour les couvertures et les illustrations. Retirer les en-têtes et les numéros de page.
 - **Structurer** : une ligne vide entre les paragraphes, qui sont l'unité de la recherche. Titres en `#`, seuls sur leur ligne : ils sont affichés avec le passage et comptent davantage. Tableaux en Markdown, sans ligne vide à l'intérieur.
 - **Intitulés joints au paragraphe suivant** : `TABLE 26 : RÉINCARNATION`, et `ADHÉRENCE | physique | 1 PP` (nom en capitales, puis une barre).
 - **Vérifier** : comparer les chiffres et les tableaux aux pages scannées, et les recouper avec `regles/`. Un signe moins perdu ou un 3 lu pour un 5 passe inaperçu.
 - **Essayer** : `python3 outils/livre.py --jeu JEU` liste les livres, `python3 outils/livre.py --jeu JEU "mots"` cherche.
+
+### Livre scanné : Tesseract dans Docker
+
+Rien à installer, à part Docker et `pdftoppm` (poppler). Dans un dossier de travail hors du dépôt, avec `livre.pdf` :
+
+```bash
+printf 'FROM alpine:3.21\nRUN apk add --no-cache tesseract-ocr tesseract-ocr-data-fra\n' | docker build -q -t hemji-ocr -
+```
+
+```bash
+mkdir -p images texte
+```
+
+```bash
+seq -w 1 237 | xargs -P8 -I{} pdftoppm -r 300 -gray -png -f {} -l {} -singlefile livre.pdf images/p-{}
+```
+
+```bash
+docker run --rm --network none -u "$(id -u):$(id -g)" -e OMP_THREAD_LIMIT=1 -v "$PWD/images:/in:ro" -v "$PWD/texte:/out" hemji-ocr sh -c 'cd /in; ls *.png | sed "s/.png$//" | xargs -P8 -I{} tesseract {}.png /out/{} -l fra --psm 3 --dpi 300'
+```
+
+- `237` : le nombre de pages (`pdfinfo livre.pdf`). `-P8` : le nombre de cœurs à occuper. Compter quelques secondes par page et par cœur.
+- 300 points par pouce et `--psm 3` (colonnes trouvées seules) conviennent à une page sur deux ou trois colonnes. `--psm 1` demande en plus les données `osd`.
+- Restent à faire : recoller les mots coupés en fin de ligne, retrouver les titres et les numéros imprimés, retirer les ornements lus comme du texte, et **relire les tableaux sur l'image**. Les jeux de caractères anciens trompent Tesseract (« rêve » lu « réve », « r7 » lu « 17 ») : corriger en masse, puis compter les mots pour vérifier.
+- Si la numérotation se décale en cours de livre (pages de garde), déclarer dans `jeu.json` un livre par partie, avec le même PDF et son propre `decalage`. Exemple : les quatre parties de *Rêve de Dragon*.
 
 Ces textes partent dans le navigateur des joueurs, scénarios compris, et sur GitHub si on les commite. Pour un livre sous droits, ajouter son dossier au `.gitignore`.
 

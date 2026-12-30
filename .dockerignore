@@ -5,6 +5,7 @@ secrets
 comptes
 Fading suns
 jeux/fading-suns
+jeux/reve-de-dragon/livres
 **/*.pdf
 site/vendor
 **/__pycache__

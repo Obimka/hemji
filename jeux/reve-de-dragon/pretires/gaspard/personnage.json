@@ -1,0 +1,152 @@
+{
+  "type": "pj",
+  "nom": "Gaspard Trémille",
+  "peuple": "Humain",
+  "metier": "Maître d'armes",
+  "reveur": "vrai-rêvant",
+  "age": 34,
+  "heure_naissance": "des Épées",
+  "description": "Un bretteur élégant et un peu râpé, qui salue avant de se battre et s'excuse après.",
+  "histoire": "Gaspard enseignait l'escrime dans une ville où le duel était un impôt : on perdait, on payait. Il gagnait beaucoup, et la ville l'aimait peu. Le jour où le bourgmestre l'a provoqué, il a eu la faiblesse de le laisser gagner. On l'a banni pour fraude fiscale.\n\nIl voyage depuis avec une excellente lame, un seul manteau et la certitude qu'il a déjà connu, dans une autre vie, un pas d'escrime qu'aucun maître ne lui a montré. Il lui manque la fin.",
+  "portrait": "pj.jpg",
+  "caracs": {
+    "taille": 11,
+    "apparence": 12,
+    "constitution": 13,
+    "force": 13,
+    "agilite": 14,
+    "dexterite": 12,
+    "vue": 12,
+    "ouie": 10,
+    "odorat_gout": 8,
+    "volonte": 12,
+    "intellect": 10,
+    "empathie": 10,
+    "reve": 10,
+    "chance": 12
+  },
+  "beaute": 11,
+  "competences": {
+    "Épée à 1 main": 3,
+    "Dague": 2,
+    "Corps à corps": 2,
+    "Esquive": 3,
+    "Bouclier": 0,
+    "Dague de jet": 2,
+    "Acrobatie": 2,
+    "Équitation": 2,
+    "Jeu": 2,
+    "Écriture": 0,
+    "Légendes": 0,
+    "Danse": 3,
+    "Course": 2,
+    "Saut": 2,
+    "Escalade": 2,
+    "Séduction": 2,
+    "Vigilance": 3,
+    "Discrétion": 1,
+    "Bricolage": 1,
+    "Chant": -1,
+    "Survie en cité": 3,
+    "Survie en extérieur": 1,
+    "Comédie": 2,
+    "Commerce": 2,
+    "Natation": 0,
+    "Chirurgie": -3,
+    "Cuisine": -2,
+    "Musique": 0
+  },
+  "haut_revant": false,
+  "armes": [
+    {
+      "nom": "Esparlongue",
+      "competence": "Épée à 1 main",
+      "dom_arme": 3,
+      "notes": "Longue et fine : souvent la première à frapper",
+      "dom": 4
+    },
+    {
+      "nom": "Dague",
+      "competence": "Dague",
+      "dom_arme": 1,
+      "notes": "Main gauche, pour parer",
+      "dom": 2
+    },
+    {
+      "nom": "Dague de jet",
+      "competence": "Dague de jet",
+      "dom_arme": 1,
+      "notes": "Portées 3, 8 et 15 m",
+      "dom": 2
+    },
+    {
+      "nom": "Poings",
+      "competence": "Corps à corps",
+      "dom_arme": 0,
+      "non_mortel": true,
+      "dom": 1
+    }
+  ],
+  "armure": {
+    "nom": "Cuir souple",
+    "points": 2
+  },
+  "deniers": 1100,
+  "archetype": {
+    "Épée à 1 main": 11,
+    "Danse": 9
+  },
+  "dragon": [],
+  "equipement": [
+    "Sac à dos",
+    "Manteau de voyage",
+    "Jeu de cartes et dés",
+    "Pierre à aiguiser",
+    "Couverture et briquet à silex",
+    "Outre d'eau",
+    "Vivres pour trois jours"
+  ],
+  "portrait_description": "a man of thirty-four, traveling fencing master, lean and upright, olive skin, short black hair greying at the temples, thin moustache, amused tired eyes, worn violet cloak, supple leather doublet, long slender sword at the hip",
+  "derivees": {
+    "melee": 13,
+    "tir": 12,
+    "lancer": 12,
+    "derobee": 12
+  },
+  "vie": {
+    "actuels": 12,
+    "max": 12,
+    "en_dessous": 0
+  },
+  "endurance": {
+    "actuels": 24,
+    "max": 24
+  },
+  "fatigue": {
+    "cochees": 0,
+    "max": 48
+  },
+  "reve": {
+    "actuels": 10,
+    "seuil": 10
+  },
+  "points_chance": {
+    "actuels": 12,
+    "max": 12
+  },
+  "destinee": {
+    "actuels": 1,
+    "max": 7
+  },
+  "moral": 0,
+  "stress": 0,
+  "refoulement": 0,
+  "ethylisme": 0,
+  "surcharge": 0,
+  "dom": 1,
+  "sc": 4,
+  "sust": 3,
+  "encombrement": 12.0,
+  "vitesse": "12 m",
+  "experience": {}
+}

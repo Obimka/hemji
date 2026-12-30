@@ -6,6 +6,10 @@ secrets/
 Fading suns/
 jeux/fading-suns/
 
+# Rêve de Dragon : livres sous droits (PDF et texte intégral), gardés en local
+jeux/reve-de-dragon/*.pdf
+jeux/reve-de-dragon/livres/
+
 __pycache__/
 *.pyc
 .claude/settings.local.json
