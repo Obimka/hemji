@@ -301,7 +301,7 @@ async function systeme(consignes, fin = "") {
 }
 
 /* ---------- Rappel : ce qui est établi sur ce que le joueur évoque (outils/memoire.py rappel) ---------- */
-// Gardé à part du message : le joueur ne le voit pas, sauf en mode debug, et le modèle le relit au même endroit.
+// Gardé à part du message : le joueur ne le voit pas, sauf avec « Coulisses », et le modèle le relit au même endroit.
 const pourModele = ({ rappel, session, depassee, archivee, ...m }) => rappel ? { ...m, content: `${m.content}\n\n<rappel>\n${rappel}\n</rappel>` } : m;
 async function rappeler(texte, signal) {
   try {
@@ -325,11 +325,17 @@ async function cadreDuJeu(signal) {
   }
 }
 
+// Hemji n'écrit de titre (scénario, chapitre) qu'en ouvrant l'aventure ou sa reprise : avant, il met la partie en place.
+const enJeu = () => conversation.some(m => m.role === "assistant" && !m.tool_calls && /^#{1,2} +\S/m.test(m.content || ""));
+
 async function boucle(invite, fil, outils, signal, profondeur = 0, acteur = "Hemji") {
+  const reflexion = enJeu();  // pendant la mise en place, réfléchir avant chaque commande prend des minutes
   for (let tour = 0; tour < MAX_TOURS; tour++) {
+    etapes++;
     indiquer(`${majuscule(acteur)} réfléchit…`);
     const r = await json("/api/ia/chat", {
-      model: choixModele.value, max_tokens: 16384, tools: outils,
+      model: choixModele.value, max_tokens: 16384, tools: outils, reflexion,
+      ...(tour === MAX_TOURS - 1 ? { tool_choice: "none" } : {}),  // dernière étape : répondre au joueur
       messages: [{ role: "system", content: invite }, ...fil.map(pourModele)],
     }, signal);
     const m = r.choices?.[0]?.message;
@@ -370,7 +376,7 @@ async function suggerer(signal) {
     .slice(-6).map(m => `${m.role === "user" ? "Joueur" : "Hemji"} : ${sansSuggestion(m.content)}`).join("\n\n");
   try {
     const r = await json("/api/ia/chat", {
-      model: choixModele.value, max_tokens: 200,
+      model: choixModele.value, max_tokens: 200, reflexion: false,
       messages: [
         { role: "system", content: SOUFFLEUR },
         { role: "user", content: `Fin de la conversation :\n\n${visibles}\n\nRéplique du joueur :` },
@@ -503,15 +509,23 @@ function el(balise, attributs = {}, ...enfants) {
   return e;
 }
 
+// Une réplique commence par un tiret long. Entre guillemets, c'est une parole si une phrase y finit ou si deux-points
+// l'annoncent : ni une enseigne (« Au Cheval blanc »), ni un mot cité.
+const REPLIQUE = /^\s*[—–]\s*\S/;
+const estParole = (cite, avant) => /[.!?…]/.test(cite) || /:\s*$/.test(avant);
 // Markdown réduit : gras, italique, code, citations et listes. Tout passe par textContent.
 function enLigne(texte) {
   const morceaux = [];
-  const motif = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`)/g;
+  const motif = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`|«[^«»]+»)/g;
   let fin = 0;
   for (const m of texte.matchAll(motif)) {
     morceaux.push(texte.slice(fin, m.index));
     const t = m[0];
-    morceaux.push(t.startsWith("**") ? el("strong", {}, t.slice(2, -2)) : t.startsWith("`") ? el("code", {}, t.slice(1, -1)) : el("em", {}, t.slice(1, -1)));
+    if (t.startsWith("«")) {
+      const contenu = ["«", ...enLigne(t.slice(1, -1)), "»"];
+      if (estParole(t, texte.slice(0, m.index))) morceaux.push(el("span", { class: "parole" }, ...contenu));
+      else morceaux.push(...contenu);
+    } else morceaux.push(t.startsWith("**") ? el("strong", {}, t.slice(2, -2)) : t.startsWith("`") ? el("code", {}, t.slice(1, -1)) : el("em", {}, t.slice(1, -1)));
     fin = m.index + t.length;
   }
   morceaux.push(texte.slice(fin));
@@ -603,7 +617,10 @@ function lignesVers(bloc, lignes) {
         liste.append(el("li", {}, ...enLigne(puce[1])));
         p = null;
       } else {
-        if (p) p.append(el("br")); else bloc.append(p = el("p"));
+        const replique = REPLIQUE.test(l);
+        // Chaque réplique a son paragraphe, même si une seule ligne la sépare du récit.
+        if (p && !replique && !p.matches(".replique")) p.append(el("br"));
+        else bloc.append(p = el("p", { class: replique ? "replique" : null }));
         p.append(...enLigne(l));
         liste = null;
       }
@@ -758,14 +775,14 @@ const souris = matchMedia("(hover: hover) and (pointer: fine)");
 const donnerFocus = () => { if (souris.matches) saisie.focus(); };
 const nouvelle = el("button", { type: "button", title: "Nouvelle conversation (la partie reste dans ses fichiers)" }, "Nouvelle");
 const historique = el("button", { type: "button", title: "Reprendre une conversation précédente" }, "Reprendre");
-const caseDebug = el("input", { type: "checkbox" });
-const debug = el("label", { class: "bascule-debug", title: "Afficher les commandes du shell et leurs sorties" }, caseDebug, " Debug");
 // Réglages rares dans un menu, pour garder l'en-tête sur une ligne.
+const caseCoulisses = el("input", { type: "checkbox" });
+const reglageCoulisses = el("label", { class: "bascule-coulisses", title: "Ajouter les commandes de Hemji et leurs sorties aux boîtes « En coulisses »" }, caseCoulisses, " Coulisses");
 const reglages = el("details", { class: "reglages" },
   el("summary", { title: "Réglages", "aria-label": "Réglages" }, "⚙"),
   el("div", { class: "menu" },
     el("label", {}, "Parties gardées", choixStockage),
-    debug));
+    reglageCoulisses));
 document.addEventListener("click", e => { if (!reglages.contains(e.target)) reglages.open = false; });
 const fermer = el("button", { type: "button", class: "fermer", "aria-label": "Fermer la conversation" }, "×");
 const activite = el("p", { class: "activite", role: "status", hidden: "" });
@@ -873,7 +890,7 @@ document.querySelector("header")?.append(ouvrir);
 fil.addEventListener("scroll", () => { suivre = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60; });
 new MutationObserver(() => { if (suivre) enBas(); }).observe(fil, { childList: true, subtree: true, characterData: true });
 new ResizeObserver(() => { if (suivre) enBas(); }).observe(fil);
-// Le panneau masque ou montre des éléments (Debug, ligne d'activité) : rester en bas.
+// Le panneau masque ou montre des éléments (Coulisses, ligne d'activité) : rester en bas.
 new MutationObserver(() => { if (suivre) requestAnimationFrame(enBas); })
   .observe(panneau, { attributes: true, attributeFilter: ["class"] });
 
@@ -902,12 +919,21 @@ function statut(texte, erreur = false) {
   ligneStatut.classList.toggle("erreur", erreur);
 }
 
+// Ce que fait Hemji, puis où il en est de sa réponse : une mise en place demande des dizaines d'étapes.
+let etapes = 0, debut = 0, horloge = null;
+const avancee = el("span", { class: "avancee", "aria-hidden": "true" });  // sans quoi le lecteur d'écran lirait chaque seconde
+function compter() {
+  const s = Math.round((Date.now() - debut) / 1000);
+  avancee.textContent = s < 10 ? "" : `étape ${etapes}, ${s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")}`}`;
+}
 function indiquer(texte) {
-  activite.textContent = texte;
+  activite.replaceChildren(texte, avancee);
   activite.hidden = !texte;
 }
 
 function basculer(occupe) {
+  clearInterval(horloge);
+  if (occupe) { etapes = 0; debut = Date.now(); compter(); horloge = setInterval(compter, 1000); }
   if (!occupe) indiquer("");
   bouton.textContent = occupe ? "Arrêter" : "Envoyer";
   bouton.classList.toggle("arreter", occupe);
@@ -937,24 +963,23 @@ function oublierJets() { attentes.length = 0; jetsPlaces.clear(); }
 
 const appels = new Map();  // id d'un appel d'outil -> son élément, pour y ajouter la sortie
 // Ce que Hemji écrit en travaillant (avec ses appels d'outils) n'est pas le récit : une boîte repliée par tour,
-// « En coulisses », le garde à part. Les commandes du shell y vont aussi, visibles en mode debug.
+// « En coulisses », le garde à part, toujours fermé au départ. Les commandes du shell y vont aussi, visibles avec le réglage « Coulisses ».
 let coulisses = null;
 const TITRE = /^#{1,3}\s/m;
 function boiteCoulisses() {
   if (!coulisses) {
-    coulisses = el("details", { class: "coulisses" }, el("summary", {}, "En coulisses"));
-    if (panneau.classList.contains("debug")) coulisses.open = true;
+    coulisses = el("details", { class: "coulisses" }, el("summary", { title: "Le travail de Hemji : peut dévoiler l'intrigue" }, "En coulisses"));
     fil.append(coulisses);
   }
   return coulisses;
 }
-function noter(message) {
-  const notes = boiteCoulisses();
-  notes.querySelector("summary").dataset.n = notes.querySelectorAll(":scope > .note").length + 1;
-  return notes;
+function ranger(element) {
+  const boite = boiteCoulisses();
+  boite.append(element);
+  boite.querySelector("summary").dataset.n = boite.querySelectorAll(":scope > .note").length || "";
 }
 function montrerRappel(rappel) {
-  fil.append(el("details", { class: "outil rappel" }, el("summary", {}, el("b", {}, "rappel")), el("pre", {}, rappel)));
+  ranger(el("details", { class: "outil rappel" }, el("summary", {}, el("b", {}, "rappel")), el("pre", {}, rappel)));
 }
 function montrer(message, profondeur = 0) {
   const classe = profondeur ? " sous" : "";
@@ -969,7 +994,7 @@ function montrer(message, profondeur = 0) {
       const rendu = rendre(texte);
       annoter(rendu);
       // Un titre d'aventure ou de chapitre ouvre le récit, même écrit avant un dernier appel d'outil.
-      if (enTravail && !(TITRE.test(texte) && !profondeur)) noter().append(el("div", { class: "note" + classe }, rendu));
+      if (enTravail && !(TITRE.test(texte) && !profondeur)) ranger(el("div", { class: "note" + classe }, rendu));
       else { fil.append(el("div", { class: "hemji" + classe }, rendu)); coulisses = null; }
     } else if (!enTravail && coulisses) {
       // Réponse finale vide : le récit était dans la dernière note.
@@ -984,7 +1009,7 @@ function montrer(message, profondeur = 0) {
         el("summary", {}, el("b", {}, a.function.name), " ", resume),
         el("pre", {}, args.script ?? args.contenu ?? args.consigne ?? a.function.arguments));
       appels.set(a.id, details);
-      boiteCoulisses().append(details);
+      ranger(details);
     }
   } else if (message.role === "tool") {
     const details = appels.get(message.tool_call_id);
@@ -1112,7 +1137,6 @@ function afficherConversation() {
   if (!conversation.length) return accueil();
   fil.replaceChildren();
   conversation.forEach(m => montrer(m));
-  fil.querySelectorAll(".coulisses").forEach(d => { d.open = caseDebug.checked; });
   const dernier = conversation.at(-1);
   if (dernier.role === "assistant" && !dernier.tool_calls && !parleHorsJeu()) proposer(suggestion(dernier.content));
   enBas();
@@ -1198,14 +1222,13 @@ choixStockage.onchange = () => {
   localStorage[CLE + "stockage"] = choixStockage.value;
   location.reload();
 };
-function afficherDebug(actif) {
-  fil.querySelectorAll(".coulisses").forEach(d => { d.open = actif; });
-  caseDebug.checked = actif;
-  panneau.classList.toggle("debug", actif);
-  localStorage[CLE + "debug"] = actif ? "1" : "";
+function montrerCommandes(oui) {
+  caseCoulisses.checked = oui;
+  panneau.classList.toggle("commandes", oui);
+  localStorage[CLE + "coulisses"] = oui ? "1" : "";
 }
-caseDebug.onchange = () => afficherDebug(caseDebug.checked);
-afficherDebug(localStorage[CLE + "debug"] === "1");
+caseCoulisses.onchange = () => montrerCommandes(caseCoulisses.checked);
+montrerCommandes((localStorage[CLE + "coulisses"] ?? localStorage[CLE + "debug"]) === "1");  // « debug » : ancien nom
 choixModele.onchange = () => { localStorage[CLE + "modele"] = choixModele.value; };
 
 if (conversation.length) {

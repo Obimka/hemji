@@ -464,6 +464,20 @@ class Site(unittest.TestCase):
             ia.server_close()
             shutil.rmtree(dossier, ignore_errors=True)
 
+    def test_reflexion_du_modele(self):
+        """« reflexion » : false ne coupe la réflexion que chez DeepSeek, et n'est jamais transmis tel quel."""
+        import meneur
+        envois, vrais = [], (meneur._api, meneur._config)
+        meneur._api = lambda _m, _c, corps=None, **_: envois.append(corps)
+        meneur._config = lambda: ("", "", [])
+        try:
+            for modele, reflexion in (("x/DeepSeek-v4", False), ("x/deepseek-v4", True), ("claude-haiku", False)):
+                meneur.discuter({"model": modele, "messages": [], "reflexion": reflexion})
+        finally:
+            meneur._api, meneur._config = vrais
+        self.assertEqual([e.get("thinking") for e in envois], [{"type": "disabled"}, None, None])
+        self.assertFalse(any("reflexion" in e for e in envois))
+
     def test_acces_directs(self):
         """Hébergé : ni par un autre nom que le sien, ni gros envois sans session, ni essais simultanés."""
         import comptes

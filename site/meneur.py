@@ -326,4 +326,9 @@ def discuter(corps):
     _url, _cle, permis = _config()
     if permis and corps.get("model") not in permis:
         raise Refus(400, "Modèle non permis.")
-    return _api("POST", "/chat/completions", {k: v for k, v in corps.items() if k in CHAMPS_CHAT})
+    envoi = {k: v for k, v in corps.items() if k in CHAMPS_CHAT}
+    # DeepSeek réfléchit longuement avant chaque commande, et cette réflexion est perdue à l'étape suivante.
+    # Réglage propre à ses modèles : une autre API pourrait refuser un champ inconnu.
+    if corps.get("reflexion") is False and "deepseek" in str(corps.get("model")).lower():
+        envoi["thinking"] = {"type": "disabled"}
+    return _api("POST", "/chat/completions", envoi)
