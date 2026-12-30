@@ -194,3 +194,15 @@ python3 -m unittest discover -s jeux/reve-de-dragon
 ```
 
 GitHub Actions les lance à chaque push, sous Linux et Windows (`.github/workflows/tests.yml`).
+
+## Licence
+
+Copyright (C) 2026, les auteurs de Hemji.
+
+Le code de Hemji et ses consignes sont publiés sous la **licence publique générale GNU Affero, version 3** ([`LICENSE`](LICENSE), `AGPL-3.0-only`). Vous pouvez l'utiliser, le modifier et le partager. Si vous hébergez une version modifiée pour d'autres, vous devez leur en proposer le code source.
+
+Cette licence ne couvre pas ce qui appartient à d'autres :
+
+- les règles de Pathfinder, résumées d'après pathfinder-fr.org, sous licence OGL ;
+- les univers, les noms et les livres des jeux (In Nomine Satanis / Magna Veritas, Pathfinder, Rêve de Dragon), avec leurs textes et leurs scans, qui restent à leurs ayants droit ;
+- les composants installés par `site/preparer.py` (hardness, Python pour le navigateur), chacun sous sa propre licence.
