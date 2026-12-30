@@ -62,7 +62,21 @@
     "accent": "#e2463d",
     "perte": "#5c2523"
   },
-  "plan": {"mode": "zones"},
+  "plan": {"mode": "zones", "style": {
+    "sol": "parquet", "papier": "#1a1415", "hachure": "#5d5050", "encre": "#0e0b0b", "mur": "#0e0b0b", "joint": "#0e0b0b", "lisere": "#ebe3dc",
+    "cartouche": "#f3ede7", "texte": "#0e0b0b", "case": "#c98a12", "porte": "#d42f28", "montant": "#ebe3dc", "bois": "#dcd4cd", "bois_clair": "#ffffff",
+    "pierre": "#dcd4cd", "pierre_claire": "#ffffff", "tissu": "#d42f28", "metal": "#d42f28", "feuille": "#efe8e2", "feuille_claire": "#ffffff", "eau": "#b4aca6",
+    "sols": {
+      "dalles": ["#d9d2cb", "#e3dcd5", "#cfc8c1", "#8d8580"],
+      "parquet": ["#d8d0c8", "#cdc5bd", "#e0d9d1", "#8d8580"],
+      "carrelage": ["#e6dfd8", "#b9b1aa", "#e6dfd8", "#a39b95"],
+      "terre": ["#bfb7b0", "#bfb7b0", "#bfb7b0", "#6f6863"],
+      "herbe": ["#c9c2bb", "#c9c2bb", "#c9c2bb", "#5f5853"],
+      "eau": ["#a29a95", "#a29a95", "#a29a95", "#5f5853"],
+      "beton": ["#c4bdb6", "#c4bdb6", "#c4bdb6", "#7a736e"],
+      "tapis": ["#b9554f", "#b9554f", "#b9554f", "#7f2f2b"]
+    }
+  }},
   "jauge_astre": "pf",
   "jauges": {
     "pf": {

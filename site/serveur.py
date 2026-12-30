@@ -57,6 +57,7 @@ FICHIERS = {"/": ("index.html", "text/html; charset=utf-8"),
             "/style.css": ("style.css", "text/css; charset=utf-8"),
             "/app.js": ("app.js", "text/javascript; charset=utf-8"),
             "/des.js": ("des.js", "text/javascript; charset=utf-8"),
+            "/plan.js": ("plan.js", "text/javascript; charset=utf-8"),
             "/agent.js": ("agent.js", "text/javascript; charset=utf-8"),
             "/agent.css": ("agent.css", "text/css; charset=utf-8"),
             "/compte.js": ("compte.js", "text/javascript; charset=utf-8"),
@@ -82,7 +83,7 @@ CHAMPS_CAMPAGNE = {"titre", "resume", "cadre"}
 CHAMPS_SCENARIO = {"titre", "lieu", "chapitre", "scene", "presents", "objectifs", "resume", "precedemment"}
 CHAMPS_DOCUMENT = {"titre", "texte", "type", "provenance"}
 # Ce que la page doit savoir du jeu ; le reste du manifeste ne sert qu'aux outils.
-CHAMPS_JEU = ("nom", "theme", "jauge_astre", "jauges", "noms", "fiche", "essentiel")
+CHAMPS_JEU = ("nom", "theme", "jauge_astre", "jauges", "noms", "fiche", "essentiel", "plan")
 VERROU = threading.Lock()
 
 

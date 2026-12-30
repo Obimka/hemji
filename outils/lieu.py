@@ -11,11 +11,14 @@
   lieu.py plan ID --decouvrir PIECE… [--ici PIECE]       montre des pièces (« tout » pour toutes)
   lieu.py                                                liste
 
-Plan : {"pieces": [{"id": "hall", "nom": "Grand hall", "x": 0, "y": 0, "l": 8, "h": 6}],
+Plan : {"pieces": [{"id": "hall", "nom": "Grand hall", "x": 0, "y": 0, "l": 8, "h": 6, "sol": "parquet"}],
         "portes": [{"entre": ["hall", "cellier"]}, {"piece": "hall", "cote": "sud"}],
         "obstacles": [{"piece": "hall", "x": 4, "y": 3, "l": 2, "h": 1, "texte": "Autel"}],
         "reperes": [{"piece": "hall", "x": 1, "y": 5, "texte": "Trappe"}]}
 Coordonnées du plan entier, y vers le bas. « "rond": true » : pièce ronde ou pilier. Obstacle : on ne passe pas dessus.
+« sol », facultatif : dalles, parquet, carrelage, terre, herbe, eau, beton, tapis. Sans lui, celui du jeu.
+Obstacles dessinés d'après leur « texte » : autel, tombe, banc, coffre, tonneau, caisse, comptoir, arbre, table, chaise, lit, escalier,
+étagère, canapé, colonne, statue, puits, rochers, feu, voiture. Les autres : un bloc avec leur nom.
 Unités libres, sauf si le jeu se bat en cases (« plan » dans jeu.json) : 1 unité = 1 case, nombres entiers.
 Combat sur ce plan : combat.py plan ID.
 """

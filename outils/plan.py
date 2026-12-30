@@ -15,6 +15,7 @@ from commun import Erreur, ecrire_json, lire_json
 COTES = {"nord": (.5, 0, "h"), "sud": (.5, 1, "h"), "ouest": (0, .5, "v"), "est": (1, .5, "v")}
 DIAGONALES = ("simple", "une-sur-deux", "interdites")
 CASES_MAX = 4000
+SOLS = ("dalles", "parquet", "carrelage", "terre", "herbe", "eau", "beton", "tapis")   # dessinés par site/plan.js
 
 
 # ---------- Le plan ----------
@@ -61,6 +62,8 @@ def verifier_plan(plan):
         nombre(q, "x", "y", "l", "h")
         if not q.get("id") or q["id"] in pieces or q["id"] == "tout" or q["l"] <= 0 or q["h"] <= 0:
             raise Erreur(f"Pièce incorrecte ou en double : {q}.")
+        if q.get("sol") not in (None, *SOLS):
+            raise Erreur(f"Sol inconnu dans la pièce {q['id']} : {q['sol']}. Sols : {', '.join(SOLS)}.")
         for r in pieces.values():
             if min(q["x"] + q["l"], r["x"] + r["l"]) - max(q["x"], r["x"]) > 1e-6 \
                     and min(q["y"] + q["h"], r["y"] + r["h"]) - max(q["y"], r["y"]) > 1e-6:
@@ -102,7 +105,7 @@ def montrer_plan(c, ident, nouvelles=(), ici=None):
     if not vues:
         return
     ecrire_json(public, {
-        "pieces": [{k: q[k] for k in ("id", "nom", "x", "y", "l", "h", "rond") if k in q} for q in plan["pieces"] if q["id"] in vues],
+        "pieces": [{k: q[k] for k in ("id", "nom", "x", "y", "l", "h", "rond", "sol") if k in q} for q in plan["pieces"] if q["id"] in vues],
         "portes": [placer_porte(p, pieces) for p in plan.get("portes", []) if vues & {p.get("piece"), *p.get("entre", [])}],
         "reperes": [{k: r.get(k) for k in ("x", "y", "texte")} for r in plan.get("reperes", []) if r["piece"] in vues],
         "obstacles": [{"l": 1, "h": 1, **{k: o[k] for k in ("x", "y", "l", "h", "rond", "texte") if k in o}}

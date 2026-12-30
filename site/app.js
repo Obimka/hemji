@@ -392,37 +392,17 @@ function relier(id, e) {
 }
 
 /* ---------- Lieux ---------- */
-const SVG = "http://www.w3.org/2000/svg";
-function trace(balise, attributs, ...enfants) {
-  const e = document.createElementNS(SVG, balise);
-  for (const [k, v] of Object.entries(attributs)) e.setAttribute(k, v);
-  e.append(...enfants);
-  return e;
-}
+const contourPiece = (q, classe, X, Y, e) => q.rond
+  ? trace("ellipse", { class: classe, cx: X(q.x + q.l / 2), cy: Y(q.y + q.h / 2), rx: q.l * e / 2, ry: q.h * e / 2 })
+  : trace("rect", { class: classe, x: X(q.x), y: Y(q.y), width: q.l * e, height: q.h * e });
 function dessinerPlan(p, nom) {
   const x0 = Math.min(...p.pieces.map(q => q.x)), y0 = Math.min(...p.pieces.map(q => q.y));
   const L = Math.max(...p.pieces.map(q => q.x + q.l)) - x0, H = Math.max(...p.pieces.map(q => q.y + q.h)) - y0;
   // Tout est ramené à 1000 unités de large, pour des traits et des lettres de taille constante.
   const e = 1000 / Math.max(L, H), X = x => (x - x0) * e, Y = y => (y - y0) * e;
-  const ecrire = (classe, x, y, texte, corps) => trace("text", { class: classe, x, y, "font-size": corps }, texte);
-  return trace("svg", { class: "plan", viewBox: `-20 -20 ${L * e + 40} ${H * e + 40}`, role: "img", "aria-label": `Plan : ${nom}` },
-    ...p.pieces.map(q => q.rond
-      ? trace("ellipse", { class: "piece" + (q.id === p.ici ? " ici" : ""), cx: X(q.x + q.l / 2), cy: Y(q.y + q.h / 2), rx: q.l * e / 2, ry: q.h * e / 2 })
-      : trace("rect", { class: "piece" + (q.id === p.ici ? " ici" : ""), x: X(q.x), y: Y(q.y), width: q.l * e, height: q.h * e })),
-    ...(p.obstacles || []).map(o => dessinerObstacle(o, X, Y, e)),
-    ...p.portes.map(d => trace("line", { class: "porte", x1: X(d.x) - (d.sens === "h" ? 22 : 0), x2: X(d.x) + (d.sens === "h" ? 22 : 0), y1: Y(d.y) - (d.sens === "v" ? 22 : 0), y2: Y(d.y) + (d.sens === "v" ? 22 : 0) })),
-    ...p.pieces.filter(q => q.nom).map(q => ecrire("nom", X(q.x + q.l / 2), Y(q.y) + Math.min(46, q.h * e * .3), q.nom, Math.min(30, q.l * e * .86 / (q.nom.length * .52)))),
-    ...p.reperes.flatMap(r => [trace("circle", { class: "repere", cx: X(r.x), cy: Y(r.y), r: 7 }), ecrire("legende", X(r.x), Y(r.y) + 28, r.texte || "", 20)]));
-}
-function dessinerObstacle(o, X, Y, e) {
-  const forme = o.rond
-    ? trace("ellipse", { class: "obstacle", cx: X(o.x + o.l / 2), cy: Y(o.y + o.h / 2), rx: o.l * e * .42, ry: o.h * e * .42 })
-    : trace("rect", { class: "obstacle", x: X(o.x) + 3, y: Y(o.y) + 3, width: o.l * e - 6, height: o.h * e - 6, rx: 6 });
-  if (!o.texte) return forme;
-  // Le nom s'écrit dedans s'il y tient lisiblement ; sinon, il reste au survol.
-  const corps = Math.min(28, o.l * e * .86 / (o.texte.length * .52), o.h * e * .6);
-  return trace("g", {}, trace("title", {}, o.texte), forme,
-    ...(corps >= 20 ? [trace("text", { class: "legende", x: X(o.x + o.l / 2), y: Y(o.y + o.h / 2) + corps * .35, "font-size": corps }, o.texte)] : []));
+  const d = DecorPlan.decor(p, camp.jeu, { X, Y, e, cases: camp.jeu.plan?.mode === "cases" });
+  return d.habiller(trace("svg", { class: "plan", viewBox: d.cadre, role: "img", "aria-label": `Plan : ${nom}` },
+    ...d.fond, ...p.pieces.filter(q => q.id === p.ici).map(q => contourPiece(q, "piece ici", X, Y, e)), ...d.dessus, ...d.noms));
 }
 
 /* Plan d'un combat : les pions sur les pièces découvertes. Positions, chemins et cases accessibles viennent du serveur. */
@@ -455,9 +435,7 @@ function planCombat(k, fiche) {
     e.addEventListener("keydown", v => { if (v.key === "Enter" || v.key === " ") { v.preventDefault(); viserCarte(vers, nom, situation); } });
     return e;
   };
-  const contour = (q, classe) => q.rond
-    ? trace("ellipse", { class: classe, cx: X(q.x + q.l / 2), cy: Y(q.y + q.h / 2), rx: q.l * e / 2, ry: q.h * e / 2 })
-    : trace("rect", { class: classe, x: X(q.x), y: Y(q.y), width: q.l * e, height: q.h * e });
+  const d = DecorPlan.decor(p, camp.jeu, { X, Y, e, cases, occupes: [...places.values()].map(([x, y]) => [x - rayon, y - rayon, 2 * rayon, 2 * rayon]) });
   const quadrillage = q => Array.from({ length: q.l * q.h }, (_, i) => [q.x + i % q.l, q.y + Math.floor(i / q.l)])
     .filter(([x, y]) => accessibles.has(`${x},${y}`) || !q.rond || ((x + .5 - q.x) / q.l * 2 - 1) ** 2 + ((y + .5 - q.y) / q.h * 2 - 1) ** 2 <= 1)
     .map(([x, y]) => {
@@ -465,42 +443,40 @@ function planCombat(k, fiche) {
       const c = trace("rect", { class: "case" + (ouverte ? " accessible" : ""), x: X(x), y: Y(y), width: e, height: e });
       return ouverte && aMoi ? touchable(c, vers, `Aller en ${vers}`) : c;
     });
-  const demi = cases ? e * .4 : 22;
   const pion = x => {
     const [cx, cy] = places.get(x), f = fiche(x.id), r = rayon;
     return relier(x.id, trace("g", { class: ["pion", campDe(x), x.id === k.tour && "tour", x.sorti && "sorti"].filter(Boolean).join(" ") },
       trace("title", {}, enchainer(x.nom, x.id === "pj" ? "ton personnage" : x.camp, x.id !== "pj" && x.etat)),
       ...(x.id === k.tour ? [trace("circle", { class: "halo", cx, cy, r: r * 1.16 })] : []),
+      trace("circle", { class: "ombre", cx: cx + r * .1, cy: cy + r * .17, r: r * 1.06 }),
       trace("circle", { class: "fond", cx, cy, r }),
       ...(f?.portrait
         ? [trace("image", { href: f.portrait, x: cx - r, y: cy - r, width: 2 * r, height: 2 * r, "clip-path": "url(#rond-pion)", preserveAspectRatio: "xMidYMin slice" })]
         : [trace("text", { x: cx, y: cy + r * .32, "font-size": r * .9 }, initiales(x.nom))]),
       trace("circle", { class: "anneau", cx, cy, r, "stroke-width": Math.max(3, r * .13) })));
   };
-  const dessin = trace("svg", { class: `plan ${p.mode}`, viewBox: `-20 -20 ${L * e + 40} ${H * e + 40}`, role: aMoi ? "group" : "img",
+  const dessin = trace("svg", { class: `plan ${p.mode}`, viewBox: d.cadre, role: aMoi ? "group" : "img",
     "aria-label": `Plan du combat${p.nom ? ` : ${p.nom}` : ""}. ${poses.map(x => `${x.nom} : ${p.pieces.find(q => q.id === x.position.piece)?.nom || x.position.piece}`).join(", ")}` },
     trace("defs", {}, trace("clipPath", { id: "rond-pion", clipPathUnits: "objectBoundingBox" }, trace("circle", { cx: .5, cy: .5, r: .5 }))),
+    ...d.fond,
     ...p.pieces.map(q => {
-      const c = contour(q, "piece" + (!cases && q.id === p.ici ? " ici" : ""));
+      const c = contourPiece(q, "piece" + (!cases && q.id === p.ici ? " ici" : ""), X, Y, e);
       return voisines.includes(q.id) ? touchable(c, q.id, `Aller : ${q.nom || q.id}`) : c;
     }),
     ...(cases ? p.pieces.flatMap(quadrillage) : []),
-    ...(cases ? p.pieces.map(q => contour(q, "mur")) : []),
-    ...(p.obstacles || []).map(o => dessinerObstacle(o, X, Y, e)),
-    ...p.portes.map(d => trace("line", { class: "porte", x1: X(d.x) - (d.sens === "h" ? demi : 0), x2: X(d.x) + (d.sens === "h" ? demi : 0), y1: Y(d.y) - (d.sens === "v" ? demi : 0), y2: Y(d.y) + (d.sens === "v" ? demi : 0) })),
-    ...p.reperes.flatMap(r => [trace("circle", { class: "repere", cx: X(r.x), cy: Y(r.y), r: 7 }), trace("text", { class: "legende", x: X(r.x), y: Y(r.y) + 28, "font-size": 20 }, r.texte || "")]),
+    ...d.dessus,
     ...(visee?.chemin || p.chemin ? [trace("polyline", { class: "chemin", points: (visee?.chemin || p.chemin).map(([x, y]) => `${X(x + .5)},${Y(y + .5)}`).join(" ") })] : []),
     ...[...poses].sort((a, b) => b.sorti - a.sorti).map(pion),
     // Les noms par-dessus les pions, sans gêner le survol.
-    ...p.pieces.filter(q => q.nom).map(q => trace("text", { class: "nom", x: X(q.x + q.l / 2), y: Y(q.y) + Math.min(38, q.h * e * .3), "font-size": Math.min(30, q.l * e * .86 / (q.nom.length * .52)) }, q.nom)));
+    ...d.noms);
   const camps = [["pj", "Toi"], ...Object.values(CAMPS)].filter(([c]) => poses.some(x => campDe(x) === c));
   const taille = h("button", { type: "button", class: "taille-plan", "aria-pressed": String(planGrand()) }, planGrand() ? "Réduire" : "Agrandir");
   taille.addEventListener("click", () => { localStorage.setItem("hemji.plan", planGrand() ? "" : "grand"); afficher(); });
-  return h("div", { class: "plan-combat" + (planGrand() ? " grand" : "") }, dessin,
+  return d.habiller(h("div", { class: "plan-combat" + (planGrand() ? " grand" : "") }, dessin,
     aMoi ? (accessibles.size > 0 || voisines.length > 0) && commandesCarte(cases, k.round)
       : accessibles.size > 0 && h("p", { class: "commandes-carte discret" }, "Tu pourras toucher la carte quand ce sera ton tour."),
     h("p", { class: "legende-plan discret" }, camps.map(([c, nom]) => h("span", { class: `camp ${c}` }, nom)),
-      p.reste && h("span", { class: "camp portee" }, `Où tu peux aller (${p.reste})`), taille));
+      p.reste && h("span", { class: "camp portee" }, `Où tu peux aller (${p.reste})`), taille)));
 }
 const planGrand = () => localStorage.getItem("hemji.plan") === "grand";
 /* Le joueur déplace son pion : il touche une case ou une pièce, voit le trajet, puis confirme : le bouton, ou la même case. */

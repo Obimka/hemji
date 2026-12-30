@@ -227,7 +227,7 @@ Les jets sont publics : pour un PNJ que le joueur ne connaît pas, dis ce qu'il 
 
 Utile quand la position compte : plusieurs adversaires, plusieurs pièces, un abri. Pour une bagarre simple, passe-t'en.
 
-1. Prépare le plan avec le lieu : écris un fichier JSON de pièces, portes et obstacles (modèle : `lieu.py --help`), puis `lieu.py plan LIEU FICHIER.json`. Il reste caché.
+1. Prépare le plan avec le lieu : écris un fichier JSON de pièces, portes et obstacles (modèle : `lieu.py --help`), puis `lieu.py plan LIEU FICHIER.json`. Il reste caché. Donne à chaque pièce son `sol` et nomme les meubles simplement (« Table », « Lit ») : le site les dessine.
 2. Au combat, une fois le PJ sur place (`lieu.py aller LIEU`) : `combat.py debut "Titre" --plan LIEU`, puis `ajouter pj --piece nef`, `ajouter garde --modele garde --nombre 2 --piece nef`. Ajoute à part, sous un autre nom, ceux qui se cachent.
 3. `combat.py deplacer QUI PIECE`, ou `deplacer QUI --vers CIBLE` : un combattant, une pièce, un obstacle nommé. `placer QUI PIECE` corrige une position.
 

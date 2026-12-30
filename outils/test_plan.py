@@ -50,6 +50,20 @@ class Plan(unittest.TestCase):
         self.avis = lieu.installer_plan(self.c, "chapelle", self.dossier / "plan.json")
         lieu.reveler(self.c, "chapelle", aller=True)
 
+    def test_sol(self):
+        self.partie(chapelle={**CHAPELLE, "pieces": [{**CHAPELLE["pieces"][0], "sol": "parquet"}, *CHAPELLE["pieces"][1:]]})
+        lieu.montrer_plan(self.c, "chapelle", ["nef"])
+        vues = commun.lire_json(plan.chemins_plan(self.c, "chapelle")[1])["pieces"]
+        self.assertEqual([(q["id"], q.get("sol")) for q in vues], [("nef", "parquet")])
+        with self.assertRaisesRegex(Erreur, "Sol inconnu"):
+            plan.verifier_plan({"pieces": [{**CHAPELLE["pieces"][0], "sol": "lave"}]})
+
+    def test_sols_dessines(self):
+        """Le site sait dessiner chaque sol que lieu.py accepte."""
+        js = (RACINE / "site/plan.js").read_text(encoding="utf-8")
+        sols = js[js.index("sols: {"):js.index("const style")]
+        self.assertEqual([s for s in plan.SOLS if f"{s}: [" not in sols], [])
+
     def combat(self):
         """Vala au vestibule, un garde dans la nef, une goule masquée dans la crypte encore cachée."""
         k = combat.Combat(self.c, nouveau="Embuscade")
