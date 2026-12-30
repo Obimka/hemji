@@ -677,8 +677,12 @@ const ligneStatut = el("p", { class: "statut", role: "status", hidden: "" });
 const choixModele = el("select", { "aria-label": "Modèle" });
 const choixStockage = el("select", { "aria-label": "Où garder les parties" },
   ...Object.entries(STOCKAGES).map(([k, v]) => el("option", { value: k, ...(k === stockage ? { selected: "" } : {}) }, v)));
-const saisie = el("textarea", { rows: "3", placeholder: "Parle à Hemji… (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)" });
+const saisie = el("textarea", { rows: "3", enterkeyhint: "send", placeholder: "Parle à Hemji… (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)" });
 const bouton = el("button", { type: "submit" }, "Envoyer");
+// Le clavier d'un téléphone ne s'ouvre que si le joueur touche lui-même la zone de saisie : le code ne lui donne le
+// focus qu'avec une souris, donc un vrai clavier.
+const souris = matchMedia("(hover: hover) and (pointer: fine)");
+const donnerFocus = () => { if (souris.matches) saisie.focus(); };
 const nouvelle = el("button", { type: "button", title: "Nouvelle conversation (la partie reste dans ses fichiers)" }, "Nouvelle");
 const caseDebug = el("input", { type: "checkbox" });
 const debug = el("label", { class: "bascule-debug", title: "Afficher les commandes du shell et leurs sorties" }, caseDebug, " Debug");
@@ -696,6 +700,44 @@ panneau.append(
   el("header", {}, el("strong", {}, "Hemji"), nouvelle, reglages, fermer),
   ligneStatut, fil, activite, formulaire);
 document.body.append(panneau);
+
+// Téléphone : la conversation est une page du site (voir telephone() dans app.js). Une ligne pour écrire, le reste au menu.
+const petit = matchMedia("(max-width: 900px)");
+const LONG = saisie.placeholder;
+function placer() {
+  const menu = reglages.querySelector(".menu");
+  if (petit.matches) {
+    menu.prepend(nouvelle, choixModele);
+    formulaire.prepend(reglages);
+  } else {
+    panneau.querySelector("header strong").after(nouvelle, reglages);
+    bouton.before(choixModele);
+  }
+  saisie.rows = petit.matches ? 1 : 3;
+  saisie.placeholder = petit.matches ? "Que fais-tu ?" : LONG;
+}
+petit.addEventListener("change", placer);
+placer();
+// Défilement : le fil suit les derniers messages, sauf si le joueur remonte lire ; il reprend en bas.
+let suivre = true;
+function enBas() { fil.scrollTop = fil.scrollHeight; }
+// Hauteur vraiment visible : le clavier d'un iPhone recouvre la page sans la réduire.
+let pleine = 0, largeurVue = 0;
+function mesurer() {
+  const v = window.visualViewport;
+  if (!v || v.scale > 1.01) return;   // page agrandie avec les doigts
+  if (v.width !== largeurVue) { largeurVue = v.width; pleine = 0; }
+  pleine = Math.max(pleine, v.height);
+  document.documentElement.style.setProperty("--hauteur", `${Math.round(v.height)}px`);
+  document.body.classList.toggle("clavier", document.activeElement === saisie && v.height < pleine - 120);
+  if (petit.matches && v.offsetTop) scrollTo(0, 0);
+  if (petit.matches && suivre) enBas();   // la dernière réponse reste au-dessus du clavier
+}
+window.visualViewport?.addEventListener("resize", mesurer);
+window.visualViewport?.addEventListener("scroll", mesurer);
+saisie.addEventListener("focus", mesurer);
+saisie.addEventListener("blur", mesurer);
+mesurer();
 
 // Largeur du panneau : la poignée du bord gauche se glisse, ou se règle aux flèches du clavier.
 const LARGEUR = { min: 320, defaut: 480 };
@@ -735,9 +777,6 @@ window.addEventListener("resize", () => regler(Number(localStorage[CLE + "largeu
 
 const ouvrir = el("button", { type: "button", id: "ouvrir-meneur", "aria-controls": "meneur" }, "Hemji");
 document.querySelector("header")?.append(ouvrir);
-// Défilement : le fil suit les derniers messages, sauf si le joueur remonte lire ; il reprend en bas.
-let suivre = true;
-function enBas() { fil.scrollTop = fil.scrollHeight; }
 fil.addEventListener("scroll", () => { suivre = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60; });
 new MutationObserver(() => { if (suivre) enBas(); }).observe(fil, { childList: true, subtree: true, characterData: true });
 new ResizeObserver(() => { if (suivre) enBas(); }).observe(fil);
@@ -749,11 +788,18 @@ function afficherPanneau(ouvert) {
   document.body.classList.toggle("meneur-ouvert", ouvert);
   ouvrir.setAttribute("aria-expanded", String(ouvert));
   localStorage[CLE + "ouvert"] = ouvert ? "1" : "";
-  if (ouvert) { enBas(); saisie.focus(); }
+  if (ouvert) { enBas(); donnerFocus(); }
 }
 // La page défile dans <body> quand le panneau est ouvert : remonter aussi là à chaque changement de vue.
 addEventListener("hashchange", () => document.body.scrollTo(0, 0));
-ouvrir.onclick = () => afficherPanneau(!document.body.classList.contains("meneur-ouvert"));
+// Revenir de la conversation à la scène quand aucune IA n'est configurée : toucher « Jouer ».
+document.getElementById("bas")?.addEventListener("click", e => {
+  if (e.target.closest("a") && localStorage[CLE + "sans-ia"] === "1" && !conversation.length) document.body.classList.add("sans-ia");
+});
+ouvrir.onclick = () => {
+  if (petit.matches) document.body.classList.remove("sans-ia");
+  else afficherPanneau(!document.body.classList.contains("meneur-ouvert"));
+};
 fermer.onclick = () => afficherPanneau(false);
 afficherPanneau(localStorage[CLE + "ouvert"] !== "");
 
@@ -773,7 +819,7 @@ function basculer(occupe) {
   bouton.textContent = occupe ? "Arrêter" : "Envoyer";
   bouton.classList.toggle("arreter", occupe);
   panneau.classList.toggle("occupe", occupe);
-  if (!occupe) saisie.focus();
+  if (!occupe) donnerFocus();
 }
 
 fil.addEventListener("mouseover", e => { const c = e.target.closest?.(".info"); if (c) montrerBulle(c); });
@@ -781,6 +827,20 @@ fil.addEventListener("mouseout", e => { if (e.target.closest?.(".info")) cacherB
 fil.addEventListener("focusin", e => { const c = e.target.closest?.(".info"); if (c) montrerBulle(c); });
 fil.addEventListener("focusout", cacherBulle);
 fil.addEventListener("scroll", cacherBulle);
+
+// Jets montrés dans le fil, sur téléphone. La sortie d'un outil peut contenir un jet caché : on n'affiche que ceux
+// que le site a déjà rendus publics, reconnus à leur texte.
+const attentes = [];   // {repere, sortie} de chaque lancer
+const jetsPlaces = new Set();
+function placerJets() {
+  for (const { repere, sortie } of attentes) for (const j of window.jetsPublics || []) {
+    if (jetsPlaces.has(j.cle) || !j.texte || !sortie.includes(j.texte)) continue;
+    jetsPlaces.add(j.cle);
+    repere.append(el("p", { class: `jet ${j.ton}` }, el("strong", {}, j.titre), j.issue ? ` ${j.signe || ""} ${j.issue}` : ""));
+  }
+}
+addEventListener("hemji:jets", placerJets);
+function oublierJets() { attentes.length = 0; jetsPlaces.clear(); }
 
 const appels = new Map();  // id d'un appel d'outil -> son élément, pour y ajouter la sortie
 // Ce que Hemji écrit en travaillant (avec ses appels d'outils) n'est pas le récit : une boîte repliée par tour,
@@ -837,6 +897,12 @@ function montrer(message, profondeur = 0) {
     const details = appels.get(message.tool_call_id);
     if (details) {
       details.append(el("pre", { class: "sortie" }, message.content.slice(0, 6000)));
+      if (/\bdes\.py\b/.test(details.textContent)) {
+        const repere = el("div", { class: "jets-du-fil" });
+        fil.append(repere);
+        attentes.push({ repere, sortie: message.content });
+        placerJets();
+      }
       details.classList.toggle("echec", /^(code de sortie [1-9]|Erreur|Interrompu)/.test(message.content));
     }
   }
@@ -847,8 +913,8 @@ function choisir(texte) {
   saisie.value = "";
   saisie.classList.remove("suggestion");
   proposer(texte);
-  saisie.focus();
-  saisie.select();
+  donnerFocus();
+  if (souris.matches) saisie.select();
 }
 async function accueil() {
   const intro = el("p", { class: "discret" },
@@ -890,6 +956,8 @@ formulaire.onsubmit = e => {
   saisie.value = "";
   saisie.classList.remove("suggestion");
   if (!conversation.length) fil.replaceChildren();
+  if (!souris.matches) saisie.blur();   // le clavier se range, pour lire la réponse
+  suivre = true;
   envoyer(texte);
 };
 // Taper remplace la suggestion d'un coup ; la modifier est possible après un clic dedans.
@@ -903,6 +971,7 @@ nouvelle.onclick = () => {
   conversation = [];
   garder();
   appels.clear();
+  oublierJets();
   coulisses = null;
   accueil();
 };
@@ -927,12 +996,22 @@ if (conversation.length) {
   if (dernier.role === "assistant" && !dernier.tool_calls) proposer(suggestion(dernier.content));
 } else accueil();
 
+// Sans IA configurée, « Jouer » montre sur téléphone le plan ou la scène en entier (partie menée dans Claude Code).
+function sansIA(oui) {
+  document.body.classList.toggle("sans-ia", oui);
+  localStorage[CLE + "sans-ia"] = oui ? "1" : "";
+}
+document.body.classList.toggle("sans-ia", localStorage[CLE + "sans-ia"] === "1" && !conversation.length);
 json("/api/ia/modeles").then(({ modeles, defaut }) => {
   const garde = localStorage[CLE + "modele"];
   choixModele.replaceChildren(...modeles.map(m => el("option", { value: m }, m)));
   choixModele.value = modeles.includes(garde) ? garde : defaut;
+  sansIA(false);
   // Une fois le shell prêt : son démarrage efface la ligne de statut, et l'erreur (clé d'IA absente) avec.
-}).catch(e => pret.then(() => statut(e.message, true), () => {}));
+}).catch(e => {
+  if (!conversation.length) sansIA(true);
+  pret.then(() => statut(e.message, true), () => {});
+});
 pret = demarrer();
 chargerGlossaire();
 pret.catch(e => statut(`Le shell n'a pas démarré : ${e.message}`, true));

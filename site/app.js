@@ -311,10 +311,57 @@ function situer(s) {
   zone.replaceChildren(h("strong", {}, s.lieu || s.titre), ...[s.date_univers && h("span", {}, s.date_univers),
     buts.length > 0 && h("span", { class: "but", title: buts.join("\n") }, `Objectif : ${buts[0]}${buts.length > 1 ? ` (+${buts.length - 1})` : ""}`)].filter(Boolean));
 }
+/* Sur téléphone (agent.css) : la conversation est la page « Jouer », le plan ou la scène s'y déplie, la navigation est en bas. */
+const ICONES = { jouer: "M4 5h16v11H9l-5 4z", perso: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-5 3-7 8-7s8 2 8 7", carnet: "M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 9h6M9 13h6",
+  plus: "M5 12h.01M12 12h.01M19 12h.01", campagnes: "M4 6h16M4 12h16M4 18h16" };
+let parlerAccueil = false;   // sans campagne ouverte : la conversation au lieu de la liste
+const carteOuverte = () => localStorage.getItem("hemji.carte") === "1";
+function telephone(id, vue) {
+  const s = id && enCours(), f = camp?.personnage;
+  document.body.classList.toggle("parler", id ? Boolean(camp) && !vue : parlerAccueil);
+  document.body.classList.toggle("carte-ouverte", Boolean(s) && carteOuverte());
+  const bouton = (icone, nom, actif, href, action) => {
+    const e = h(href ? "a" : "button", { ...(href ? { href } : { type: "button" }), "aria-current": actif && "page" }, trace("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, trace("path", { d: ICONES[icone] })), nom);
+    if (action) e.addEventListener("click", action);
+    return e;
+  };
+  const accueil = oui => () => { parlerAccueil = oui; if (oui) document.body.classList.remove("sans-ia"); telephone("", ""); };
+  document.getElementById("bas").replaceChildren(...(camp ? [
+    bouton("jouer", "Jouer", !vue, lien(camp.id)),
+    f && bouton("perso", "Perso", vue === "personnage", lien(camp.id, "personnage")),
+    bouton("carnet", "Carnet", vue === "scenarios" || vue === "campagne", s ? lien(camp.id, "scenarios", s.id) : lien(camp.id, "campagne")),
+    bouton("plus", "Plus", !["", "personnage", "scenarios", "campagne"].includes(vue), null, () => ouvrirMenu(!document.body.classList.contains("menu-ouvert"))),
+  ] : [bouton("campagnes", "Campagnes", !parlerAccueil, null, accueil(false)), bouton("jouer", "Hemji", parlerAccueil, null, accueil(true))]).filter(Boolean));
+  const bande = document.getElementById("bande");
+  bande.hidden = !s;
+  if (!s) return;
+  const j = camp.jeu.jauges?.[camp.jeu.jauge_astre], max = j && f && lire(f, j.max);
+  const nom = !s.combat ? "Scène" : s.combat.plan ? "Plan" : "Combat";
+  const carte = h("button", { type: "button", class: "deplier-carte", "aria-expanded": String(carteOuverte()), "aria-controls": "page" }, nom);
+  carte.addEventListener("click", () => {
+    localStorage.setItem("hemji.carte", carteOuverte() ? "" : "1");
+    telephone(id, vue);
+    page.scrollTo(0, 0);
+  });
+  bande.replaceChildren(...[h("strong", {}, f ? f.nom.split(" ")[0] : s.titre),
+    max > 0 && h("progress", { value: Math.max(0, lire(f, j.valeur)), max, "aria-label": j.nom }),
+    max > 0 && h("span", {}, `${lire(f, j.valeur)}/${max}`),
+    s.combat?.tour === "pj" && h("span", { class: "a-lui" }, "À toi"), carte].filter(Boolean));
+}
+/* Les jets publics, pour que la conversation les montre à leur place (agent.js). */
+function annoncerJets() {
+  const jets = (camp?.scenarios || []).flatMap(s => s.jets.filter(j => !Des.enAttente(camp.id, s.id, j.n)).map(j => {
+    const ton = tonJet(j), [signe, issue] = SIGNES[ton] || [], verdict = j.animation?.verdict;
+    return { cle: `${camp.id}/${s.id}/${j.n}`, n: j.n, texte: j.texte, titre: titreJet(j), ton, signe, issue: verdict?.toLowerCase().startsWith(issue?.toLowerCase()) ? verdict : [issue, verdict].filter(Boolean).join(" : ") };
+  }));
+  window.jetsPublics = jets.sort((a, b) => a.n - b.n);   // gardés : la conversation peut se charger après
+  dispatchEvent(new Event("hemji:jets"));
+}
 function ouvrirMenu(oui) {
   document.body.classList.toggle("menu-ouvert", oui);
   document.getElementById("menu").setAttribute("aria-expanded", String(oui));
 }
+document.addEventListener("click", e => { if (!e.target.closest("#sections, #menu, #bas")) ouvrirMenu(false); });
 document.getElementById("menu").addEventListener("click", () => ouvrirMenu(!document.body.classList.contains("menu-ouvert")));
 
 /* ---------- Combat ---------- */
@@ -853,7 +900,7 @@ function habiller() {
 }
 function onglets(vue) {
   document.getElementById("onglets").replaceChildren(...(camp ? ONGLETS : []).filter(([k]) => (k !== "carte" || camp.jeu.carte) && (k || enCours())).map(([k, nom]) =>
-    h("a", { href: k ? lien(camp.id, k) : lien(camp.id), "aria-current": (k === vue || (k === "campagne" && (vue === "scenarios" || (!vue && !enCours())))) && "page" }, nom)));
+    h("a", { href: k ? lien(camp.id, k) : lien(camp.id), class: (!k || k === "personnage") && "en-bas", "aria-current": (k === vue || (k === "campagne" && (vue === "scenarios" || (!vue && !enCours())))) && "page" }, nom)));
 }
 function afficher(forcer = false) {
   const { id, vue, suite, adresse } = route(), recu = recus[adresse];
@@ -864,6 +911,8 @@ function afficher(forcer = false) {
   habiller();
   onglets(vue);
   situer(id && !vue && enCours());
+  telephone(id, vue);
+  annoncerJets();
   // Ne pas remplacer la zone de texte pendant que le joueur écrit.
   if (forcer || !memes) page.replaceChildren(id ? VUES[vue](...suite) : vueCampagnes(recu.etat));
   if (vueActive === "notes" && !memes) chargerNotes(carnet(camp.id));
@@ -883,6 +932,7 @@ async function actualiser() {
       habiller();
       onglets("");
       situer(null);
+      telephone(null, "");
       page.replaceChildren(h("a", { class: "retour", href: "#" }, "Toutes les campagnes"), vide("Page introuvable", JSON.parse(brut).erreur));
       return prevenir("");
     }
@@ -907,7 +957,7 @@ addEventListener("beforeunload", e => {
   toutEnregistrer();
   if (Object.values(carnets).some(n => n.conflit)) e.preventDefault();
 });
-addEventListener("hashchange", () => { ouvrirMenu(false); afficher(); actualiser(); scrollTo(0, 0); page.focus({ preventScroll: true }); });
+addEventListener("hashchange", () => { ouvrirMenu(false); afficher(); actualiser(); scrollTo(0, 0); page.scrollTo(0, 0); page.focus({ preventScroll: true }); });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return toutEnregistrer();
   actualiser();

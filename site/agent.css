@@ -1,12 +1,13 @@
 /* Panneau de conversation avec Hemji, à droite de la page. Couleurs du site, donc du jeu. */
 #meneur { position: fixed; top: 0; right: 0; bottom: 0; width: min(var(--largeur-meneur, 30rem), 100vw); z-index: 20; display: none;
   flex-direction: column; background: var(--panneau); border-left: 1px solid var(--trait); }
-body.meneur-ouvert #meneur { display: flex; }
+@media (min-width: 901px) { body.meneur-ouvert #meneur { display: flex; } }
 /* Panneau ouvert : la page défile seule, à gauche du panneau, avec sa barre de défilement contre lui. */
-html:has(body.meneur-ouvert) { overflow: hidden; scrollbar-gutter: auto; }
-body.meneur-ouvert { margin-right: min(var(--largeur-meneur, 30rem), 100vw); height: 100vh; overflow-y: auto;
-  scrollbar-gutter: stable; }
-@media (max-width: 900px) { body.meneur-ouvert { margin-right: 0; } #meneur .poignee { display: none; } }
+@media (min-width: 901px) {
+  html:has(body.meneur-ouvert) { overflow: hidden; scrollbar-gutter: auto; }
+  body.meneur-ouvert { margin-right: min(var(--largeur-meneur, 30rem), 100vw); height: 100vh; overflow-y: auto;
+    scrollbar-gutter: stable; }
+}
 /* Les dés roulent au milieu de la page, pas derrière le panneau. */
 @media (min-width: 901px) {
   body.meneur-ouvert #des { left: calc((100vw - min(var(--largeur-meneur, 30rem), 100vw)) / 2);
@@ -169,3 +170,87 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
 #infobulle .titre { font: 600 1rem var(--recit); margin: 0; }
 #infobulle .sous, #infobulle .note { color: var(--discret); }
 #infobulle .note { font-style: italic; clear: both; }
+
+#bande, #bas, #meneur .jets-du-fil { display: none; }
+
+/* Téléphone et petite tablette : l'écran est une colonne (en-tête, page ou conversation, navigation) et rien ne se
+   recouvre. « Jouer » est la conversation ; le plan ou la scène se déplie au-dessus d'elle. */
+@media (max-width: 900px) {
+  html { overflow: hidden; scrollbar-gutter: auto; }
+  body { display: flex; flex-direction: column; height: var(--hauteur, 100dvh); overflow: hidden; }
+  body > header { flex: none; padding: .45rem .9rem; gap: .6rem; }
+  body > main { flex: 1; width: 100%; min-height: 0; margin: 0; overflow-y: auto; padding: 1.1rem 1rem 2rem; }
+  #astre { width: 32px; }
+  #menu, #ouvrir-meneur { display: none; }
+
+  #bas { display: flex; flex: none; flex-wrap: nowrap; column-gap: 0; width: 100%; background: var(--panneau); border-top: 1px solid var(--trait);
+    padding-bottom: env(safe-area-inset-bottom); }
+  #bas > * { flex: 1; display: grid; justify-items: center; gap: .1rem; min-height: 3.2rem; align-content: center; margin: 0; padding: .3rem 0;
+    font: .75rem/1.2 var(--fiche); color: var(--discret); background: none; border: 0; border-radius: 0; cursor: pointer; }
+  #bas svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #bas [aria-current] { color: var(--accent); }
+  body.clavier #bas { display: none; }
+
+  /* « Plus » : les autres pages, juste au-dessus de la navigation. */
+  #sections, body.en-jeu #sections { display: none; }
+  body.menu-ouvert #sections, body.en-jeu.menu-ouvert #sections { display: grid; grid-template-columns: 1fr 1fr; position: fixed; z-index: 15;
+    left: 0; right: 0; bottom: calc(3.2rem + 1px + env(safe-area-inset-bottom)); width: auto; padding: .5rem 1rem; background: var(--panneau); border-top: 1px solid var(--accent); }
+  #sections a { padding: .75rem .2rem; border: 0; }
+  #sections .en-bas { display: none; }
+
+  body.parler:not(.sans-ia) #meneur { display: flex; position: static; z-index: auto; order: 1; flex: 1; width: 100%; min-height: 0; border: 0; background: var(--fond); }
+  body.parler:not(.sans-ia) > main { display: none; }
+  #bas { order: 2; }
+  #meneur > header { display: none; }
+  body.parler.sans-ia #ouvrir-meneur { display: block; margin-left: auto; }
+
+  /* La bande : la vie sous les yeux, et de quoi déplier le plan. */
+  body.parler.en-jeu:not(.sans-ia) > header > :not(#bande, #sections) { display: none; }
+  body.parler.en-jeu:not(.sans-ia) #bande { display: flex; align-items: center; gap: .7rem; width: 100%; }
+  #bande strong { font: 600 1.05rem var(--recit); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #bande progress { flex: 1; min-width: 3rem; height: 6px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--trait); }
+  #bande progress::-webkit-progress-bar { background: var(--trait); }
+  #bande progress::-webkit-progress-value { background: var(--succes); }
+  #bande progress::-moz-progress-bar { background: var(--succes); }
+  #bande .deplier-carte { margin: 0 0 0 auto; min-height: 2.4rem; padding: .3rem .8rem; border: 1px solid var(--accent); color: var(--accent); background: none; border-radius: 4px; font: inherit; }
+  #bande .deplier-carte::after { content: " ▾"; }
+  #bande .deplier-carte[aria-expanded=true] { color: var(--fond); background: var(--accent); }
+  #bande .deplier-carte[aria-expanded=true]::after { content: " ▴"; }
+  body.parler.en-jeu.carte-ouverte:not(.sans-ia):not(.clavier) > main { display: block; flex: none; max-height: 48%; padding: .5rem .7rem; border-bottom: 1px solid var(--accent); }
+  body.parler:not(.sans-ia) .jeu :is(.essentiel, .table > .panneau:not(.essentiel)), body.parler:not(.sans-ia) :is(.suivi, .jeu > .lien) { display: none; }
+  body.parler:not(.sans-ia) .avec-plan { border: 0; padding: 0; background: none; }
+  body.parler:not(.sans-ia) .plan-combat .plan { max-height: calc(var(--hauteur, 100dvh) * .3); }
+  body.parler:not(.sans-ia) .combat-tete { font-size: .85rem; }
+  body.parler:not(.sans-ia) .combat-tete h2 { font-size: 1rem; margin: 0 0 .3rem; }
+
+  /* Écrire : une ligne qui grandit. 16 px au moins, sinon l'iPhone agrandit la page. */
+  #meneur form { flex: none; flex-direction: row; align-items: flex-end; padding: .5rem .7rem; background: var(--panneau); }
+  #meneur textarea { flex: 1; min-width: 0; font-size: 16px; line-height: 1.35; resize: none; field-sizing: content; min-height: 2.6rem; max-height: 8rem; border-radius: 1.2rem; padding: .6rem .9rem; }
+  #meneur .actions button { margin: 0; min-height: 2.6rem; border-radius: 1.2rem; padding: .3rem .9rem; }
+  #meneur .reglages summary { min-height: 2.6rem; min-width: 2.4rem; display: grid; place-items: center; }
+  #meneur .reglages .menu { left: 0; right: auto; top: auto; bottom: calc(100% + .5rem); }
+  #meneur .reglages .menu :is(button, select) { min-height: 2.6rem; }
+
+  #meneur .jets-du-fil:not(:empty) { display: grid; gap: .3rem; }
+  #meneur .jet { margin: 0; padding: .1rem 0 .1rem .6rem; border-left: 3px solid var(--trait); font-size: .88rem; color: var(--discret); }
+  #meneur .jet strong { display: block; font-weight: 600; color: var(--texte); }
+  #meneur .jet:is(.reussite, .triomphe) { border-color: var(--succes); color: var(--succes); }
+  #meneur .jet:is(.echec, .desastre) { border-color: var(--echec); color: var(--echec); }
+
+  #des { top: 4rem; bottom: auto; max-height: calc(100% - 9rem); }
+  #annonces { top: 4rem; }
+}
+/* Téléphone couché : le plan à gauche, la conversation à droite. */
+@media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
+  body > header { padding-block: .2rem; }
+  #bas > * { display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.2rem; }
+  body.menu-ouvert #sections, body.en-jeu.menu-ouvert #sections { grid-template-columns: repeat(4, 1fr); bottom: calc(2.2rem + 1px + env(safe-area-inset-bottom)); }
+  body.parler.en-jeu.carte-ouverte:not(.sans-ia, .clavier) { display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); }
+  body.parler.carte-ouverte:not(.sans-ia, .clavier) > :is(header, #alerte, #bas) { grid-column: 1 / -1; }
+  body.parler.carte-ouverte:not(.sans-ia, .clavier) > header { grid-row: 1; }
+  body.parler.carte-ouverte:not(.sans-ia, .clavier) > #alerte { grid-row: 2; }
+  body.parler.carte-ouverte:not(.sans-ia, .clavier) > #bas { grid-row: 4; }
+  body.parler.en-jeu.carte-ouverte:not(.sans-ia):not(.clavier) > main { grid-area: 3 / 1; max-height: none; border-bottom: 0; border-right: 1px solid var(--accent); }
+  body.parler.carte-ouverte:not(.sans-ia, .clavier) #meneur { grid-area: 3 / 2; }
+  body.parler:not(.sans-ia) .plan-combat .plan { max-height: calc(var(--hauteur, 100dvh) * .5); }
+}
