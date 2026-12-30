@@ -302,7 +302,7 @@ async function systeme(consignes, fin = "") {
 
 /* ---------- Rappel : ce qui est établi sur ce que le joueur évoque (outils/memoire.py rappel) ---------- */
 // Gardé à part du message : le joueur ne le voit pas, sauf en mode debug, et le modèle le relit au même endroit.
-const pourModele = ({ rappel, session, ...m }) => rappel ? { ...m, content: `${m.content}\n\n<rappel>\n${rappel}\n</rappel>` } : m;
+const pourModele = ({ rappel, session, depassee, ...m }) => rappel ? { ...m, content: `${m.content}\n\n<rappel>\n${rappel}\n</rappel>` } : m;
 async function rappeler(texte, signal) {
   try {
     const session = conversation[0].session ??= String(Date.now());
@@ -398,11 +398,47 @@ const garder = () => {
   catch { statut("Conversation trop longue pour être gardée dans ce navigateur : ouvre-en une nouvelle.", true); }
 };
 
+// Chaque conversation est aussi gardée avec sa campagne, pour la reprendre plus tard ou sur un autre appareil :
+// secrets/JEU/CAMPAGNE/.conversations/SESSION.b64 (JSON, gzip, base64 : le shell n'écrit que
+// du texte). Dans secrets/, car elle contient les coulisses du meneur.
+const parFlux = (donnees, flux) => new Response(new Blob([donnees]).stream().pipeThrough(flux));
+async function compresser(texte) {
+  const octets = new Uint8Array(await parFlux(texte, new CompressionStream("gzip")).arrayBuffer());
+  let binaire = "";
+  for (let i = 0; i < octets.length; i += 32768) binaire += String.fromCharCode(...octets.subarray(i, i + 32768));
+  return btoa(binaire);
+}
+const decompresser = b64 => parFlux(Uint8Array.from(atob(b64.trim()), x => x.charCodeAt(0)), new DecompressionStream("gzip")).text();
+async function archiver() {
+  if (!conversation.length) return;
+  try {
+    const { campagne } = JSON.parse(await shell.readFile(`${ACCUEIL}/donnees/actif.json`));
+    const dossier = (await dossierCampagne(campagne)).replace("/donnees/", "/secrets/") + "/.conversations";
+    const session = conversation[0].session ??= String(Date.now());
+    await executer(`mkdir -p ${guillemets(dossier)}`);
+    await shell.writeFile(`${dossier}/${session}.b64`, await compresser(JSON.stringify({ session, fin: Date.now(), messages: conversation })));
+  } catch { /* pas encore de campagne : la conversation reste dans ce navigateur */ }
+}
+// Les conversations gardées de toutes les campagnes, la plus récente d'abord.
+async function archives() {
+  await pret;
+  const r = await executer("for f in secrets/*/*/.conversations/*.b64; do [ -f \"$f\" ] && echo \"$f\"; done; true");
+  const lues = await Promise.all(r.stdout.split("\n").filter(Boolean).map(async f => {
+    try {
+      const campagne = f.split("/")[2];
+      const fiche = JSON.parse(await shell.readFile(`${ACCUEIL}/${f.split("/").slice(0, 3).join("/").replace("secrets", "donnees")}/campagne.json`));
+      return { ...JSON.parse(await decompresser(await shell.readFile(`${ACCUEIL}/${f}`))), campagne, titre: fiche.titre };
+    } catch { return null; }  // illisible : les autres restent proposées
+  }));
+  return lues.filter(a => a?.messages?.length).sort((a, b) => b.fin - a.fin);
+}
+
 let enCours = null;
 async function envoyer(texte) {
   enCours = new AbortController();
   basculer(true);
   conversation.push({ role: "user", content: texte });
+  conversation[0].session ??= String(Date.now());
   suivre = true;
   montrer(conversation.at(-1));
   garder();
@@ -412,8 +448,12 @@ async function envoyer(texte) {
     await rafraichirCombat();
     const consignes = await shell.readFile(`${ACCUEIL}/.claude/agents/hemji.md`);
     const rappel = await rappeler(texte, enCours.signal);
-    if (rappel) conversation.at(-1).rappel = rappel;
-    if (rappel) montrerRappel(rappel);
+    const rattrapage = conversation[0].depassee ? "La partie a continué dans une autre conversation depuis le message précédent : " +
+      "ce que tu lis plus haut peut être dépassé. Lance d'abord « python3 outils/memoire.py reprise » : les fichiers font foi." : "";
+    delete conversation[0].depassee;
+    const tout = [rattrapage, rappel].filter(Boolean).join("\n\n");
+    if (tout) conversation.at(-1).rappel = tout;
+    if (tout) montrerRappel(tout);
     await suivreDes();  // retient les jets déjà faits, pour n'animer que ceux de ce tour
     const derniere = await shell.readFile(`${ACCUEIL}/site/meneur-suggestion.md`).catch(() => "");
     const fin = [await cadreDuJeu(enCours.signal), derniere].filter(Boolean).join("\n\n---\n\n");
@@ -428,6 +468,7 @@ async function envoyer(texte) {
       for (const a of dernier.tool_calls) conversation.push({ role: "tool", tool_call_id: a.id, content: "Interrompu par le joueur." });
     }
     garder();
+    await archiver();
     enCours = null;
     basculer(false);
     chargerGlossaire();  // nouveaux PNJ, lieux ou compétences de ce tour
@@ -696,6 +737,7 @@ const bouton = el("button", { type: "submit" }, "Envoyer");
 const souris = matchMedia("(hover: hover) and (pointer: fine)");
 const donnerFocus = () => { if (souris.matches) saisie.focus(); };
 const nouvelle = el("button", { type: "button", title: "Nouvelle conversation (la partie reste dans ses fichiers)" }, "Nouvelle");
+const historique = el("button", { type: "button", title: "Reprendre une conversation précédente" }, "Reprendre");
 const caseDebug = el("input", { type: "checkbox" });
 const debug = el("label", { class: "bascule-debug", title: "Afficher les commandes du shell et leurs sorties" }, caseDebug, " Debug");
 // Réglages rares dans un menu, pour garder l'en-tête sur une ligne.
@@ -714,7 +756,7 @@ const parleHorsJeu = () => boutonHorsJeu.getAttribute("aria-checked") === "true"
 const enHorsJeu = t => horsJeu(t) !== null ? t : `Hors jeu : ${t.replace(/\n\s*\n/g, "\n")}`;  // un seul encadré
 const formulaire = el("form", {}, saisie, el("div", { class: "actions" }, choixModele, boutonHorsJeu, bouton));
 panneau.append(
-  el("header", {}, el("strong", {}, "Hemji"), nouvelle, reglages, fermer),
+  el("header", {}, el("strong", {}, "Hemji"), historique, nouvelle, reglages, fermer),
   ligneStatut, fil, activite, formulaire);
 document.body.append(panneau);
 
@@ -724,10 +766,10 @@ const LONG = saisie.placeholder;
 function placer() {
   const menu = reglages.querySelector(".menu");
   if (petit.matches) {
-    menu.prepend(nouvelle, choixModele);
+    menu.prepend(historique, nouvelle, choixModele);
     formulaire.prepend(reglages);
   } else {
-    panneau.querySelector("header strong").after(nouvelle, reglages);
+    panneau.querySelector("header strong").after(historique, nouvelle, reglages);
     boutonHorsJeu.before(choixModele);
   }
   saisie.rows = petit.matches ? 1 : 3;
@@ -953,7 +995,7 @@ async function accueil() {
   fil.replaceChildren(intro);
   let jeux = [];
   try { ({ jeux } = await json("/api/jeux")); } catch { return; }
-  if (conversation.length || !jeux.length) return;
+  if (conversation.length || listeOuverte || !jeux.length) return;
   const liste = el("div", { class: "jeux" });
   for (const j of jeux) {
     const carte = el("section", { class: "jeu" },
@@ -977,6 +1019,8 @@ async function accueil() {
   suivre = false;  // la liste des jeux se lit depuis le haut
   fil.append(liste);
   fil.scrollTop = 0;
+  const gardees = await listeArchives().catch(() => null);
+  if (gardees && intro.isConnected) intro.replaceWith(el("h3", {}, "Reprendre une conversation"), gardees, el("h3", {}, "Ou commencer une partie"));
 }
 
 formulaire.onsubmit = e => {
@@ -986,6 +1030,7 @@ formulaire.onsubmit = e => {
   if (!texte) return;
   saisie.value = "";
   saisie.classList.remove("suggestion");
+  if (listeOuverte) afficherConversation();
   if (!conversation.length) fil.replaceChildren();
   if (!souris.matches) saisie.blur();   // le clavier se range, pour lire la réponse
   suivre = true;
@@ -1001,10 +1046,78 @@ nouvelle.onclick = () => {
   if (enCours) return;
   conversation = [];
   garder();
+  afficherConversation();
+};
+
+/* ---------- Reprendre une conversation ---------- */
+let listeOuverte = false;
+function afficherConversation() {
+  listeOuverte = false;
   appels.clear();
   oublierJets();
   coulisses = null;
-  accueil();
+  suivre = true;
+  if (saisie.classList.contains("suggestion")) { saisie.value = ""; saisie.classList.remove("suggestion"); }
+  if (!conversation.length) return accueil();
+  fil.replaceChildren();
+  conversation.forEach(m => montrer(m));
+  fil.querySelectorAll(".coulisses").forEach(d => { d.open = caseDebug.checked; });
+  const dernier = conversation.at(-1);
+  if (dernier.role === "assistant" && !dernier.tool_calls && !parleHorsJeu()) proposer(suggestion(dernier.content));
+  enBas();
+}
+async function reprendre(archive, derniere) {
+  if (enCours) return;
+  const actif = JSON.parse(await shell.readFile(`${ACCUEIL}/donnees/actif.json`).catch(() => "{}")).campagne;
+  if (archive.campagne !== actif) {
+    const r = await executer(`python3 -B outils/partie.py reprendre ${guillemets(archive.campagne)}`);
+    if (r.exit_code) { statut(`Campagne non reprise : ${r.stderr.trim()}`, true); return; }
+  }
+  if (location.hash.slice(1).split("/")[0] !== archive.campagne) location.hash = archive.campagne;
+  conversation = archive.messages;
+  // Une autre conversation a fait avancer la partie depuis : Hemji relira la situation avant de répondre.
+  if (!derniere) conversation[0].depassee = true;
+  garder();
+  afficherConversation();
+  chargerGlossaire();
+  donnerFocus();
+}
+const DATE = new Intl.DateTimeFormat("fr", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const extrait = (t, n) => t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, "")}…` : t;
+function carteArchive(a, derniere) {
+  const dits = a.messages.filter(m => m.role === "user");
+  const chapitre = a.messages.flatMap(m => m.role === "assistant" ? [...(m.content || "").matchAll(/^##\s+(.+)$/gm)] : []).at(-1)?.[1];
+  const bouton = el("button", { type: "button", class: "conversation" },
+    el("strong", {}, a.titre), el("span", { class: "discret" }, `${DATE.format(a.fin)}, ${dits.length} message${dits.length > 1 ? "s" : ""}`),
+    chapitre ? el("span", {}, chapitre.replace(/[*_]/g, "")) : null,
+    el("span", { class: "discret" }, `Ton dernier message : « ${extrait(dits.at(-1)?.content.replace(/\s+/g, " ") || "", 110)} »`));
+  bouton.onclick = () => reprendre(a, derniere);
+  return el("li", {}, bouton);
+}
+// `sauf` : la conversation affichée, à laquelle on revient par un bouton à part.
+async function listeArchives(sauf) {
+  const toutes = await archives(), vues = new Set();
+  const cartes = [];
+  for (const a of toutes) {
+    const derniere = !vues.has(a.campagne);
+    vues.add(a.campagne);
+    if (a.session !== sauf) cartes.push(carteArchive(a, derniere));
+  }
+  return cartes.length ? el("ul", { class: "conversations" }, ...cartes) : null;
+}
+historique.onclick = async () => {
+  if (enCours) return;
+  if (listeOuverte) { afficherConversation(); return; }
+  listeOuverte = true;
+  reglages.open = false;
+  suivre = false;
+  const retour = el("button", { type: "button" }, conversation.length ? "Revenir à la conversation" : "Retour");
+  retour.onclick = afficherConversation;
+  const attente = el("p", { class: "discret" }, "Recherche des conversations…");
+  fil.replaceChildren(el("h3", {}, "Reprendre une conversation"), attente, retour);
+  fil.scrollTop = 0;
+  const liste = await listeArchives(conversation[0]?.session).catch(() => null);
+  if (listeOuverte) attente.replaceWith(liste || el("p", { class: "discret" }, "Aucune autre conversation gardée. Elles le sont dès qu'une campagne est commencée."));
 };
 choixStockage.onchange = () => {
   if (enCours) return;
@@ -1045,4 +1158,15 @@ json("/api/ia/modeles").then(({ modeles, defaut }) => {
 });
 pret = demarrer();
 chargerGlossaire();
+// La même conversation a pu continuer sur un autre appareil : la version la plus longue l'emporte.
+pret.then(async () => {
+  if (!conversation.length || enCours) return;
+  const gardee = (await archives()).find(a => a.session === conversation[0].session);
+  if (enCours || listeOuverte) return;
+  if (gardee && gardee.messages.length > conversation.length) {
+    conversation = gardee.messages;
+    garder();
+    afficherConversation();
+  } else if (!gardee) await archiver();  // conversation d'avant cette sauvegarde
+}).catch(() => {});
 pret.catch(e => statut(`Le shell n'a pas démarré : ${e.message}`, true));

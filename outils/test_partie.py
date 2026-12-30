@@ -156,6 +156,14 @@ class Partie(unittest.TestCase):
             if avant is not None:
                 mj.write_bytes(avant)
 
+    def test_conversations_hors_de_la_memoire(self):
+        gardee = self.c.secrets / ".conversations/123.json"
+        ecrire_json(gardee, {"messages": [{"content": "ornithorynque"}]})
+        try:
+            self.assertEqual(memoire.chercher(self.c, ["ornithorynque"]), [])
+        finally:
+            gardee.unlink()
+
     def test_rappel_ne_bloque_jamais(self):
         import subprocess
         for entree in ("", "pas du JSON", '{"prompt": 3}'):

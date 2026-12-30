@@ -92,7 +92,8 @@ def sources(c):
     yield "faits", [ligne_fait(f) for f in lire_faits(c)]
     for base, nom in ((c.donnees, "connu"), (c.secrets, "SECRET")):
         for f in sorted(base.rglob("*")):
-            if f.name == "faits.json" or f.name.startswith("."):
+            # .conversations : le fil des échanges gardé par le site (agent.js), pas ce qui est établi.
+            if f.name == "faits.json" or any(x.startswith(".") for x in f.relative_to(base).parts):
                 continue
             etiquette = f"{nom} {f.relative_to(base)}"
             if f == c.donnees / "notes.md":

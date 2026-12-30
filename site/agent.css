@@ -67,6 +67,9 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
 #meneur .pretires img { width: 3.6rem; height: 3.6rem; border-radius: 50%; object-fit: cover; }
 #meneur .pretires span { font-size: .78rem; line-height: 1.2; text-align: center; }
 #meneur .jeu .jouer { width: 100%; }
+#meneur .conversations { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+#meneur .conversation { width: 100%; display: flex; flex-direction: column; gap: .15rem; text-align: left; padding: .6rem .8rem; }
+#meneur .conversation strong { font: 600 1rem var(--recit); }
 #meneur .fil { gap: .9rem; }
 #meneur .joueur { align-self: flex-end; max-width: 85%; padding: .5rem .85rem; border-radius: 12px 12px 3px 12px;
   background: color-mix(in srgb, var(--accent) 13%, var(--panneau)); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
