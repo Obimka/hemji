@@ -334,6 +334,18 @@ async function cadreDuJeu(signal) {
 // Hemji n'écrit de titre (scénario, chapitre) qu'en ouvrant l'aventure ou sa reprise : avant, il met la partie en place.
 const enJeu = () => conversation.some(m => m.role === "assistant" && !m.tool_calls && /^#{1,2} +\S/m.test(m.content || ""));
 
+// Redit à chaque message : dans les consignes seules, une longue partie bavarde l'emporte, car le modèle imite ses réponses.
+const LONGUEUR = "Longueur : 100 à 180 mots, 250 pour une ouverture de chapitre, un lieu nouveau, un moment fort ou une révélation. " +
+  "Paroles des PNJ, en tout : 50 mots au plus, même si le joueur les interroge. Deux exceptions : un PNJ connu pour être bavard (100 mots), " +
+  "et celui qui livre enfin beaucoup d'important au PJ (150 mots). Un taciturne ou un méfiant : dix mots. " +
+  "Si le PJ pose une question, le PNJ y répond de vive voix, sans tout dire.";
+/** La conversation telle que le modèle la lit. Le rappel de longueur n'est ni gardé ni montré. */
+function pourEnvoi(fil, jeu) {
+  const dernier = jeu ? fil.findLastIndex(m => m.role === "user") : -1;
+  return fil.map((m, i) => pourModele(i === dernier && horsJeu(m.content) === null
+    ? { ...m, rappel: [m.rappel, LONGUEUR].filter(Boolean).join("\n\n") } : m));
+}
+
 async function boucle(invite, fil, outils, signal, profondeur = 0, acteur = "Hemji") {
   const reflexion = enJeu();  // pendant la mise en place, réfléchir avant chaque commande prend des minutes
   for (let tour = 0; tour < MAX_TOURS; tour++) {
@@ -342,7 +354,7 @@ async function boucle(invite, fil, outils, signal, profondeur = 0, acteur = "Hem
     const r = await json("/api/ia/chat", {
       model: choixModele.value, max_tokens: 16384, tools: outils, reflexion,
       ...(tour === MAX_TOURS - 1 ? { tool_choice: "none" } : {}),  // dernière étape : répondre au joueur
-      messages: [{ role: "system", content: invite }, ...fil.map(pourModele)],
+      messages: [{ role: "system", content: invite }, ...pourEnvoi(fil, reflexion && !profondeur)],
     }, signal);
     const m = r.choices?.[0]?.message;
     if (!m) throw new Error("Réponse vide du modèle.");
