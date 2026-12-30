@@ -12,7 +12,7 @@ import { IndexedDBStore } from "/vendor/hardness/stores.js";
 
 const ACCUEIL = "/home/user";
 const MAX_TOURS = 80;           // appels au modèle pour une seule réponse au joueur
-const MAX_SORTIE = 12000;       // caractères d'une sortie d'outil renvoyés au modèle
+const MAX_SORTIE = 40000;       // caractères d'une sortie d'outil renvoyés au modèle : les règles d'un jeu doivent passer entières
 // Avec des comptes, chacun a ses réglages, ses conversations et ses parties locales dans ce navigateur.
 const moi = await window.fetch("/api/compte").then(r => r.json()).catch(() => ({}));
 const CLE = "hemji.meneur." + (moi.connecte ? `${moi.id}.` : "");
@@ -301,6 +301,16 @@ async function rappeler(texte, signal) {
   }
 }
 
+// Ton et cadre de l'univers, redonnés à chaque réponse. Vide tant qu'il n'y a pas de campagne.
+async function cadreDuJeu(signal) {
+  try {
+    const r = await executer("python3 -B outils/memoire.py cadre", { signal });
+    return r.exit_code === 0 ? r.stdout.trim() : "";
+  } catch {
+    return "";
+  }
+}
+
 async function boucle(invite, fil, outils, signal, profondeur = 0, acteur = "Hemji") {
   for (let tour = 0; tour < MAX_TOURS; tour++) {
     indiquer(`${majuscule(acteur)} réfléchit…`);
@@ -390,7 +400,8 @@ async function envoyer(texte) {
     if (rappel) conversation.at(-1).rappel = rappel;
     if (rappel) montrerRappel(rappel);
     await suivreDes();  // retient les jets déjà faits, pour n'animer que ceux de ce tour
-    const fin = await shell.readFile(`${ACCUEIL}/site/meneur-suggestion.md`).catch(() => "");
+    const derniere = await shell.readFile(`${ACCUEIL}/site/meneur-suggestion.md`).catch(() => "");
+    const fin = [await cadreDuJeu(enCours.signal), derniere].filter(Boolean).join("\n\n---\n\n");
     const reponse = await boucle(await systeme(consignes, fin), conversation, OUTILS, enCours.signal);
     proposer(suggestion(reponse) || await suggerer(enCours.signal));
   } catch (e) {

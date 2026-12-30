@@ -76,7 +76,9 @@ class Partie(unittest.TestCase):
         self.assertIn("Il boite [anselme] (IGNORÉ DU PJ)", texte)
         self.assertNotIn("Léa", texte)
         self.assertEqual(memoire.rappeler(c, "Anselme, réponds !", etat, 4), "")  # déjà dit
-        self.assertIn("Ivo Tarn (SECRET", memoire.rappeler(c, "Qui est Ivo ?", etat, 5))
+        texte = memoire.rappeler(c, "Qui est Ivo ?", etat, 5)
+        self.assertIn("Ivo Tarn (SECRET", texte)
+        self.assertIn("- Cap :", texte)  # tous les cinq messages
         serveur_scenario = c.scenario() / "scenario.json"
         ecrire_json(serveur_scenario, {**lire_json(serveur_scenario), "presents": ["lea"]})
         self.assertIn("Léa Roc", memoire.rappeler(c, "J'attends.", etat, 6))
@@ -98,6 +100,26 @@ class Partie(unittest.TestCase):
         shutil.rmtree(c.donnees)
         shutil.rmtree(c.secrets)
         ecrire_json(BASE / "donnees/actif.json", {"campagne": "une"})
+
+    def test_cadre(self):
+        d = self.c.lire()
+        ecrire_json(self.c.donnees / "campagne.json", {**d, "cadre": {"ton": "sombre", "eviter": ["araignées"]}})
+        mj = self.c.jeu.dossier / "mj.md"
+        avant = mj.read_bytes() if mj.exists() else None
+        try:
+            mj.write_text("# Guide\n\n## À lire\n\nTout.\n\n## Ton\n\nGrave.\n\n## Cadre\n\nPas de poudre.\n\n"
+                          "### Détail\n\nNi moteur.\n\n## Dés\n\nd6\n", encoding="utf-8")
+            texte = memoire.cadre(self.c)
+            for attendu in ("Grave.", "Pas de poudre.", "Ni moteur.", "Ton : sombre", "araignées"):
+                self.assertIn(attendu, texte)
+            for absent in ("Tout.", "d6"):
+                self.assertNotIn(absent, texte)
+            mj.unlink()
+            self.assertIn("Ton : sombre", memoire.cadre(self.c))
+        finally:
+            ecrire_json(self.c.donnees / "campagne.json", d)
+            if avant is not None:
+                mj.write_bytes(avant)
 
     def test_rappel_ne_bloque_jamais(self):
         import subprocess

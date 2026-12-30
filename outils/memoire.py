@@ -8,6 +8,7 @@
   memoire.py appris N                         le PJ apprend le fait N
   memoire.py corriger N "Nouveau texte"       corrige un fait, en gardant l'ancien
   memoire.py controle                         contrôle de fin de scène
+  memoire.py cadre                            ton et cadre de l'univers et de la campagne
   memoire.py rappel [--arreter|--reprendre]   lancé tout seul à chaque message du joueur (texte sur l'entrée
                                               standard) : ce qui est établi sur ce qu'il évoque, ou rien
 """
@@ -187,6 +188,24 @@ def reprise(c):
     return "\n".join(l)
 
 
+# ---------- Cadre ----------
+def cadre(c):
+    """Le ton et le cadre du jeu (sections de mj.md), puis ceux de la campagne. Le site les redonne au modèle
+    à chaque réponse : lus une seule fois en début de séance, ils se perdent dans une longue conversation."""
+    d, mj = c.lire(), c.jeu.dossier / "mj.md"
+    l = [f"# Rappel du cadre : {c.jeu.manifeste['nom']}"]
+    garder = False
+    for ligne in mj.read_text(encoding="utf-8").splitlines() if mj.is_file() else []:
+        if ligne.startswith(("# ", "## ")):
+            garder = ligne.strip().lower() in ("## ton", "## cadre")
+        if garder:
+            l.append(ligne)
+    voulu = d.get("cadre") or {}
+    l += ["", "## Cette campagne", f"Ton : {voulu.get('ton') or 'celui du jeu'}",
+          f"À éviter sans exception : {', '.join(voulu.get('eviter') or []) or 'rien de précisé'}"]
+    return "\n".join(l)
+
+
 # ---------- Contrôle ----------
 def noms_secrets(c):
     """Noms que le joueur ne devrait lire nulle part."""
@@ -248,6 +267,10 @@ FAITS_MAX = 6
 REVOIR_APRES = 12      # messages avant de redonner la même fiche
 NOTER_APRES = 8        # messages sans note ni fait avant de le signaler
 NOTER_ENCORE = 4       # puis tous les N messages
+CAP_TOUS_LES = 5       # messages entre deux rappels de la façon de mener
+CAP = ("- Cap : le joueur va où il veut. Tends-lui des perches vers le scénario quand c'est naturel, sans le forcer. Un jet lancé tient, une réussite aussi ; "
+       "aucun obstacle inventé après coup. Objets, armes, véhicules et métiers sont ceux de l'univers ({jeu}), "
+       "au niveau technique du lieu où se trouve le PJ.")
 COMMUNS = set("frere soeur pere mere maitre maitresse madame monsieur mademoiselle dame seigneur sire baron baronne comte "
               "comtesse duc duchesse prince princesse roi reine capitaine sergent lieutenant commandant colonel general "
               "docteur professeur saint sainte les des une grand grande petit petite vieux vieille rue place chez sur sous".split())
@@ -335,6 +358,8 @@ def rappeler(c, message, etat, echange):
         if retard >= NOTER_APRES and (retard - NOTER_APRES) % NOTER_ENCORE == 0:
             lignes.append(f"- {retard} messages sans note ni fait inscrit. Si du nouveau a été établi (nom, promesse, prix, lien, "
                           "lieu), inscris-le avant de raconter, sans le dire au joueur. Sinon, ne fais rien.")
+    if echange % CAP_TOUS_LES == 0:
+        lignes.append(CAP.format(jeu=c.jeu.manifeste["nom"]))
     return "\n".join([EN_TETE, *lignes]) if lignes else ""
 
 
@@ -370,6 +395,7 @@ def principal():
     sp = p.add_subparsers(dest="cmd", required=True)
     sp.add_parser("reprise")
     sp.add_parser("controle")
+    sp.add_parser("cadre")
     sp.add_parser("chercher").add_argument("mots", nargs="+")
     s = sp.add_parser("fait")
     s.add_argument("texte")
@@ -398,6 +424,8 @@ def principal():
         print("Rappels arrêtés dans cette campagne." if a.arreter else "Rappels actifs dans cette campagne.")
     elif a.cmd == "reprise":
         print(reprise(c))
+    elif a.cmd == "cadre":
+        print(cadre(c))
     elif a.cmd == "chercher":
         trouve = chercher(c, a.mots)
         for etiquette, ligne in trouve[:LIGNES_MAX]:
