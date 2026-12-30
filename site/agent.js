@@ -302,7 +302,13 @@ async function systeme(consignes, fin = "") {
 
 /* ---------- Rappel : ce qui est établi sur ce que le joueur évoque (outils/memoire.py rappel) ---------- */
 // Gardé à part du message : le joueur ne le voit pas, sauf avec « Coulisses », et le modèle le relit au même endroit.
-const pourModele = ({ rappel, session, depassee, archivee, ...m }) => rappel ? { ...m, content: `${m.content}\n\n<rappel>\n${rappel}\n</rappel>` } : m;
+function pourModele({ rappel, session, depassee, archivee, ...m }) {
+  if (rappel) return { ...m, content: `${m.content}\n\n<rappel>\n${rappel}\n</rappel>` };
+  // Le modèle imite ses réponses passées : une seule réplique sans « [Nom] » et il cesse d'écrire qui parle.
+  if (m.role === "assistant" && m.content) return { ...m, content: m.content.replace(/^([ \t]*[—–][ \t]*)(?![ \t]*\**\[)(.*)$/gm,
+    (_, tiret, suite) => `${tiret}[${glossaire.get(parleurDevine(`— ${suite.replace(/\*/g, "")}`)?.cle)?.titre || "Quelqu'un"}] ${suite}`) };
+  return m;
+}
 async function rappeler(texte, signal) {
   try {
     const session = conversation[0].session ??= String(Date.now());
@@ -512,6 +518,8 @@ function el(balise, attributs = {}, ...enfants) {
 // Une réplique commence par un tiret long. Entre guillemets, c'est une parole si une phrase y finit ou si deux-points
 // l'annoncent : ni une enseigne (« Au Cheval blanc »), ni un mot cité.
 const REPLIQUE = /^\s*[—–]\s*\S/;
+// « — [Frère Anselme] Entrez. » : qui parle, d'après meneur.md. La marque ne s'affiche pas ; elle donne le portrait.
+const LOCUTEUR = /^\s*(?:[—–]\s*\**\[([^\]\n]{1,60})\](?!\()\**\s*:?\s*|\**\[([^\]\n]{1,60})\]\**\s*:?\s*[—–]\s*)/;
 const estParole = (cite, avant) => /[.!?…]/.test(cite) || /:\s*$/.test(avant);
 // Markdown réduit : gras, italique, code, citations et listes. Tout passe par textContent.
 function enLigne(texte) {
@@ -617,11 +625,11 @@ function lignesVers(bloc, lignes) {
         liste.append(el("li", {}, ...enLigne(puce[1])));
         p = null;
       } else {
-        const replique = REPLIQUE.test(l);
+        const marque = LOCUTEUR.exec(l), replique = marque || REPLIQUE.test(l);
         // Chaque réplique a son paragraphe, même si une seule ligne la sépare du récit.
         if (p && !replique && !p.matches(".replique")) p.append(el("br"));
-        else bloc.append(p = el("p", { class: replique ? "replique" : null }));
-        p.append(...enLigne(l));
+        else bloc.append(p = el("p", { class: replique ? "replique" : null, "data-locuteur": marque && (marque[1] || marque[2]) }));
+        p.append(...enLigne(marque ? `— ${l.slice(marque[0].length)}` : l));
         liste = null;
       }
     }
@@ -631,6 +639,7 @@ function lignesVers(bloc, lignes) {
 // Tiré de la campagne active telle que la page la montre (jamais de secrets) : personnages, lieux, documents,
 // compétences, dons et capacités du PJ. Les noms en gras, et certains termes du texte, deviennent survolables.
 let glossaire = new Map();   // nom normalisé -> fiche
+let personnes = [];          // {nom, cle, mots, image} du PJ et des PNJ rencontrés
 let motifTermes = null;      // termes reconnus aussi hors du gras
 const normaliser = t => t.normalize("NFC").toLowerCase().replace(/[«»"“”*_]/g, "").replace(/\s+/g, " ").trim();
 const PETITS_MOTS = new Set(["de", "du", "des", "la", "le", "les", "l", "d", "et", "au", "aux", "sur", "en"]);
@@ -645,6 +654,43 @@ function valeurLisible(v, avecSigne = true) {
     return morceaux.length ? morceaux.join(", ") : null;
   }
   return null;
+}
+
+const motsDuNom = nom => normaliser(nom).split(/[\s'’-]+/).filter(m => m.length >= 2 && !PETITS_MOTS.has(m));
+const seule = liste => (liste.length === 1 ? liste[0] : null);
+// Dans le doute (deux « Bergeroux », un inconnu), personne : pas de bulle plutôt qu'un mauvais visage.
+function personneNommee(nom) {
+  const cle = normaliser(nom), mots = motsDuNom(nom);
+  return seule(personnes.filter(p => p.cle === cle)) || (mots.length ? seule(personnes.filter(p => mots.every(m => p.mots.includes(m)))) : null);
+}
+// Sans marque : « …, dit Marta », le nom juste après le verbe.
+const INCISE = /[,?!…]\s+(?:s['’])?(?:dit|répond|demande|ajoute|murmure|reprend|lance|souffle|grommelle|grogne|crie|chuchote|explique|déclare|marmonne|soupire|exclame|insiste|conclut|fait|continue|poursuit|rétorque|réplique|gronde|annonce|avoue|bredouille)\s+([^,.;:!?…]+)/iu;
+function parleurDevine(texte) {
+  const suite = INCISE.exec(texte)?.[1];
+  if (!suite) return null;
+  const mots = normaliser(suite).split(/\s+/);
+  for (let n = Math.min(4, mots.length); n > 0; n--) {
+    const p = personneNommee(mots.slice(0, n).join(" "));
+    if (p) return p;
+  }
+  return null;
+}
+// Le portrait de qui parle, devant sa première réplique d'affilée. Refait quand un PNJ vient d'être rencontré.
+function placerVisages(racine) {
+  for (const p of racine.querySelectorAll(".replique")) {
+    p.querySelector(".visage")?.remove();
+    const qui = p.dataset.locuteur ? personneNommee(p.dataset.locuteur) : parleurDevine(p.textContent);
+    const visible = qui?.image ? qui.cle : "";
+    p.classList.toggle("avec-visage", Boolean(visible));
+    p.dataset.visage = visible;
+    const avant = p.previousElementSibling;
+    if (!visible || (avant?.matches(".replique") && avant.dataset.visage === visible)) continue;
+    const image = el("img", { src: qui.image, alt: "" });
+    const visage = el("span", { class: "visage", role: "img", "aria-label": glossaire.get(qui.cle)?.titre }, image);
+    image.onerror = () => { visage.remove(); p.classList.remove("avec-visage"); };
+    marquer(visage, qui.cle);
+    p.prepend(visage);
+  }
 }
 
 async function chargerGlossaire() {
@@ -701,6 +747,7 @@ async function chargerGlossaire() {
       if (x?.nom) ajouter(x.nom, { type: "Sort", titre: x.nom, sous: x.niveau != null ? `niveau ${x.niveau}` : null, texte: x.notes });
   }
   glossaire = g;
+  personnes = [pj, ...(c.pnj || [])].filter(f => f?.nom).map(f => ({ cle: normaliser(f.nom), mots: motsDuNom(f.nom), image: f.portrait }));
   const echapper = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const tries = [...new Set(termes)].sort((a, b) => b.length - a.length).map(echapper);
   motifTermes = tries.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${tries.join("|")})(?![\\p{L}\\p{N}])`, "giu") : null;
@@ -714,6 +761,7 @@ function marquer(e, cle) {
 }
 function annoter(racine) {
   if (!glossaire.size) return;
+  placerVisages(racine);
   for (const s of racine.querySelectorAll("strong:not(.info)")) {
     const cle = normaliser(s.textContent);
     if (glossaire.has(cle)) marquer(s, cle);
@@ -745,13 +793,13 @@ function montrerBulle(cible) {
   const f = glossaire.get(cible.dataset.cle);
   if (!f) return;
   const ok = x => x != null && x !== "" && !/^(null|undefined)$/.test(String(x).trim());
-  bulle.replaceChildren(
+  bulle.replaceChildren(...[
     ok(f.image) ? el("img", { src: f.image, alt: "" }) : null,
     el("p", { class: "type" }, f.type),
     el("p", { class: "titre" }, f.titre),
     ok(f.sous) ? el("p", { class: "sous" }, String(f.sous)) : null,
     ok(f.texte) ? el("p", {}, String(f.texte)) : null,
-    ok(f.note) ? el("p", { class: "note" }, String(f.note)) : null);
+    ok(f.note) ? el("p", { class: "note" }, String(f.note)) : null].filter(Boolean));
   bulle.hidden = false;
   const r = cible.getBoundingClientRect(), b = bulle.getBoundingClientRect();
   const gauche = Math.min(Math.max(8, r.left), window.innerWidth - b.width - 8);

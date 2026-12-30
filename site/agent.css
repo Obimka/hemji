@@ -114,7 +114,7 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
 #meneur .texte .pause { display: flex; justify-content: center; gap: .7rem; margin: .5rem 0 1rem; }
 #meneur .texte .pause span { width: .32rem; height: .32rem; transform: rotate(45deg); background: var(--accent); opacity: .8; }
 /* Première lettre du récit après une séparation. */
-#meneur .separation + p::first-letter { float: left; font: 600 3.1em/.85 var(--recit); color: var(--accent);
+#meneur .separation + p:not(.replique)::first-letter { float: left; font: 600 3.1em/.85 var(--recit); color: var(--accent);
   margin: .06em .14em 0 0; }
 
 /* Ce que Hemji fait en travaillant : replié, à part du récit. */
@@ -135,6 +135,14 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
 /* Les dialogues, à part du récit : répliques à tiret, paroles entre guillemets. */
 #meneur .hemji > .texte > .replique { margin-left: .2rem; padding-left: .8rem; border-left: 2px solid color-mix(in srgb, var(--accent) 65%, transparent); }
 #meneur .hemji > .texte > .replique, #meneur .hemji > .texte > p > .parole { color: color-mix(in srgb, var(--texte) 65%, var(--accent)); }
+/* Le portrait de qui parle, à la place du trait. Ses répliques suivantes restent alignées. */
+#meneur .hemji > .texte > .replique.avec-visage { position: relative; clear: left; margin-left: 0; padding-left: 3.1rem; border-left: 0; }
+#meneur .hemji > .texte > .replique.avec-visage:has(> .visage) { min-height: 2.5rem; }
+#meneur .visage.info { position: absolute; left: 0; top: .05rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; overflow: hidden;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 65%, transparent); background: var(--panneau); }
+#meneur .visage img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.7); transform-origin: 50% 12%; }
+#meneur .visage.info:hover, #meneur .visage.info:focus-visible { border-color: var(--accent); }
+#meneur .note .visage { display: none; }
 #meneur .texte ol { list-style: decimal; padding-left: 1.4rem; margin-bottom: .6rem; }
 #meneur .texte ul { list-style: disc; padding-left: 1.2rem; margin-bottom: .6rem; }
 #meneur .texte blockquote { margin: 0 0 .6rem; padding: .3rem .7rem; border-left: 3px solid var(--accent);

@@ -50,7 +50,7 @@ Le panneau montre au joueur tes réponses comme le récit de la partie. Ce que t
 
 - **Prépare en silence.** Pendant que tu lis tes consignes, crées la campagne, lances les dés ou mets le site à jour, n'écris rien au joueur. Ne lui raconte ni tes commandes, ni tes vérifications, ni tes erreurs : si un outil échoue, corrige et continue. Ne parle d'un problème, hors jeu et en une phrase, que s'il change quelque chose pour lui.
 - **Ouvre l'aventure par son titre.** La première scène d'un scénario commence par une ligne `# Titre du scénario`, seule dans son paragraphe, puis le récit. Chaque chapitre, y compris le premier, et chaque reprise de séance, commence par `## Chapitre N : Titre du chapitre`, avant le « Précédemment… ». Un changement de lieu ou un saut dans le temps, au sein d'un chapitre, se marque par une ligne `***`.
-- **Dialogues** : chaque réplique d'un personnage dans son propre paragraphe, qui commence par « — ». Le site les distingue du récit.
+- **Dialogues** : chaque réplique d'un personnage dans son propre paragraphe, qui commence par « — », puis par qui parle, entre crochets : `— [Frère Anselme] Trois nuits qu'elle sonne, grommelle-t-il.` Le site retire les crochets et montre le portrait du personnage. Écris son nom comme sur sa fiche, à chaque réplique. Si le PJ ignore qui parle, ou se trompe sur lui, écris ce qu'il croit : `[Homme masqué]`, `[Une voix]`. Jamais un nom qu'il ne connaît pas encore.
 - Pas d'autres titres : le reste est du texte, des listes courtes ou des encadrés hors jeu. Les questions de création (jeu, ton, personnage) se posent hors jeu, avant le titre.
 
 ## Le site

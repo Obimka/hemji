@@ -67,6 +67,7 @@ HEMJI_IA_URL=https://…/v1 HEMJI_IA_CLE=… HEMJI_IA_MODELE=… python3 site/se
 Toute API compatible OpenAI convient (`HEMJI_IA_MODELES` limite la liste des modèles proposés). Dans le panneau :
 
 - **Où garder les parties** (menu ⚙) : sur le serveur (`donnees/` et `secrets/`), dans ce navigateur, ou dans un dossier Nextcloud (`HEMJI_NEXTCLOUD_URL`, `HEMJI_NEXTCLOUD_UTILISATEUR`, `HEMJI_NEXTCLOUD_MOT_DE_PASSE` avec un mot de passe d'application, `HEMJI_NEXTCLOUD_DOSSIER`).
+- Les dialogues se distinguent du récit, avec le portrait de qui parle quand le personnage est connu.
 - Une ligne dit ce que fait Hemji (« lance les dés… »). Ses notes sont dans les boîtes « En coulisses », fermées au départ ; **Coulisses** (menu ⚙) y ajoute ses commandes. Elles peuvent dévoiler l'intrigue.
 - « Reprendre » rouvre une conversation précédente, ou la supprime (la partie, elle, ne change pas). Elles sont gardées avec la campagne (`secrets/JEU/CAMPAGNE/.conversations/`), et se retrouvent donc sur un autre appareil.
 - L'interrupteur « Hors jeu » permet de parler à Hemji sans faire agir le personnage, tant qu'il est allumé.
