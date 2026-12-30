@@ -101,6 +101,41 @@ class Partie(unittest.TestCase):
         shutil.rmtree(c.secrets)
         ecrire_json(BASE / "donnees/actif.json", {"campagne": "une"})
 
+    def test_regles_du_rappel(self):
+        import shutil
+        c = partie.creer_campagne("regles", "Règles")
+        partie.creer_scenario(c, "g1", "Règles")
+        jeu, manifeste = BASE / "jeux/essai", BASE / "jeux/essai/jeu.json"
+        ecrire_json(manifeste, {**MANIFESTE, "reperes": [{"mots": ["attaqu*", "tire sur"], "regles": ["Attaque : 2d6"]}]})
+        (jeu / "regles").mkdir()
+        (jeu / "regles/REGLES.md").write_text("# Règles\n\n- **Attaque** : 2d6 contre la défense.\n\n| Pouvoir | Coût |\n|---|---|\n"
+                                              "| Vol | 3 |\n| Charme | 4 |\n| Corps de feu | 5 |\n", encoding="utf-8")
+        (jeu / "livres/base").mkdir(parents=True)
+        (jeu / "livres/base/007.md").write_text("CHARME | mental | 4 PP\n\nTexte complet du charme.\n\nAttaque secrète du scénario.\n", encoding="utf-8")
+        ecrire_json(c.fiche_connue("pj"), {"nom": "Ada", "pv": {"a": 5, "m": 8}, "pouvoirs": ["Charme 2"]})
+        c = Campagne("regles")
+        try:
+            etat = {}
+            self.assertEqual(memoire.rappeler(c, "J'attaque !", etat, 1), "")  # début de séance
+            texte = memoire.rappeler(c, "Je l'ATTAQUE, puis je prends la fuite.", etat, 2)
+            self.assertIn("- Attaque : 2d6 contre la défense.", texte)
+            self.assertNotIn("scénario", texte.split("\n", 1)[1])
+            self.assertEqual(memoire.rappeler(c, "J'attaque encore", etat, 3), "")  # déjà donné
+            # Un mot ordinaire ne désigne pas une entrée ; la fiche du PJ, une majuscule ou plusieurs mots, si.
+            self.assertEqual(memoire.rappeler(c, "Je signale un vol. Vol à la tire !", etat, 4), "")
+            texte = memoire.rappeler(c, "j'use de mon charme", etat, 6)
+            self.assertIn("- Charme ; Coût : 4", texte)
+            self.assertIn("Livre (base, page 7) : CHARME | mental | 4 PP Texte complet du charme.", texte)
+            self.assertIn("- Vol ; Coût : 3", memoire.rappeler(c, "J'active Vol", etat, 7))
+            self.assertIn("- Corps de feu", memoire.rappeler(c, "je prends mon corps de feu", etat, 8))
+        finally:
+            ecrire_json(manifeste, MANIFESTE)
+            shutil.rmtree(jeu / "regles")
+            shutil.rmtree(jeu / "livres")
+            shutil.rmtree(c.donnees)
+            shutil.rmtree(c.secrets)
+            ecrire_json(BASE / "donnees/actif.json", {"campagne": "une"})
+
     def test_cadre(self):
         d = self.c.lire()
         ecrire_json(self.c.donnees / "campagne.json", {**d, "cadre": {"ton": "sombre", "eviter": ["araignées"]}})

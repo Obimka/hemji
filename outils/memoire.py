@@ -10,7 +10,8 @@
   memoire.py controle                         contrôle de fin de scène
   memoire.py cadre                            ton et cadre de l'univers et de la campagne
   memoire.py rappel [--arreter|--reprendre]   lancé tout seul à chaque message du joueur (texte sur l'entrée
-                                              standard) : ce qui est établi sur ce qu'il évoque, ou rien
+                                              standard) : ce qui est établi sur ce qu'il évoque, et les règles
+                                              que son action appelle, ou rien
 """
 import argparse
 import hashlib
@@ -24,6 +25,7 @@ from pathlib import Path
 
 import combat
 import fiche
+import regles
 import temps
 from commun import Campagne, Erreur, ecrire_json, lire_json, maintenant
 
@@ -267,6 +269,7 @@ def controler(c):
 RAPPEL_MAX = 2500      # caractères
 FICHES_MAX = 4         # par message
 FAITS_MAX = 6
+REGLES_MAX = 4         # lignes de règles par message, en plus du reste
 REVOIR_APRES = 12      # messages avant de redonner la même fiche
 NOTER_APRES = 8        # messages sans note ni fait avant de le signaler
 NOTER_ENCORE = 4       # puis tous les N messages
@@ -279,6 +282,9 @@ COMMUNS = set("frere soeur pere mere maitre maitresse madame monsieur mademoisel
               "docteur professeur saint sainte les des une grand grande petit petite vieux vieille rue place chez sur sous".split())
 EN_TETE = ("Rappel automatique, que le joueur ne voit pas. Il sert à ne rien contredire, pas à nourrir la scène : ne le récite "
            "pas, n'en parle pas, n'y fais entrer personne à cause de lui. Ce qui est SECRET ou IGNORÉ DU PJ le reste.")
+
+EN_TETE_REGLES = ("Règles que ce message peut appeler, à appliquer telles quelles plutôt que de mémoire. Elles n'obligent pas à "
+                  "lancer un dé, et le joueur ne les voit pas :")
 
 
 def mots_du_nom(nom):
@@ -343,6 +349,19 @@ def gestes_du_joueur(c, dits, echange):
             "et raconte la suite à partir de là." for g in nouveaux]
 
 
+def regles_du_message(c, message, dits, echange, nouveau):
+    """Les règles que l'action du joueur appelle, sans redonner celles qu'il vient de recevoir."""
+    lignes = []
+    for cle, nom, ligne in regles.utiles(c.jeu, message, lire_json(c.fiche_connue("pj"))):
+        if len(lignes) == REGLES_MAX:
+            break
+        if nouveau(f"regle/{cle}"):
+            dits[f"regle/{cle}"] = echange
+            notice = regles.notice(c.jeu, nom) if nom else ""
+            lignes.append(ligne + (f"\n{notice}" if notice else ""))
+    return [EN_TETE_REGLES, *lignes] if lignes else []
+
+
 def rappeler(c, message, etat, echange):
     """Le rappel pour ce message, ou "". `etat` retient ce qui a déjà été dit dans cette conversation."""
     d, dits = c.lire(), etat.setdefault("dits", {})
@@ -391,7 +410,7 @@ def rappeler(c, message, etat, echange):
                           "lieu), inscris-le avant de raconter, sans le dire au joueur. Sinon, ne fais rien.")
     if echange % CAP_TOUS_LES == 0:
         lignes.append(CAP.format(jeu=c.jeu.manifeste["nom"]))
-    return "\n".join([*gestes, *([EN_TETE, *lignes] if lignes else [])])
+    return "\n".join([*gestes, *([EN_TETE, *lignes] if lignes else []), *regles_du_message(c, message, dits, echange, nouveau)])
 
 
 def rappel(session, echange, crochet):

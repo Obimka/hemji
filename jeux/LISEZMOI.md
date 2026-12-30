@@ -21,6 +21,7 @@ Un jeu est un dossier `jeux/identifiant/`. Hemji, les outils et le site s'y adap
   - `{"mode": "zones"}` : on est dans une pièce, sans mesure ; on passe d'une pièce à l'autre par une porte.
   - `{"mode": "cases", "case": 1.5, "unite": "m", "diagonales": "une-sur-deux", "vitesse": "vitesse", "vitesse_defaut": 9}` : 1 unité du plan = 1 case de 1,5 m. `diagonales` : `simple` (une case), `une-sur-deux` (une sur deux compte double) ou `interdites`. `vitesse` : chemin, dans la fiche, du déplacement par round (« 9 m » ou 9) ; `vitesse_defaut` pour qui n'en a pas. Sans aucune des deux, le déplacement n'est pas limité.
 - `rappels_temps` : `[{"jours": 7, "texte": "guérison"}]`, signalés au MJ quand le temps passe.
+- `reperes` : `[{"mots": ["attaqu*", "tire sur"], "regles": ["Attaque : 1d20"]}]`. Quand le joueur écrit un de ces mots, les lignes de `regles/` qui commencent ainsi (sans `**` ni puce) sont jointes au message pour le MJ, quatre au plus. `*` accepte toutes les fins de mot. Préférer des expressions précises : « tire sur », pas « tire ». Les entrées de `regles/` (première case d'un tableau, nom en gras en début de ligne) sont reconnues sans rien déclarer, quand le joueur les nomme.
 - `calendrier` : `{"mois": [["janvier", 31], …]}` si l'univers n'emploie pas nos mois. Années égales, journées de 24 heures.
 - `noms` : libellés des clés, par exemple `{"dexterite": "Dextérité"}`.
 - `theme` : `fond`, `panneau`, `trait`, `texte`, `discret`, `accent`, `perte`, et si besoin `succes` et `echec` (vert et rouge par défaut, pour les dés).

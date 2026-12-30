@@ -25,6 +25,14 @@ def attaque(des, **options):
 
 
 class Regles(unittest.TestCase):
+    def test_reperes(self):
+        """Chaque repère de jeu.json désigne une ligne de regles/."""
+        import regles
+        from commun import Jeu
+        essai = Jeu(ICI.name)
+        textes = [t for _, _, t in regles.entrees(essai)]
+        self.assertEqual([d for r in essai.manifeste["reperes"] for d in r["regles"] if not any(t.startswith(d) for t in textes)], [])
+
     def test_modificateurs(self):
         self.assertEqual([jeu.modificateur(n) for n in (1, 7, 9, 10, 11, 18, 45)], [-5, -2, -1, 0, 0, 4, 17])
 

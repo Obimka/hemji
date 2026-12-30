@@ -12,6 +12,14 @@ from jeu import (PROFILS, RELATIF, SEUILS, blessure, chances, comparer, composer
 
 
 class Regles(unittest.TestCase):
+    def test_reperes(self):
+        """Chaque repère de jeu.json désigne une ligne de regles/."""
+        import regles
+        from commun import Jeu
+        essai = Jeu(ICI.name)
+        textes = [t for _, _, t in regles.entrees(essai)]
+        self.assertEqual([d for r in essai.manifeste["reperes"] for d in r["regles"] if not any(t.startswith(d) for t in textes)], [])
+
     def test_niveaux(self):
         self.assertEqual([rangs(v) for v in (0, "0+", 3, "3+", "6+")], [0, 1, 6, 7, 13])
         self.assertEqual([niveau(rangs(v)) for v in ("0+", "4", "10+")], ["0+", "4", "10+"])

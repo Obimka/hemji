@@ -5,6 +5,22 @@
   "style_portrait": "Waist-up character portrait of an adult, subject centered, heroic high fantasy. Richly detailed painterly digital illustration, confident brushwork, warm torchlight against cool shadows, worn leather and engraved metal, palette of forest green, copper and old gold, softly blurred adventurous background. No text, no letters, no logo, no frame.",
   "style_lieu": "Wide establishing shot of a place, main subject in the middle band of the image, tiny figures at most, heroic high fantasy. Richly detailed painterly digital illustration, confident brushwork, warm light against cool shadows, palette of forest green, copper and old gold. No text, no letters, no logo, no frame.",
   "style_carte": "Hand-painted fantasy map seen straight from above on aged parchment, ink outlines and watercolor washes, forest green, copper and old gold. No text, no letters, no labels, no frame.",
+  "reperes": [
+    {"mots": ["attaqu*", "frappe", "frapper", "cogne", "cogner", "poignard*", "tire sur", "tirer sur", "tire dessus", "tire une balle", "ouvre le feu", "fais feu", "coup de poing", "coup de pied", "coup d'épée"], "regles": ["Attaque : 1d20", "Critique : si le dé", "Attaque d'opportunité"]},
+    {"mots": ["je charge", "charger", "fonce sur"], "regles": ["Charge (ligne droite"]},
+    {"mots": ["embuscade", "par surprise"], "regles": ["Surprise : ceux"]},
+    {"mots": ["désarme", "désarmer", "croc-en-jambe", "bouscule", "bousculer", "plaque au sol", "lutte", "agrippe", "agripper"], "regles": ["Manœuvres : 1d20"]},
+    {"mots": ["me cache", "me cacher", "discrètement", "sans bruit", "sans me faire voir", "me faufile", "en filature"], "regles": ["Discrétion", "Test opposé"]},
+    {"mots": ["écoute à la porte", "tends l'oreille", "aux aguets", "fouill*", "guette", "guetter"], "regles": ["Perception"]},
+    {"mots": ["convaincre", "convaincs", "persuad*", "négoci*", "amadou*"], "regles": ["Diplomatie"]},
+    {"mots": ["mens", "mentir", "bluff*", "baratin*"], "regles": ["Bluff, Psychologie"]},
+    {"mots": ["demande un service", "demander un service"], "regles": ["Demander un service"]},
+    {"mots": ["crochet*", "désamorc*", "serrure"], "regles": ["Sabotage"]},
+    {"mots": ["soign*", "stabilis*", "premiers secours"], "regles": ["Premiers secours", "On stabilise"]},
+    {"mots": ["dors", "dormir", "nuit de repos", "me repose", "me reposer", "monte le camp", "monter le camp"], "regles": ["Nuit de 8 h"]},
+    {"mots": ["lance un sort", "lancer un sort", "lance le sort", "lancer le sort", "incant*", "mon sort"], "regles": ["Un emplacement", "Lancer un sort au contact", "Concentration"]},
+    {"mots": ["escalad*", "grimpe", "grimper", "force la porte", "forcer la porte", "défonc*"], "regles": ["Difficile"]}
+  ],
   "rappels_temps": [
     {"jours": 1, "texte": "une nuit de repos (8 h) : pv rendus égaux au niveau, 1 point par caractéristique affaiblie, sorts et pouvoirs quotidiens renouvelés (REGLES.md, section 5)."}
   ],
