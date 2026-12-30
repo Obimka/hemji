@@ -58,7 +58,7 @@ const Des = (() => {
   const formes = {};
   /** Chaque face avec son repère : centre, droite, haut, normale. */
   function forme(faces) {
-    const cle = FORMES[faces] ? faces : 10;   // d100 et dés inhabituels : silhouette du d10
+    const cle = FORMES[faces] ? faces : 10;   // dés inhabituels : silhouette du d10
     return formes[cle] ??= FORMES[cle]().map(points => {
       const c = milieu(points), n = unite(c);
       const haut = unite(moins(points.length === 4 ? milieu(points.slice(0, 2)) : points[0], c));
@@ -76,10 +76,14 @@ const Des = (() => {
   const couleur = nom => getComputedStyle(document.documentElement).getPropertyValue("--" + nom).trim();
   const melange = (a, b, p) => `color-mix(in srgb, ${a} ${Math.round(p * 100)}%, ${b})`;
 
+  /** Un d100 se lance avec deux d10 : les dizaines (00 à 90), puis les unités (0 à 9). « 00 » et « 0 » font 100. */
+  const DIZAINES = Array.from({ length: 10 }, (_, i) => `${i}0`), UNITES = Array.from({ length: 10 }, (_, i) => String(i));
+  const deuxDes = d => [{ ...d, v: DIZAINES[Math.floor(d.v / 10) % 10], valeurs: DIZAINES }, { ...d, v: UNITES[d.v % 10], valeurs: UNITES }];
+
   function preparer(de, faces, taille, seul) {
     const f = forme(faces), cible = Math.floor(Math.random() * f.length);
     // Les autres faces portent des nombres quelconques, jamais celui du résultat.
-    const autres = Array.from({ length: faces }, (_, i) => i + 1).filter(x => x !== de.v).sort(() => Math.random() - .5);
+    const autres = (de.valeurs || Array.from({ length: faces }, (_, i) => i + 1)).filter(x => x !== de.v).sort(() => Math.random() - .5);
     return { ...de, f, taille, seul, numeros: f.map((_, i) => i === cible ? de.v : autres[i % autres.length] ?? de.v),
       pose: produit(rotation(unite([1, .6, 0]), .16), [f[cible].droite, f[cible].haut, f[cible].n]),
       axe: unite([Math.random() - .5, Math.random() + .4, Math.random() - .5]), tours: 9 + Math.random() * 6, retard: Math.random() * 180 };
@@ -134,9 +138,12 @@ const Des = (() => {
   /* ---------- Un jet ---------- */
   let passer = null, tour = 0;
   function rouler(groupe, conteneur, mienne) {
-    const large = Math.min(boite.clientWidth - 30, 580), n = groupe.des.length;
-    const taille = (n === 1 ? 128 : n <= 5 ? 74 : n <= 12 ? 60 : 46) * (large < 420 ? .7 : 1);
-    const parLigne = Math.max(1, Math.min(n, Math.floor(large / (taille * 1.18)))), pas = taille * 1.18;
+    const cent = groupe.faces === 100, lances = cent ? groupe.des.flatMap(deuxDes) : groupe.des, seul = groupe.des.length === 1;
+    const large = Math.min(boite.clientWidth - 30, 580), n = lances.length;
+    const taille = (n === 1 ? 128 : seul ? 104 : n <= 5 ? 74 : n <= 12 ? 60 : 46) * (large < 420 ? .7 : 1);
+    let parLigne = Math.max(1, Math.min(n, Math.floor(large / (taille * 1.18))));
+    if (cent) parLigne = Math.max(2, parLigne - parLigne % 2);   // dizaines et unités restent côte à côte
+    const pas = taille * 1.18;
     // Les marges laissent la place aux dés qui arrivent par la gauche, sans élargir la mise en page.
     const marge = taille * 1.4, L = parLigne * pas + 8 + 2 * marge, H = Math.ceil(n / parLigne) * taille * 1.12 + taille * .35, dpr = devicePixelRatio || 1;
     const toile = document.createElement("canvas"), texte = document.createElement("p"), bloc = document.createElement("div");
@@ -148,7 +155,7 @@ const Des = (() => {
     bloc.append(toile, texte);
     conteneur.append(bloc);
     boite.scrollTop = boite.scrollHeight;   // petit écran : suivre les derniers dés
-    const ctx = toile.getContext("2d"), des = groupe.des.map(d => preparer(d, groupe.faces, taille, n === 1));
+    const ctx = toile.getContext("2d"), des = lances.map(d => preparer(d, cent ? 10 : groupe.faces, taille, seul));
     const teintes = Object.fromEntries(["accent", "succes", "echec", "fond", "texte", "trait", "discret"].map(c => [c, couleur(c)]));
     return new Promise(fin => {
       const debut = performance.now();
@@ -163,7 +170,9 @@ const Des = (() => {
           dessiner(ctx, d, x, taille * .85 + ligne * taille * 1.12, (ecoule - d.retard) / DUREE, teintes);
         });
         if (ecoule < DUREE + 200) return requestAnimationFrame(image);
-        texte.textContent = [groupe.nom, groupe.texte].filter(Boolean).join(" : ");
+        // Deux dés à lire ensemble : le nombre obtenu est écrit, avant le seuil.
+        const lu = cent ? groupe.des.map(d => String(d.v).padStart(2, "0")).join(", ") + (groupe.texte ? ` (${groupe.texte})` : "") : groupe.texte;
+        texte.textContent = [groupe.nom, lu].filter(Boolean).join(" : ");
         fin();
       };
       image();
