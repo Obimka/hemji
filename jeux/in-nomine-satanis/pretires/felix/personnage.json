@@ -1,0 +1,117 @@
+{
+  "type": "pj",
+  "nom": "Félix Marchandeau",
+  "portrait": "pj.jpg",
+  "espece": "Ange",
+  "grade": "Sans grade",
+  "superieur": "Janus, archange des vents",
+  "couverture": "Serrurier de nuit parisien",
+  "age": 47,
+  "description": "Un serrurier de nuit élégant et mal couché, qui ouvre tout, ne casse rien et laisse toujours un mot d'excuse.",
+  "histoire": "Félix Marchandeau dépannait les gens enfermés dehors, à trois heures du matin, et oubliait la facture quand ils pleuraient. Il allait à la messe de sept heures, avant de dormir. On lui a proposé de prendre un repos plus long que les autres, contre le prêt de ses mains. Il a demandé si elles serviraient. On lui a répondu : tous les soirs.\n\nL'ange qui les emprunte a gardé la camionnette, la clientèle et les horaires. Janus l'envoie là où une porte sépare un innocent de ce qu'on lui a pris. Il rend les objets volés, ce que la police appelle aussi du cambriolage. Sa fille aînée trouve qu'il sourit davantage ; elle a changé sa propre serrure, par prudence.",
+  "caracs": {
+    "force": "2+",
+    "agilite": "5+",
+    "perception": "4+",
+    "volonte": "2+",
+    "presence": "4",
+    "foi": "3"
+  },
+  "talents": {
+    "Acrobatie": "7",
+    "Aisance sociale": "5",
+    "Athlétisme": "3+",
+    "Baratin": "3",
+    "Combat": "2+",
+    "Corps à corps": "2+",
+    "Défense": "5+",
+    "Discrétion": "7+",
+    "Discussion": "1",
+    "Enquête": "1+",
+    "Fouille": "4",
+    "Intimidation": "1",
+    "Intrusion": "4",
+    "Pickpocket": "4+",
+    "Savoir criminel": "2",
+    "Savoir criminel (pègre)": "4",
+    "Séduction": "4",
+    "Tir": "2"
+  },
+  "seuils": {
+    "BL": 5,
+    "BG": 11,
+    "BF": 16,
+    "MS": 22
+  },
+  "pf": {
+    "max": 5,
+    "actuels": 5,
+    "en_dessous": 0
+  },
+  "pp": {
+    "max": 9,
+    "actuels": 9,
+    "bonus": 4
+  },
+  "langues": [
+    "Français"
+  ],
+  "pouvoirs": [
+    {
+      "nom": "Ouverture",
+      "niveau": 1,
+      "cout": "1 PP",
+      "notes": "Serrure simple : facile. Compliquée ou électronique : difficile à incroyable. Magique : légendaire. Page 73."
+    },
+    {
+      "nom": "Obscurité",
+      "niveau": 1,
+      "cout": "1 PP par minute",
+      "notes": "Rayon court : Discrétion +4, et +4 en Défense contre les tirs. Page 73."
+    },
+    {
+      "nom": "Déguisement superficiel",
+      "niveau": 1,
+      "cout": "2 PP pour 10 minutes",
+      "notes": "Avec un accessoire, passe pour quelqu'un du métier ; opposition de Volonté si on doute. Page 63."
+    },
+    {
+      "nom": "Lire les pensées",
+      "niveau": 1,
+      "cout": "3 PP",
+      "notes": "Volonté, difficulté moyenne. MR 0-3 : pensées de surface. MR 4 et plus : projets du jour et avis. Page 70."
+    },
+    {
+      "nom": "Télékinésie",
+      "niveau": 1,
+      "cout": "1 PP par minute, ou 2 PP",
+      "notes": "Déplace un objet avec une Force de 1, à portée moyenne ; ou frappe, précision -1, puissance +2. Page 79."
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Lampe torche",
+      "jet": "Combat",
+      "precision": "+0",
+      "puissance": "+1",
+      "notes": "Longue et lourde : comme une matraque, non-létale"
+    },
+    {
+      "nom": "Poings",
+      "jet": "Corps à corps",
+      "precision": "+0",
+      "puissance": "-3",
+      "notes": "Non-létal"
+    }
+  ],
+  "equipement": [
+    "Trousse de crochets",
+    "Camionnette « Marchandeau, jour et nuit »",
+    "Costume sombre un peu lustré",
+    "Carnet de mots d'excuse",
+    "Studio au-dessus de l'atelier"
+  ],
+  "euros": 900,
+  "blessures": [],
+  "portrait_description": "a slim elegant 47-year-old French locksmith, tousled salt-and-pepper hair, tired laughing eyes, light stubble, slightly worn dark suit with an open collar, ring of old keys twirling on one finger, faint thin halo-like glow behind his head, mischievous gentle smile"
+}

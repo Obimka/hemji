@@ -1,0 +1,118 @@
+{
+  "type": "pj",
+  "nom": "Ruska Sentenoire",
+  "race": "Demi-orque",
+  "classe": "Rôdeuse",
+  "niveau": 1,
+  "alignement": "Neutre bon",
+  "dieu": "fidèle d'Érastil",
+  "age": 24,
+  "description": "Une rôdeuse aux larges épaules, qui parle bas, marche devant et compte toujours ceux qui rentrent.",
+  "histoire": "Ruska a grandi à la lisière d'un village de bûcherons varisiens, assez près pour travailler, assez loin pour qu'on oublie de l'inviter. Une nuit d'automne, des gobelins ont emporté le troupeau et le petit berger. C'est elle qu'on est venu chercher, parce qu'elle voyait dans le noir.\n\nElle a ramené le garçon, pas le troupeau. On l'a remerciée, puis on lui a demandé le prix des bêtes. Elle a payé, et elle est partie. Elle guide depuis les voyageurs par des chemins qu'elle seule connaît, garde un sifflet d'enfant au cou et ne laisse personne derrière.",
+  "portrait": "pj.jpg",
+  "caracs": {
+    "force": 16,
+    "dexterite": 14,
+    "constitution": 13,
+    "intelligence": 10,
+    "sagesse": 14,
+    "charisme": 12
+  },
+  "sauvegardes": {
+    "vigueur": 3,
+    "reflexes": 4,
+    "volonte": 2
+  },
+  "ca": {
+    "totale": 15,
+    "contact": 12,
+    "depourvu": 13
+  },
+  "bba": 1,
+  "bmo": "+4",
+  "dmd": 16,
+  "initiative": 2,
+  "vitesse": "9 m",
+  "defenses": [
+    "Vision dans le noir, 18 m",
+    "Férocité orque : une fois par jour, sous 0 pv sans être morte, elle agit encore 1 round comme si elle était hors de combat"
+  ],
+  "armes": [
+    {
+      "nom": "Grande hache",
+      "attaque": "+4",
+      "degats": "1d12+4",
+      "critique": "x3",
+      "notes": "À deux mains. Attaque en puissance : -1 pour toucher, +3 aux dégâts"
+    },
+    {
+      "nom": "Arc court",
+      "attaque": "+3",
+      "degats": "1d6",
+      "critique": "x3",
+      "notes": "Portée 18 m"
+    },
+    {
+      "nom": "Dague",
+      "attaque": "+4",
+      "degats": "1d4+3",
+      "critique": "19-20x2",
+      "notes": "Au contact ; lancée à 3 m, +3 pour toucher"
+    }
+  ],
+  "competences": {
+    "Connaissances (nature)": 4,
+    "Discrétion": 5,
+    "Escalade": 6,
+    "Intimidation": 3,
+    "Perception": 6,
+    "Premiers secours": 6,
+    "Survie": 6
+  },
+  "langues": [
+    "Commun",
+    "Orque"
+  ],
+  "dons": [
+    "Attaque en puissance"
+  ],
+  "capacites": [
+    "Ennemi juré, humanoïdes (gobelinoïdes) : +2 pour toucher et aux dégâts, +2 en Bluff, Connaissances, Perception, Psychologie et Survie contre eux",
+    "Pistage : +1 en Survie pour suivre des traces",
+    "Empathie sauvage : 1d20+2 pour améliorer l'attitude d'un animal à 9 m au plus"
+  ],
+  "sorts": [],
+  "compteurs": {
+    "Flèches": {
+      "reste": 20,
+      "max": 20
+    },
+    "Férocité orque": {
+      "reste": 1,
+      "max": 1
+    }
+  },
+  "equipement": [
+    "Armure de cuir clouté (+3, malus -1)",
+    "Sac à dos",
+    "Couverture et gourde",
+    "Corde de chanvre, 15 m",
+    "Briquet à silex",
+    "Rations pour trois jours",
+    "Sifflet de berger en os"
+  ],
+  "pv": {
+    "max": 12,
+    "actuels": 12,
+    "agonie": 0
+  },
+  "heros": {
+    "max": 3,
+    "actuels": 1
+  },
+  "nonletal": 0,
+  "px": 0,
+  "px_suivant": 1300,
+  "po": 85,
+  "portrait_description": "a broad-shouldered 24-year-old half-orc woman ranger, grey-green skin, small lower tusks, calm amber eyes, black hair in a thick braid, studded leather armor under a worn moss-green cloak, large battle axe on her back, small bone shepherd whistle hanging from her neck"
+}

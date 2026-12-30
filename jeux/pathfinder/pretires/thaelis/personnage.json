@@ -1,0 +1,159 @@
+{
+  "type": "pj",
+  "nom": "Thaelis Aubépin",
+  "race": "Elfe",
+  "classe": "Magicien",
+  "niveau": 1,
+  "alignement": "Neutre bon",
+  "dieu": "fidèle de Néthys",
+  "age": 134,
+  "description": "Un magicien distrait et courtois, toujours plongé dans un carnet, que son corbeau rappelle à l'ordre d'une voix de notaire.",
+  "histoire": "Thaelis cataloguait des ruines thassiloniennes pour une bibliothèque de Magnimar. Une dalle portait une inscription que tous les savants lisaient de la même façon. Lui l'a lue autrement, et il l'a écrit. Trois mois plus tard, la dalle avait disparu, son mémoire aussi, et son nom était rayé du registre.\n\nIl lui reste une copie, faite de mémoire, et Virgule, un corbeau qui prétend avoir vu les voleurs mais qui change de version selon le fromage. Thaelis court les ruines pour trouver une seconde dalle. Il s'excuse avant de jeter un sort, et note le résultat après.",
+  "portrait": "pj.jpg",
+  "caracs": {
+    "force": 8,
+    "dexterite": 16,
+    "constitution": 12,
+    "intelligence": 18,
+    "sagesse": 12,
+    "charisme": 10
+  },
+  "sauvegardes": {
+    "vigueur": 1,
+    "reflexes": 3,
+    "volonte": 3
+  },
+  "ca": {
+    "totale": 13,
+    "contact": 13,
+    "depourvu": 10
+  },
+  "bba": 0,
+  "bmo": "-1",
+  "dmd": 12,
+  "initiative": 7,
+  "vitesse": "9 m",
+  "defenses": [
+    "Immunité contre le sommeil magique, +2 aux sauvegardes contre les enchantements",
+    "Vision nocturne"
+  ],
+  "armes": [
+    {
+      "nom": "Arc court",
+      "attaque": "+3",
+      "degats": "1d6",
+      "critique": "x3",
+      "notes": "Portée 18 m. Arme familière des elfes"
+    },
+    {
+      "nom": "Bâton",
+      "attaque": "-1",
+      "degats": "1d6-1",
+      "critique": "x2",
+      "notes": "À deux mains"
+    }
+  ],
+  "competences": {
+    "Art de la magie": 8,
+    "Connaissances (histoire)": 8,
+    "Connaissances (mystères)": 8,
+    "Estimation": 11,
+    "Linguistique": 8,
+    "Perception": 4
+  },
+  "langues": [
+    "Commun",
+    "Elfique",
+    "Draconien",
+    "Gobelin",
+    "Orque",
+    "Sylvestre",
+    "Thassilonien"
+  ],
+  "dons": [
+    "Science de l'initiative (+4, compris)",
+    "Écriture de parchemins"
+  ],
+  "capacites": [
+    "Projectile de force : 1d4+1 dégâts sans jet d'attaque, comme le sort projectile magique, 7 fois par jour",
+    "Sorts intenses : +1 aux dégâts des sorts d'évocation",
+    "Écoles opposées : abjuration et nécromancie (deux emplacements par sort)",
+    "Familier, Virgule, corbeau qui parle le commun : +3 en Estimation (compris) ; à portée de main, +2 en Perception et en Psychologie",
+    "Magie elfique : +2 pour vaincre la résistance à la magie, +2 en Art de la magie pour identifier un objet magique",
+    "Concentration : +5",
+    "Grimoire, niveau 1 : armure de mage, graisse, identification, image silencieuse, mains brûlantes, projectile magique, sommeil"
+  ],
+  "sorts": [
+    {
+      "nom": "Détection de la magie",
+      "niveau": 0,
+      "notes": "Repère les auras magiques, cône de 18 m"
+    },
+    {
+      "nom": "Lumière",
+      "niveau": 0,
+      "notes": "Un objet éclaire comme une torche, 10 minutes"
+    },
+    {
+      "nom": "Manipulation à distance",
+      "niveau": 0,
+      "notes": "Déplace un objet de 2,5 kg au plus, à courte portée"
+    },
+    {
+      "nom": "Projectile magique",
+      "niveau": 1,
+      "notes": "Emplacement d'évocation. Un projectile qui touche toujours : 1d4+1, +1 (sorts intenses)"
+    },
+    {
+      "nom": "Armure de mage",
+      "niveau": 1,
+      "notes": "+4 à la CA, 1 heure. Pas contre les attaques de contact"
+    },
+    {
+      "nom": "Sommeil",
+      "niveau": 1,
+      "jet": "Volonté DD 15",
+      "notes": "4 dés de vie de créatures s'endorment, 1 minute. Incantation d'un round"
+    }
+  ],
+  "compteurs": {
+    "Sorts de niveau 1": {
+      "reste": 2,
+      "max": 2
+    },
+    "Sort d'évocation": {
+      "reste": 1,
+      "max": 1
+    },
+    "Projectile de force": {
+      "reste": 7,
+      "max": 7
+    },
+    "Flèches": {
+      "reste": 20,
+      "max": 20
+    }
+  },
+  "equipement": [
+    "Grimoire",
+    "Sacoche de composantes",
+    "Sac à dos",
+    "Carnets, encre et plumes",
+    "Couverture et gourde",
+    "Copie de l'inscription disparue"
+  ],
+  "pv": {
+    "max": 8,
+    "actuels": 8,
+    "agonie": 0
+  },
+  "heros": {
+    "max": 3,
+    "actuels": 1
+  },
+  "nonletal": 0,
+  "px": 0,
+  "px_suivant": 1300,
+  "po": 25,
+  "portrait_description": "a slender adult elven man, wizard scholar, angular masculine jaw, long pointed ears, freckled pale skin, ash-blond hair tied back, violet attentive eyes, ink-stained fingers, dark blue travelling robe with many pockets, holding an open notebook, exactly one single black raven perched on his left shoulder, empty background on the other side"
+}

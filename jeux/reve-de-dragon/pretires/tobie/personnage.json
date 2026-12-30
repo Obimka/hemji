@@ -1,0 +1,148 @@
+{
+  "type": "pj",
+  "nom": "Tobie Courtepaille",
+  "peuple": "Humain",
+  "metier": "Colporteur et conteur",
+  "reveur": "vrai-rêvant",
+  "age": 29,
+  "heure_naissance": "de la Lyre",
+  "description": "Un colporteur bavard aux poches trop nombreuses, qui vend des boutons, des nouvelles et parfois la même histoire deux fois.",
+  "histoire": "Tobie vendait des rubans, des aiguilles et des nouvelles fraîches. Quand il n'y avait pas de nouvelles, il en faisait. Un jour, il a raconté dans une auberge la chute d'une ville qu'il venait d'inventer, avec ses trois ponts et sa cloche fêlée. Une vieille dame s'est mise à pleurer : elle y était née.\n\nDepuis, Tobie choisit mieux ses mensonges, et il cherche la ville. Il joue du flageolet pour payer sa soupe, jongle quand le flageolet ne suffit pas, et garde dans sa poche gauche un bouton de cuivre orné d'une cloche, qu'il ne se rappelle pas avoir acheté.",
+  "portrait": "pj.jpg",
+  "caracs": {
+    "taille": 9,
+    "apparence": 12,
+    "constitution": 11,
+    "force": 9,
+    "agilite": 13,
+    "dexterite": 14,
+    "vue": 12,
+    "ouie": 13,
+    "odorat_gout": 10,
+    "volonte": 10,
+    "intellect": 12,
+    "empathie": 13,
+    "reve": 9,
+    "chance": 13
+  },
+  "beaute": 10,
+  "competences": {
+    "Fronde": 2,
+    "Dague": 2,
+    "Corps à corps": 0,
+    "Esquive": 3,
+    "Commerce": 3,
+    "Comédie": 3,
+    "Musique": 3,
+    "Pickpocket": 2,
+    "Survie en cité": 3,
+    "Survie en extérieur": 2,
+    "Équitation": 0,
+    "Natation": -3,
+    "Jonglerie": 3,
+    "Jeu": 2,
+    "Écriture": 0,
+    "Légendes": 2,
+    "Chant": 3,
+    "Vigilance": 3,
+    "Discrétion": 3,
+    "Séduction": 2,
+    "Danse": 2,
+    "Course": 2,
+    "Escalade": 1,
+    "Saut": 1,
+    "Cuisine": 0,
+    "Bricolage": 1
+  },
+  "haut_revant": false,
+  "armes": [
+    {
+      "nom": "Fronde",
+      "competence": "Fronde",
+      "dom_arme": 1,
+      "notes": "Portées 8, 15 et 25 m",
+      "dom": 1
+    },
+    {
+      "nom": "Dague",
+      "competence": "Dague",
+      "dom_arme": 1,
+      "dom": 1
+    },
+    {
+      "nom": "Poings",
+      "competence": "Corps à corps",
+      "dom_arme": 0,
+      "non_mortel": true,
+      "dom": 0
+    }
+  ],
+  "compteurs": {
+    "Pierres de fronde": {
+      "reste": 20,
+      "max": 20
+    }
+  },
+  "armure": {
+    "nom": "Drap matelassé",
+    "points": 1
+  },
+  "deniers": 1700,
+  "archetype": {
+    "Musique": 11,
+    "Commerce": 9
+  },
+  "dragon": [],
+  "equipement": [
+    "Hotte de colporteur : rubans, aiguilles, boutons",
+    "Flageolet",
+    "Trois balles de jonglage",
+    "Couverture et briquet à silex",
+    "Outre d'eau",
+    "Vivres pour trois jours",
+    "Un bouton de cuivre orné d'une cloche"
+  ],
+  "portrait_description": "a short wiry man of twenty-nine, traveling peddler and storyteller, warm brown skin, curly dark hair under a floppy ochre hat, big expressive eyes, quick grin, patched quilted coat with many pockets full of ribbons and buttons, wicker basket pack on his back, small wooden flute in hand",
+  "moral": 0,
+  "vitesse": "12 m",
+  "experience": {},
+  "derivees": {
+    "melee": 11,
+    "tir": 13,
+    "lancer": 11,
+    "derobee": 12
+  },
+  "vie": {
+    "actuels": 10,
+    "max": 10,
+    "en_dessous": 0
+  },
+  "endurance": {
+    "actuels": 20,
+    "max": 20
+  },
+  "fatigue": {
+    "cochees": 0,
+    "max": 40
+  },
+  "reve": {
+    "actuels": 9,
+    "seuil": 9
+  },
+  "points_chance": {
+    "actuels": 13,
+    "max": 13
+  },
+  "destinee": {
+    "actuels": 1,
+    "max": 7
+  },
+  "stress": 0,
+  "refoulement": 0,
+  "ethylisme": 0,
+  "surcharge": 0,
+  "dom": 0,
+  "sc": 3,
+  "sust": 2,
+  "encombrement": 9.0
+}
