@@ -437,6 +437,10 @@ def etat_campagne(c):
             "erreurs": erreurs}
 
 
+class Serveur(ThreadingHTTPServer):
+    request_queue_size = 128  # 5 par défaut : au-delà, les connexions simultanées attendent ou sont coupées
+
+
 class Requete(BaseHTTPRequestHandler):
     timeout = 60  # secondes sans rien recevoir : une connexion laissée ouverte n'occupe pas un fil sans fin
 
@@ -671,7 +675,7 @@ if __name__ == "__main__":
         raise SystemExit("Écouter au-delà de cette machine demande des comptes : "
                          "python3 site/comptes.py ajouter NOM --admin")
     try:
-        serveur = ThreadingHTTPServer((a.hote, port), Requete)
+        serveur = Serveur((a.hote, port), Requete)
     except OSError as e:
         raise SystemExit(f"Port {port} indisponible ({e.strerror}). Essayer --port {port + 1}.")
     print(f"Site des campagnes : http://{'127.0.0.1' if a.hote == '0.0.0.0' else a.hote}:{port}"

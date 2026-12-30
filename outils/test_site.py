@@ -38,7 +38,7 @@ class Site(unittest.TestCase):
         (commun.SECRETS / JEU / ID / "portraits/bob.jpg").write_bytes(b"secret")
         (commun.DONNEES / JEU / ID / "portraits").mkdir(parents=True)
         (commun.DONNEES / JEU / ID / "portraits/pj.jpg").write_bytes(b"public")
-        cls.serveur = ThreadingHTTPServer(("127.0.0.1", 0), serveur.Requete)
+        cls.serveur = serveur.Serveur(("127.0.0.1", 0), serveur.Requete)
         cls.port = cls.serveur.server_address[1]
         threading.Thread(target=cls.serveur.serve_forever, daemon=True).start()
 
