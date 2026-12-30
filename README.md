@@ -12,7 +12,7 @@ Jeux fournis :
 
 D'autres jeux s'ajoutent avec un simple dossier : voir [`jeux/LISEZMOI.md`](jeux/LISEZMOI.md).
 
-![Le scénario en cours : objectifs, échéances, journal et derniers jets](docs/captures/scenario.jpg)
+![Un combat de Rêve de Dragon : le plan, l'ordre des tours, les derniers jets, la fiche et la conversation avec Hemji](docs/captures/jeu.jpg)
 
 ## Le site
 
@@ -20,10 +20,17 @@ Le site affiche ce que le joueur connaît, jamais les secrets du MJ. Chaque jeu 
 
 | | |
 |---|---|
-| ![Mes campagnes](docs/captures/campagnes.jpg) | ![Fiche d'un démon d'In Nomine Satanis](docs/captures/personnage.jpg) |
+| ![Mes campagnes](docs/captures/campagnes.jpg) | ![Le scénario en cours : objectifs, échéances et fil de l'histoire](docs/captures/scenario.jpg) |
 | ![Les personnages rencontrés](docs/captures/rencontres.jpg) | ![Les lieux visités](docs/captures/lieux.jpg) |
+| ![Fiche d'une haut-rêvante de Rêve de Dragon](docs/captures/personnage.jpg) | ![Fiche d'un démon d'In Nomine Satanis](docs/captures/in-nomine-satanis.jpg) |
 
 ![Fiche d'une prétirée de Pathfinder](docs/captures/pathfinder.jpg)
+
+La page « En jeu » réunit ce qui sert pendant la partie : la scène, la fiche et les derniers jets. En combat, un plan montre les pièces découvertes et les pions ; à son tour, le joueur y déplace le sien en touchant une case.
+
+Sur téléphone, la conversation avec Hemji occupe l'écran ; le plan, la fiche et le carnet restent à portée de pouce.
+
+<img src="docs/captures/telephone.jpg" alt="La conversation avec Hemji sur téléphone, pendant un combat" width="300">
 
 Survolez le nom d'un personnage, d'un lieu ou d'une compétence dans la conversation : une bulle rappelle ce que le joueur en sait. Une campagne se supprime en bas de sa page, après avoir recopié son titre ; elle part à la corbeille (`donnees/.corbeille/`, `secrets/.corbeille/`), d'où on peut la remettre à la main, dans le dossier de son jeu. Gardée sur Nextcloud, elle part dans la corbeille de Nextcloud, qui sait la restaurer.
 
@@ -61,6 +68,7 @@ Toute API compatible OpenAI convient (`HEMJI_IA_MODELES` limite la liste des mod
 
 - **Où garder les parties** (menu ⚙) : sur le serveur (`donnees/` et `secrets/`), dans ce navigateur, ou dans un dossier Nextcloud (`HEMJI_NEXTCLOUD_URL`, `HEMJI_NEXTCLOUD_UTILISATEUR`, `HEMJI_NEXTCLOUD_MOT_DE_PASSE` avec un mot de passe d'application, `HEMJI_NEXTCLOUD_DOSSIER`).
 - **Debug** montre les commandes du shell ; sinon, une ligne dit ce que fait Hemji (« lance les dés… »).
+- « Reprendre » rouvre une conversation précédente. Elles sont gardées avec la campagne (`secrets/JEU/CAMPAGNE/.conversations/`), et se retrouvent donc sur un autre appareil.
 - L'interrupteur « Hors jeu » permet de parler à Hemji sans faire agir le personnage, tant qu'il est allumé.
 - Hemji propose une action dans le champ de saisie ; les dés roulent sur la page ; le texte hors jeu et les rappels de règles sont mis à part.
 - Une liste des jeux et de leurs personnages prêts à jouer ouvre chaque nouvelle conversation.
@@ -182,6 +190,7 @@ Tests :
 python3 -m unittest discover -s outils
 python3 -m unittest discover -s jeux/pathfinder
 python3 -m unittest discover -s jeux/in-nomine-satanis
+python3 -m unittest discover -s jeux/reve-de-dragon
 ```
 
 GitHub Actions les lance à chaque push, sous Linux et Windows (`.github/workflows/tests.yml`).
