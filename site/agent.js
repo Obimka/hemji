@@ -418,7 +418,7 @@ async function envoyer(texte) {
     const derniere = await shell.readFile(`${ACCUEIL}/site/meneur-suggestion.md`).catch(() => "");
     const fin = [await cadreDuJeu(enCours.signal), derniere].filter(Boolean).join("\n\n---\n\n");
     const reponse = await boucle(await systeme(consignes, fin), conversation, OUTILS, enCours.signal);
-    proposer(suggestion(reponse) || await suggerer(enCours.signal));
+    if (!parleHorsJeu()) proposer(suggestion(reponse) || await suggerer(enCours.signal));
   } catch (e) {
     if (!enCours.signal.aborted) statut(e.message, true);
   } finally {
@@ -476,6 +476,15 @@ function horsJeu(paragraphe) {
   return vu ? t : null;
 }
 
+// Résultat d'un jet : « > **Jet** : … », ou une ligne qui en a l'air si Hemji a oublié la citation : des dés avec
+// leur résultat (« D666 = 623 », « 1d20+5 = 19 ») et une issue. Une réplique n'en est jamais une.
+const DES_LANCES = /(?<![\p{L}\d])\d*d\d{1,3}(?:\s*[+−–-]\s*\d+)*(?:\s*\([^)]*\))?\s*(?:=|:|→)\s*[[(]?\d/iu;
+const ISSUE = /réussi|raté|échec|échou|succès|manqué|critique|emporte|touché|seuil|contre|\bMR\b|\bDD\b/i;
+const estJet = l => {
+  const t = l.replace(/\*/g, "").trim();
+  return t.length <= 400 && !/^[—–«-]/.test(t) && DES_LANCES.test(t) && ISSUE.test(t);
+};
+
 // Titres du récit, selon meneur.md : « # Titre » ouvre une aventure, « ## Chapitre 2 : Titre » un chapitre,
 // « ### … » une scène ; « *** » marque une pause. Ils deviennent des séparations.
 function separation(niveau, titre) {
@@ -503,9 +512,10 @@ function rendre(texte) {
     }
     if (lignes.every(l => l.startsWith(">"))) {
       let cite = lignes.map(l => l.replace(/^>\s?/, "")).join(" ");
-      const regle = /^\s*\*\*R[èe]gle\*\*\s*:\s*/i.exec(cite);
-      if (regle) cite = cite.slice(regle[0].length);
-      bloc.append(el("blockquote", regle ? { class: "regle" } : {}, ...enLigne(cite)));
+      const genre = /^\s*\*\*(R[èe]gle|Jet)(?:\s*:\s*\*\*|\*\*\s*:)\s*/i.exec(cite);
+      if (genre) cite = cite.slice(genre[0].length);
+      const classe = genre ? (/^j/i.test(genre[1]) ? "jet" : "regle") : estJet(cite) ? "jet" : null;
+      bloc.append(el("blockquote", { class: classe }, ...enLigne(cite)));
       continue;
     }
     const hj = horsJeu(lignes.join("\n"));
@@ -515,7 +525,9 @@ function rendre(texte) {
       bloc.append(boite);
       continue;
     }
-    lignesVers(bloc, lignes);
+    // Les jets en tête du paragraphe, puis le récit qui suit.
+    while (lignes.length && estJet(lignes[0])) bloc.append(el("blockquote", { class: "jet" }, ...enLigne(lignes.shift())));
+    if (lignes.length) lignesVers(bloc, lignes);
   }
   return bloc;
 }
@@ -695,7 +707,12 @@ const reglages = el("details", { class: "reglages" },
 document.addEventListener("click", e => { if (!reglages.contains(e.target)) reglages.open = false; });
 const fermer = el("button", { type: "button", class: "fermer", "aria-label": "Fermer la conversation" }, "×");
 const activite = el("p", { class: "activite", role: "status", hidden: "" });
-const formulaire = el("form", {}, saisie, el("div", { class: "actions" }, choixModele, bouton));
+// Parler hors jeu sans l'écrire : tant que l'interrupteur est allumé, chaque message part précédé de « Hors jeu : ».
+const boutonHorsJeu = el("button", { type: "button", class: "bascule-hors-jeu", role: "switch", "aria-checked": "false",
+  "aria-label": "Parler hors jeu", title: "Parler hors jeu : à Hemji, pas dans l'histoire" }, "Hors jeu");
+const parleHorsJeu = () => boutonHorsJeu.getAttribute("aria-checked") === "true";
+const enHorsJeu = t => horsJeu(t) !== null ? t : `Hors jeu : ${t.replace(/\n\s*\n/g, "\n")}`;  // un seul encadré
+const formulaire = el("form", {}, saisie, el("div", { class: "actions" }, choixModele, boutonHorsJeu, bouton));
 panneau.append(
   el("header", {}, el("strong", {}, "Hemji"), nouvelle, reglages, fermer),
   ligneStatut, fil, activite, formulaire);
@@ -711,11 +728,25 @@ function placer() {
     formulaire.prepend(reglages);
   } else {
     panneau.querySelector("header strong").after(nouvelle, reglages);
-    bouton.before(choixModele);
+    boutonHorsJeu.before(choixModele);
   }
   saisie.rows = petit.matches ? 1 : 3;
-  saisie.placeholder = petit.matches ? "Que fais-tu ?" : LONG;
+  boutonHorsJeu.textContent = petit.matches ? "HJ" : "Hors jeu";
+  inviter();
 }
+function inviter() {
+  saisie.placeholder = parleHorsJeu() ? (petit.matches ? "Hors jeu…" : "Hors jeu : une question, une règle, un souhait pour la partie…")
+    : petit.matches ? "Que fais-tu ?" : LONG;
+}
+boutonHorsJeu.onclick = () => {
+  const actif = !parleHorsJeu();
+  boutonHorsJeu.setAttribute("aria-checked", String(actif));
+  formulaire.classList.toggle("hors-jeu-actif", actif);
+  // La suggestion est une action du personnage : elle n'a rien à faire hors jeu.
+  if (actif && saisie.classList.contains("suggestion")) { saisie.value = ""; saisie.classList.remove("suggestion"); }
+  inviter();
+  donnerFocus();
+};
 petit.addEventListener("change", placer);
 placer();
 // Défilement : le fil suit les derniers messages, sauf si le joueur remonte lire ; il reprend en bas.
@@ -958,7 +989,7 @@ formulaire.onsubmit = e => {
   if (!conversation.length) fil.replaceChildren();
   if (!souris.matches) saisie.blur();   // le clavier se range, pour lire la réponse
   suivre = true;
-  envoyer(texte);
+  envoyer(parleHorsJeu() ? enHorsJeu(texte) : texte);
 };
 // Taper remplace la suggestion d'un coup ; la modifier est possible après un clic dedans.
 saisie.addEventListener("focus", () => { if (saisie.classList.contains("suggestion")) saisie.select(); });

@@ -60,6 +60,7 @@ Toute API compatible OpenAI convient (`HEMJI_IA_MODELES` limite la liste des mod
 
 - **Où garder les parties** (menu ⚙) : sur le serveur (`donnees/` et `secrets/`), dans ce navigateur, ou dans un dossier Nextcloud (`HEMJI_NEXTCLOUD_URL`, `HEMJI_NEXTCLOUD_UTILISATEUR`, `HEMJI_NEXTCLOUD_MOT_DE_PASSE` avec un mot de passe d'application, `HEMJI_NEXTCLOUD_DOSSIER`).
 - **Debug** montre les commandes du shell ; sinon, une ligne dit ce que fait Hemji (« lance les dés… »).
+- L'interrupteur « Hors jeu » permet de parler à Hemji sans faire agir le personnage, tant qu'il est allumé.
 - Hemji propose une action dans le champ de saisie ; les dés roulent sur la page ; le texte hors jeu et les rappels de règles sont mis à part.
 - Une liste des jeux et de leurs personnages prêts à jouer ouvre chaque nouvelle conversation.
 

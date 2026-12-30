@@ -136,6 +136,14 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
 #meneur .actions { display: flex; gap: .5rem; }
 #meneur .actions select { flex: 1; min-width: 0; }
 #meneur button[type=submit] { background: var(--accent); color: var(--fond); border-color: var(--accent); font-weight: 600; }
+/* Hors jeu : un interrupteur, allumé tant que le joueur parle à Hemji et non dans l'histoire. */
+#meneur .bascule-hors-jeu { display: flex; align-items: center; gap: .45rem; white-space: nowrap; }
+#meneur .bascule-hors-jeu::before { content: ""; flex: none; box-sizing: border-box; width: 1.7rem; height: 1rem; border-radius: .5rem;
+  border: 1px solid var(--discret); background: radial-gradient(circle at .45rem 50%, var(--discret) .28rem, transparent .32rem); }
+#meneur .bascule-hors-jeu[aria-checked=true] { border-color: var(--accent); color: var(--accent); }
+#meneur .bascule-hors-jeu[aria-checked=true]::before { border-color: var(--accent);
+  background: radial-gradient(circle at calc(100% - .45rem) 50%, var(--fond) .28rem, var(--accent) .32rem); }
+#meneur .hors-jeu-actif textarea { border: 1px dashed var(--accent); font-family: var(--fiche); }
 #meneur button.arreter { background: var(--echec); border-color: var(--echec); }
 #meneur .activite { margin: 0; padding: .4rem .8rem; border-top: 1px solid var(--trait); color: var(--discret);
   font-style: italic; font-size: .9rem; }
@@ -144,13 +152,17 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
 @keyframes battement { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { #meneur .activite::before { animation: none; } }
 
-/* Hors jeu et rappels de règles : à part du récit. */
+/* Hors jeu, rappels de règles et résultats de jets : à part du récit. */
 #meneur .hors-jeu { font-family: var(--fiche); font-size: .9rem; line-height: 1.5; color: var(--discret);
   border: 1px dashed var(--trait); border-radius: 6px; padding: .45rem .7rem; margin: 0 0 .6rem; }
-#meneur .hors-jeu::before, #meneur blockquote.regle::before { display: block; font: 600 .68rem var(--fiche);
+#meneur .hors-jeu::before, #meneur blockquote:is(.regle, .jet)::before { display: block; font: 600 .68rem var(--fiche);
   letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: .15rem; }
 #meneur .hors-jeu::before { content: "Hors jeu"; }
 #meneur blockquote.regle::before { content: "Règle"; }
+#meneur blockquote.jet { color: var(--texte); background: color-mix(in srgb, var(--accent) 9%, transparent);
+  border-left-width: 4px; border-radius: 0 6px 6px 0; padding: .4rem .75rem; font-variant-numeric: tabular-nums; }
+#meneur blockquote.jet::before { content: "Jet"; }
+#meneur .texte blockquote.jet strong { display: inline; }
 #meneur .hors-jeu p { margin: 0 0 .4rem; }
 #meneur .hors-jeu p:last-child { margin: 0; }
 #meneur .joueur .hors-jeu { border-color: var(--discret); margin: 0; }
@@ -227,6 +239,7 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
   #meneur form { flex: none; flex-direction: row; align-items: flex-end; padding: .5rem .7rem; background: var(--panneau); }
   #meneur textarea { flex: 1; min-width: 0; font-size: 16px; line-height: 1.35; resize: none; field-sizing: content; min-height: 2.6rem; max-height: 8rem; border-radius: 1.2rem; padding: .6rem .9rem; }
   #meneur .actions button { margin: 0; min-height: 2.6rem; border-radius: 1.2rem; padding: .3rem .9rem; }
+  #meneur .actions .bascule-hors-jeu { flex-direction: column; justify-content: center; gap: .15rem; padding: .2rem .4rem; border: 0; background: none; font-size: .7rem; }
   #meneur .reglages summary { min-height: 2.6rem; min-width: 2.4rem; display: grid; place-items: center; }
   #meneur .reglages .menu { left: 0; right: auto; top: auto; bottom: calc(100% + .5rem); }
   #meneur .reglages .menu :is(button, select) { min-height: 2.6rem; }
