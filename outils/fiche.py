@@ -18,6 +18,7 @@ import argparse
 import copy
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -194,7 +195,8 @@ def reveler(c, ident):
     portrait = f.get("portrait")
     if portrait and (c.secrets / "portraits" / portrait).exists():
         (c.donnees / "portraits").mkdir(parents=True, exist_ok=True)
-        (c.secrets / "portraits" / portrait).rename(c.donnees / "portraits" / portrait)
+        # Pas rename : donnees/ et secrets/ peuvent être sur deux disques (volumes Docker).
+        shutil.move(c.secrets / "portraits" / portrait, c.donnees / "portraits" / portrait)
     chemin.unlink()
     return f"{f['nom']} apparaît maintenant sur le site."
 

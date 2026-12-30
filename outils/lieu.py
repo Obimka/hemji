@@ -24,6 +24,7 @@ Combat sur ce plan : combat.py plan ID.
 """
 import argparse
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -86,7 +87,7 @@ def reveler(c, ident, aller=False):
     if dossier != cible:
         for cle in ("image", "carte"):
             if d.get(cle) and (dossier / d[cle]).exists():
-                (dossier / d[cle]).rename(cible / d[cle])
+                shutil.move(dossier / d[cle], cible / d[cle])  # deux disques possibles, voir fiche.reveler
         (dossier / f"{ident}.json").unlink()
     if aller:
         fichier = c.scenario() / "scenario.json"
