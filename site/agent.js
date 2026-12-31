@@ -589,6 +589,7 @@ const sansSuggestion = texte => (texte || "").replace(SUGGESTION, "").trimEnd();
 const SOUFFLEUR = "Tu souffles au joueur d'une partie de jeu de rôle ses prochaines répliques possibles à Hemji, le maître de jeu. " +
   "Écris trois choses différentes que le joueur pourrait répondre maintenant : chacune à la première personne, en une phrase de moins de vingt mots. " +
   "En jeu, c'est ce que fait ou dit son personnage, d'après ce qu'il sait et ce qu'il cherche, sans solution qu'il ignore. " +
+  "L'une des trois suit la piste ou l'objectif en cours, tel que la conversation le montre ; ne la signale pas. " +
   "Si Hemji vient de poser une question, ce sont des réponses simples à cette question. " +
   "Réponds seulement par ces trois phrases, une par ligne, sans numéro, guillemets ni commentaire.";
 // Le modèle a oublié les suggestions : un court appel à part, sur la fin de la conversation, sans outils.
