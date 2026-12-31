@@ -6,7 +6,8 @@
                                                  crée une campagne et la choisit
   partie.py scenario ID --titre T                crée un scénario dans la campagne en cours
   partie.py reprendre CAMPAGNE [SCENARIO]        change de campagne ou de scénario
-  partie.py clore [terminé|abandonné]            clôt le scénario en cours
+  partie.py clore [terminé|abandonné] [--forcer] clôt le scénario en cours ; terminé : refuse s'il manque le
+                                                 résumé ou le récit du dernier chapitre (sauf --forcer)
   partie.py pretire NOM                          donne au joueur un personnage prêt à jouer
 """
 import argparse
@@ -65,6 +66,23 @@ def changer_etat(dossier, etat):
     s = lire_json(dossier / "scenario.json")
     s["etat"] = etat
     ecrire_json(dossier / "scenario.json", s)
+
+
+def manques(dossier):
+    """Ce qui reste à faire avant de clore un scénario terminé."""
+    s = lire_json(dossier / "scenario.json")
+    recit = f"chapitre-{(s.get('chapitre') or {}).get('numero') or 1:02d}.md"
+    return [m for m, absent in (
+        (f"le récit du dernier chapitre (chroniques/{recit}, par le chroniqueur)", not (dossier / "chroniques" / recit).exists()),
+        ("le résumé du scénario (PATCH /scenarios/actif, « resume »)", not s.get("resume"))) if absent]
+
+
+def clore(c, etat="terminé", forcer=False):
+    dossier = c.scenario()
+    if etat == "terminé" and not forcer and (reste := manques(dossier)):
+        raise Erreur(f"Scénario non clos, il manque : {' ; '.join(reste)}. Fais-le, puis relance (ou --forcer).")
+    changer_etat(dossier, etat)
+    choisir_scenario(c, None)
 
 
 def reprendre(ident, scenario=None):
@@ -128,7 +146,9 @@ def principal():
     s = sp.add_parser("reprendre")
     s.add_argument("campagne")
     s.add_argument("scenario", nargs="?")
-    sp.add_parser("clore").add_argument("etat", nargs="?", default="terminé", choices=["terminé", "abandonné"])
+    s = sp.add_parser("clore")
+    s.add_argument("etat", nargs="?", default="terminé", choices=["terminé", "abandonné"])
+    s.add_argument("--forcer", action="store_true", help="clore même sans résumé ni récit")
     sp.add_parser("pretire").add_argument("nom")
     a = p.parse_args()
     if a.cmd == "campagne":
@@ -138,9 +158,9 @@ def principal():
     elif a.cmd == "reprendre":
         reprendre(a.campagne, a.scenario)
     elif a.cmd == "clore":
-        c = Campagne("active")
-        changer_etat(c.scenario(), a.etat)
-        choisir_scenario(c, None)
+        clore(Campagne("active"), a.etat, a.forcer)
+        print("Scénario clos. Dans cette réponse : la conclusion et le bilan, puis rends la main au joueur. "
+              "Ne prépare ni n'ouvre le scénario suivant avant qu'il l'ait demandé.\n")
     elif a.cmd == "pretire":
         donner_pretire(Campagne("active"), a.nom)
     afficher()

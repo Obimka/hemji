@@ -31,10 +31,66 @@ const adresse = chemin => new URL(chemin, location.href).href;
 async function json(chemin, corps, signal) {
   const r = await fetchServeur(chemin, corps === undefined ? { signal } : {
     method: "POST", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps),
-  });
-  const valeur = await r.json().catch(() => ({ erreur: `HTTP ${r.status}` }));
-  if (!r.ok) throw new Error(valeur.erreur || `HTTP ${r.status}`);
+  }).catch(e => { throw signal?.aborted ? e : Object.assign(new Error("Connexion au site perdue."), { reessayer: true }); });
+  const valeur = await r.json().catch(() => ({}));
+  // Sans explication du serveur, c'est le relais devant lui qui répond : le site redémarre.
+  if (!r.ok) throw Object.assign(new Error(valeur.erreur || `Le site a répondu HTTP ${r.status}.`),
+    { reessayer: valeur.reessayer ?? (!valeur.erreur && r.status >= 500), attente: valeur.attente });
   return valeur;
+}
+
+/* Ce qu'a demandé une réponse au joueur, subagent compris : appels, jetons lus, dont en cache (moins chers), et écrits.
+   Le nom du champ du cache dépend de l'API : OpenAI, puis DeepSeek, puis Anthropic. */
+let mesure = null;
+function compterJetons(r) {
+  const u = r.usage;
+  if (!mesure || !u) return r;
+  const cache = u.prompt_tokens_details?.cached_tokens ?? u.prompt_cache_hit_tokens ?? u.cache_read_input_tokens;
+  mesure.appels++;
+  mesure.lus += u.prompt_tokens || 0;
+  mesure.ecrits += u.completion_tokens || 0;
+  if (cache != null) mesure.cache = (mesure.cache || 0) + cache;
+  return r;
+}
+function decrireMesure({ appels, lus, ecrits, cache }) {
+  const n = x => x.toLocaleString("fr-FR");
+  return `${appels} appel${appels > 1 ? "s" : ""} à l'IA · ${n(lus)} jetons lus, ${cache == null || !lus ? "cache non indiqué" : `dont ${Math.round(100 * cache / lus)} % en cache`} · ${n(ecrits)} écrits`;
+}
+
+/** Téléphone : l'écran qui s'éteint couperait la réponse. Le navigateur peut refuser (batterie faible, site sans https). */
+let ecran = null;
+async function garderEcran() {
+  try {
+    const verrou = await navigator.wakeLock?.request("screen");
+    if (enCours) ecran = verrou; else verrou?.release();  // réponse finie entre-temps
+  } catch { /* l'écran s'éteindra comme d'habitude */ }
+}
+function rendreEcran() { ecran?.release().catch(() => {}); ecran = null; }
+// Le navigateur reprend le verrou dès que la page est cachée.
+document.addEventListener("visibilitychange", () => { if (enCours && document.visibilityState === "visible") garderEcran(); });
+
+const ATTENTES = [3, 10, 30];  // secondes avant chaque nouvel essai ; ensuite, le joueur décide
+const dormir = (secondes, signal) => new Promise((suite, echec) => {
+  const fin = setTimeout(suite, secondes * 1000);
+  signal.addEventListener("abort", () => { clearTimeout(fin); echec(signal.reason); }, { once: true });
+});
+/** Une réponse du modèle, malgré les pannes passagères. Si elles durent, l'erreur porte `panne`. */
+async function demanderIA(corps, signal, acteur) {
+  for (let essai = 0; ; essai++) {
+    indiquer(`${acteur} réfléchit…`);
+    try {
+      const r = compterJetons(await json("/api/ia/chat", corps, signal));
+      if (r.choices?.[0]?.message) return r;
+      throw Object.assign(new Error(r.error?.message || "L'IA a renvoyé une réponse vide."), { reessayer: true });
+    } catch (e) {
+      if (signal.aborted) throw e;
+      noterErreur("ia", {}, e.message);
+      const attente = Math.max(ATTENTES[essai] || 0, e.attente || 0);
+      if (!e.reessayer || essai >= ATTENTES.length || attente > 60) throw Object.assign(e, { panne: Boolean(e.reessayer) });
+      indiquer(`L'IA ne répond pas. Nouvel essai dans ${attente} s (${essai + 1} sur ${ATTENTES.length})…`);
+      await dormir(attente, signal);
+    }
+  }
 }
 
 // Stockage « serveur » : le serveur garde donnees/ et secrets/ ; le reste ne vit qu'ici.
@@ -208,6 +264,9 @@ const OUTILS = [
   fonction("ecrire", "Écrit un fichier texte en entier (dossiers créés au besoin).", {
     chemin: { type: "string" }, contenu: { type: "string" },
   }, ["chemin", "contenu"]),
+  fonction("modifier", "Remplace un passage d'un fichier texte. Le passage doit s'y trouver une seule fois, recopié exactement.", {
+    chemin: { type: "string" }, ancien: { type: "string" }, nouveau: { type: "string" },
+  }, ["chemin", "ancien", "nouveau"]),
   fonction("agent", "Confie une tâche à un subagent de .claude/agents/ (par exemple chroniqueur), avec les mêmes " +
     "outils. Renvoie son compte rendu.", {
     nom: { type: "string" }, consigne: { type: "string", description: "Tout ce dont il a besoin : il ne voit pas la conversation." },
@@ -222,8 +281,67 @@ function couper(texte) {
   return `${texte.slice(0, moitie)}\n[… ${texte.length - MAX_SORTIE} caractères coupés …]\n${texte.slice(-moitie)}`;
 }
 
+// Les noms de Claude Code, que certains modèles emploient par habitude ou d'après les consignes d'un subagent.
+const AUTRES_NOMS = { bash: "shell", read: "lire", write: "ecrire", "écrire": "ecrire", edit: "modifier" };
+const AUTRES_CHAMPS = { command: "script", commande: "script", file_path: "chemin", path: "chemin", fichier: "chemin", offset: "debut", limit: "nombre",
+  content: "contenu", texte: "contenu", old_string: "ancien", new_string: "nouveau", subagent_type: "nom", prompt: "consigne" };
+const nomOutil = nom => AUTRES_NOMS[String(nom).toLowerCase()] || nom;
+function normaliserArgs(args) {
+  const sortie = { ...args };
+  for (const [autre, vrai] of Object.entries(AUTRES_CHAMPS)) if (autre in sortie && !(vrai in sortie)) sortie[vrai] = sortie[autre];
+  return sortie;
+}
+/** Un fichier introuvable : montrer ce qu'il y a à côté, plutôt que de laisser deviner. */
+async function lireFichier(chemin) {
+  try { return await shell.readFile(chemin); }
+  catch (e) {
+    const dossier = chemin.replace(/\/[^/]*$/, "") || "/";
+    const r = await executer(`ls ${guillemets(chemin)} 2>/dev/null || ls ${guillemets(dossier)}`);
+    throw new Error(`${chemin} : fichier introuvable ou illisible (${e.message}). ` +
+      (r.exit_code ? `Le dossier ${dossier} n'existe pas non plus.` : `Présents à cet endroit : ${r.stdout.trim().split("\n").slice(0, 60).join(", ") || "rien"}.`));
+  }
+}
+
+/* Journal des erreurs d'outils et d'IA, avec les conversations de la campagne : de quoi corriger le site sans lire la
+   partie. Les noms, les chemins et les citations en sont retirés. */
+const MAX_ERREURS = 200;
+let erreurs = [];  // pas encore écrites
+const SOUS_COMMANDES = /\b(?:(memoire|partie|fiche|combat|temps|lieu|plan)\.py\s+([a-z]+)|([a-z_]+)\.py(?:\s+--api\s+([A-Z]+))?)/g;
+const echoue = sortie => /^(code de sortie [1-9]|Erreur|Outil inconnu)/.test(sortie)
+  && !/^code de sortie 1\n(?![^]*\[erreurs\])/.test(sortie);  // un grep qui ne trouve rien n'est pas une erreur
+function noterErreur(nom, args, sortie) {
+  const script = String(args?.script ?? "");
+  const commandes = [...new Set([...script.matchAll(SOUS_COMMANDES)].map(m => m[1] ? `${m[1]}.py ${m[2]}` : `${m[3]}.py${m[4] ? ` ${m[4]}` : ""}`))];
+  let texte = sortie;
+  if (nom === "shell") texte = (sortie.split("[erreurs]\n")[1] || "").trim().split("\n").at(-1).split(" : ")[0] || sortie.split("\n")[0];
+  texte = texte.split("Présents à cet endroit")[0]
+    .replace(/\b(arguments?|choice|value): .*/s, "$1: …")
+    .replace(/(?:\/home\/user\/)?\b(donnees|secrets)\/[^\s"'»,)]*/g, "$1/…")
+    .replace(/«[^»]*»|"[^"]*"|(?<!\p{L})'[^']*'/gu, "« … »");
+  if (nom !== "ia") texte = texte.replace(/(?<=[\p{Ll},;:] )\p{Lu}\p{Ll}[\p{L}’-]*/gu, "…");
+  for (const id of new Set(script.match(/(?<![\w-])[a-z0-9]+(?:-[a-z0-9]+)+/g))) texte = texte.replaceAll(id, "…");
+  erreurs.push({ date: new Date().toISOString().slice(0, 19), outil: nom, ...(commandes.length ? { commandes } : {}), erreur: texte.trim().slice(0, 300) });
+  erreurs = erreurs.slice(-MAX_ERREURS);
+}
+const fichierErreurs = async campagne => `${(await dossierCampagne(campagne)).replace("/donnees/", "/secrets/")}/.conversations/erreurs.jsonl`;
+const lireErreurs = async campagne => (await shell.readFile(await fichierErreurs(campagne)).catch(() => "")).split("\n").filter(Boolean);
+async function garderErreurs(campagne) {
+  if (!erreurs.length || !campagne) return;  // pas encore de campagne : à la prochaine réponse
+  const nouvelles = erreurs;
+  try {
+    const f = await fichierErreurs(campagne);
+    await executer(`mkdir -p ${guillemets(f.replace(/\/[^/]*$/, ""))}`);
+    await shell.writeFile(f, [...await lireErreurs(campagne), ...nouvelles.map(e => JSON.stringify(e))].slice(-MAX_ERREURS).join("\n") + "\n");
+    erreurs = erreurs.filter(e => !nouvelles.includes(e));
+  } catch { /* jamais au prix de la partie */ }
+}
+
 async function outil(nom, args, signal, profondeur) {
   try {
+    const connu = OUTILS.find(o => o.function.name === nom)?.function.parameters;
+    if (!connu) return `Outil inconnu : ${nom}. Outils : ${OUTILS.map(o => o.function.name).join(", ")}.`;
+    const manque = connu.required.filter(k => typeof args[k] !== "string" || (!args[k] && !["contenu", "nouveau"].includes(k)));
+    if (manque.length) return `Erreur : rien n'a été fait. L'outil ${nom} demande ${connu.required.join(", ")} (texte). Il manque : ${manque.join(", ")}.`;
     if (nom === "shell") {
       const r = await executer(String(args.script ?? ""), { signal });
       if (/\bdes\.py\b|\bcombat\.py\b/.test(args.script)) await suivreDes();
@@ -231,7 +349,7 @@ async function outil(nom, args, signal, profondeur) {
     }
     if (nom === "lire") {
       await pret;
-      const lignes = (await shell.readFile(absolu(args.chemin))).split("\n");
+      const lignes = (await lireFichier(absolu(args.chemin))).split("\n");
       const debut = Math.max(1, Number(args.debut) || 1);
       const extrait = lignes.slice(debut - 1, debut - 1 + (Number(args.nombre) || 2000));
       return couper(extrait.join("\n") + (debut - 1 + extrait.length < lignes.length ? `\n[… ${lignes.length} lignes en tout]` : ""));
@@ -242,18 +360,26 @@ async function outil(nom, args, signal, profondeur) {
       await shell.writeFile(chemin, String(args.contenu ?? ""));
       return `${chemin} écrit.`;
     }
+    if (nom === "modifier") {
+      await pret;
+      const chemin = absolu(args.chemin), texte = await lireFichier(chemin);
+      const fois = texte.split(args.ancien).length - 1;
+      if (fois !== 1) return `Erreur : rien n'a été modifié. Le passage « ancien » se trouve ${fois} fois dans ${chemin} : ` +
+        (fois ? "allonge-le pour qu'il soit unique." : "relis le fichier et recopie le passage exactement.");
+      await shell.writeFile(chemin, texte.replace(args.ancien, () => args.nouveau));
+      return `${chemin} modifié.`;
+    }
     if (nom === "agent") {
       if (profondeur > 0) return "Un subagent ne peut pas en lancer un autre.";
       if (!/^[a-z0-9-]+$/.test(args.nom || "")) return "Nom de subagent incorrect.";
       const consignes = await shell.readFile(`${ACCUEIL}/.claude/agents/${args.nom}.md`).catch(() => null);
       if (!consignes) return `Pas de subagent « ${args.nom} » dans .claude/agents/.`;
       const fil = [{ role: "user", content: String(args.consigne ?? "") }];
-      return await boucle(await systeme(consignes), fil, OUTILS.filter(o => o.function.name !== "agent"),
+      return await boucle(await systemeSubagent(consignes), fil, OUTILS.filter(o => o.function.name !== "agent"),
         signal, profondeur + 1, `Le ${args.nom}`);
     }
-    return `Outil inconnu : ${nom}.`;
   } catch (e) {
-    if (signal?.aborted) throw e;
+    if (signal?.aborted || e.panne) throw e;  // IA en panne pendant un subagent : le joueur décide
     return `Erreur : ${e.message}`;
   }
 }
@@ -289,20 +415,28 @@ function decrire(nom, args, acteur) {
   const texte = String(nom === "shell" ? args.script : args.chemin ?? "");
   const trouve = ACTIVITES.find(([motif]) => motif.test(texte));
   if (trouve) return `${acteur} ${trouve[1]}…`;
-  return `${acteur} ${nom === "ecrire" ? "écrit" : nom === "lire" ? "relit ses documents" : "prépare la suite"}…`;
+  return `${acteur} ${nom === "ecrire" || nom === "modifier" ? "écrit" : nom === "lire" ? "relit ses documents" : "prépare la suite"}…`;
 }
 const majuscule = t => t.charAt(0).toUpperCase() + t.slice(1);
 
-const sansEntete = texte => texte.replace(/^---\n[\s\S]*?\n---\n/, "");
+// Ni l'en-tête des consignes, ni leurs passages réservés à Claude Code (lancer le site, taper /jouer…).
+const sansEntete = texte => texte.replace(/^---\n[\s\S]*?\n---\n/, "").replace(/<!-- claude-code -->[\s\S]*?<!-- \/claude-code -->/g, "");
 async function systeme(consignes, fin = "") {
   await pret;
   const ici = await shell.readFile(`${ACCUEIL}/site/meneur.md`);
   return `${ici}\n\n---\n\n${sansEntete(consignes)}${fin ? `\n\n---\n\n${fin}` : ""}`;
 }
 
+/** Un subagent ne reçoit pas les consignes du MJ : seulement l'usage des outils, où est la partie, et son rôle. */
+async function systemeSubagent(consignes) {
+  const ici = await shell.readFile(`${ACCUEIL}/site/subagent.md`);
+  const ou = await executer("python3 -B outils/partie.py").then(r => r.exit_code ? "" : r.stdout.trim()).catch(() => "");
+  return [ici, ou && `# La partie en cours\n\n${ou}`, sansEntete(consignes)].filter(Boolean).join("\n\n---\n\n");
+}
+
 /* ---------- Rappel : ce qui est établi sur ce que le joueur évoque (outils/memoire.py rappel) ---------- */
 // Gardé à part du message : le joueur ne le voit pas, sauf avec « Coulisses », et le modèle le relit au même endroit.
-function pourModele({ rappel, session, depassee, archivee, ...m }) {
+function pourModele({ rappel, session, depassee, archivee, campagne, titre, panne, alerte, mesure, ...m }) {
   if (rappel) return { ...m, content: `${m.content}\n\n<rappel>\n${rappel}\n</rappel>` };
   // Le modèle imite ses réponses passées : une seule réplique sans « [Nom] » et il cesse d'écrire qui parle.
   if (m.role === "assistant" && m.content) return { ...m, content: m.content.replace(/^([ \t]*[—–][ \t]*)(?![ \t]*\**\[)(.*)$/gm,
@@ -339,37 +473,64 @@ const LONGUEUR = "Longueur : 100 à 180 mots, 250 pour une ouverture de chapitre
   "Paroles des PNJ, en tout : 50 mots au plus, même si le joueur les interroge. Deux exceptions : un PNJ connu pour être bavard (100 mots), " +
   "et celui qui livre enfin beaucoup d'important au PJ (150 mots). Un taciturne ou un méfiant : dix mots. " +
   "Si le PJ pose une question, le PNJ y répond de vive voix, sans tout dire.";
+// Les vieilles sorties d'outils sont raccourcies pour le modèle, qui peut relancer l'outil ; la conversation gardée reste
+// entière. La limite avance par pas : la changer à chaque message ferait relire toute la conversation au prix fort.
+const ECHANGES_ENTIERS = 3, PAS = 4, SORTIE_ANCIENNE = 1200;
+const A_GARDER = /\b(?:mj|REGLES|scenario|intrigue)\.md\b/;  // lus une fois, utiles toute la séance
+function alleger(fil) {
+  const joueur = fil.flatMap((m, i) => m.role === "user" ? [i] : []);
+  const limite = joueur[Math.floor(Math.max(0, joueur.length - ECHANGES_ENTIERS) / PAS) * PAS] ?? 0;
+  const gardes = new Set(fil.flatMap(m => m.tool_calls || []).filter(a => A_GARDER.test(a.function.arguments)).map(a => a.id));
+  return fil.map((m, i) => m.role !== "tool" || i >= limite || gardes.has(m.tool_call_id) || m.content.length <= SORTIE_ANCIENNE * 1.5 ? m
+    : { ...m, content: `${m.content.slice(0, SORTIE_ANCIENNE)}\n[… ancienne sortie raccourcie : ${m.content.length - SORTIE_ANCIENNE} caractères retirés. Relance la commande si tu en as besoin.]` });
+}
 /** La conversation telle que le modèle la lit. Le rappel de longueur n'est ni gardé ni montré. */
 function pourEnvoi(fil, jeu) {
   const dernier = jeu ? fil.findLastIndex(m => m.role === "user") : -1;
-  return fil.map((m, i) => pourModele(i === dernier && horsJeu(m.content) === null
+  const messages = alleger(fil).map((m, i) => pourModele(i === dernier && horsJeu(m.content) === null
     ? { ...m, rappel: [m.rappel, LONGUEUR].filter(Boolean).join("\n\n") } : m));
+  // Un message resté sans réponse puis un autre : certaines API refusent deux messages du joueur à la suite.
+  return messages.reduce((liste, m) => {
+    if (m.role === "user" && liste.at(-1)?.role === "user") liste[liste.length - 1] = { ...m, content: `${liste.at(-1).content}\n\n${m.content}` };
+    else liste.push(m);
+    return liste;
+  }, []);
 }
 
 async function boucle(invite, fil, outils, signal, profondeur = 0, acteur = "Hemji") {
   const reflexion = enJeu();  // pendant la mise en place, réfléchir avant chaque commande prend des minutes
   for (let tour = 0; tour < MAX_TOURS; tour++) {
     etapes++;
-    indiquer(`${majuscule(acteur)} réfléchit…`);
-    const r = await json("/api/ia/chat", {
+    const envoi = {
       model: choixModele.value, max_tokens: 16384, tools: outils, reflexion,
       ...(tour === MAX_TOURS - 1 ? { tool_choice: "none" } : {}),  // dernière étape : répondre au joueur
       messages: [{ role: "system", content: invite }, ...pourEnvoi(fil, reflexion && !profondeur)],
-    }, signal);
-    const m = r.choices?.[0]?.message;
-    if (!m) throw new Error("Réponse vide du modèle.");
-    const message = { role: "assistant", content: m.content || "" };
-    if (m.tool_calls?.length) message.tool_calls = m.tool_calls;
+    };
+    const r = await demanderIA(envoi, signal, majuscule(acteur));
+    const m = r.choices[0].message;
+    // Ce que le modèle a lu, en jetons ; sans décompte de l'API, environ un pour quatre caractères.
+    if (!profondeur) poids = r.usage?.prompt_tokens || Math.round(JSON.stringify(envoi).length / 4);
+    const message = { role: "assistant", content: m.content || "" }, illisibles = new Set();
+    if (m.tool_calls?.length) message.tool_calls = m.tool_calls.map(a => {
+      let args = a.function.arguments || "{}";
+      // Un appel coupé ou mal écrit, renvoyé tel quel, ferait refuser toute la suite par certaines API.
+      try { if (!JSON.parse(args) || typeof JSON.parse(args) !== "object") throw 0; } catch { illisibles.add(a.id); args = "{}"; }
+      return { ...a, function: { ...a.function, name: nomOutil(a.function.name), arguments: args } };
+    });
     fil.push(message);
+    if (!profondeur) garder();  // à chaque étape : la page peut être fermée avant la fin
     montrer(message, profondeur);
     if (!message.tool_calls) return message.content;
     for (const appel of message.tool_calls) {
-      let args = null;
-      try { args = JSON.parse(appel.function.arguments || "{}"); } catch { /* signalé au modèle */ }
+      const args = illisibles.has(appel.id) ? null : normaliserArgs(JSON.parse(appel.function.arguments));
       if (args) indiquer(decrire(appel.function.name, args, majuscule(acteur)));
-      const sortie = args ? await outil(appel.function.name, args, signal, profondeur) : "Arguments JSON incorrects.";
+      const sortie = args ? await outil(appel.function.name, args, signal, profondeur) : "Erreur : rien n'a été fait. " + (r.choices[0].finish_reason === "length"
+        ? "L'appel a été coupé, car trop long : écris le début avec « ecrire », puis la suite en plusieurs fois avec « shell » (cat >> FICHIER <<'FIN')."
+        : "Les arguments ne sont pas du JSON correct : refais l'appel, avec les guillemets et les retours à la ligne échappés.");
+      if (echoue(sortie)) noterErreur(profondeur ? `${appel.function.name} (${acteur.replace(/^Le /, "")})` : appel.function.name, args, sortie);
       const reponse = { role: "tool", tool_call_id: appel.id, content: sortie };
       fil.push(reponse);
+      if (!profondeur) garder();
       montrer(reponse, profondeur);
     }
   }
@@ -390,16 +551,15 @@ const SOUFFLEUR = "Tu souffles au joueur d'une partie de jeu de rôle sa prochai
   "Réponds seulement par cette phrase, sans guillemets ni commentaire.";
 // Le modèle a oublié la suggestion : un court appel à part, sur la fin de la conversation, sans outils.
 async function suggerer(signal) {
-  const visibles = conversation.filter(m => (m.role === "user" || m.role === "assistant") && m.content?.trim())
-    .slice(-6).map(m => `${m.role === "user" ? "Joueur" : "Hemji"} : ${sansSuggestion(m.content)}`).join("\n\n");
+  const visibles = enClair(conversation).slice(-6).join("\n\n");
   try {
-    const r = await json("/api/ia/chat", {
+    const r = compterJetons(await json("/api/ia/chat", {
       model: choixModele.value, max_tokens: 200, reflexion: false,
       messages: [
         { role: "system", content: SOUFFLEUR },
         { role: "user", content: `Fin de la conversation :\n\n${visibles}\n\nRéplique du joueur :` },
       ],
-    }, signal);
+    }, signal));
     const texte = r.choices?.[0]?.message?.content || "";
     return suggestion(texte) || nettoyer(texte.split("\n").find(l => l.trim()) || "");
   } catch {
@@ -433,23 +593,102 @@ async function compresser(texte) {
   return btoa(binaire);
 }
 const decompresser = b64 => parFlux(Uint8Array.from(atob(b64.trim()), x => x.charCodeAt(0)), new DecompressionStream("gzip")).text();
+async function ecrireArchive(messages, campagne, fin = Date.now()) {
+  const racine = await dossierCampagne(campagne);
+  const dossier = racine.replace("/donnees/", "/secrets/") + "/.conversations";
+  const tete = messages[0], session = tete.session ??= String(Date.now());
+  tete.campagne = campagne;
+  tete.titre = JSON.parse(await shell.readFile(`${racine}/campagne.json`)).titre;
+  await executer(`mkdir -p ${guillemets(dossier)}`);
+  await shell.writeFile(`${dossier}/${session}.b64`, await compresser(JSON.stringify({ session, fin, messages })));
+  tete.archivee = true;  // si elle disparaît ensuite, c'est qu'on l'a supprimée : ne pas la recréer
+}
+const campagneActive = async () => JSON.parse(await shell.readFile(`${ACCUEIL}/donnees/actif.json`).catch(() => "{}")).campagne;
+/** Après une réponse : la campagne active est celle qu'on joue (Hemji vient peut-être de la créer). */
 async function archiver() {
   if (!conversation.length) return;
   try {
-    const { campagne } = JSON.parse(await shell.readFile(`${ACCUEIL}/donnees/actif.json`));
-    const dossier = (await dossierCampagne(campagne)).replace("/donnees/", "/secrets/") + "/.conversations";
-    const session = conversation[0].session ??= String(Date.now());
-    await executer(`mkdir -p ${guillemets(dossier)}`);
-    await shell.writeFile(`${dossier}/${session}.b64`, await compresser(JSON.stringify({ session, fin: Date.now(), messages: conversation })));
-    conversation[0].archivee = true;  // si elle disparaît ensuite, c'est qu'on l'a supprimée : ne pas la recréer
+    await ecrireArchive(conversation, await campagneActive());
     garder();
   } catch { /* pas encore de campagne : la conversation reste dans ce navigateur */ }
 }
+
+/* Une conversation appartient à une campagne (conversation[0].campagne). Ouvrir une autre campagne la met de côté, puis
+   la range avec la sienne : Hemji ne reçoit jamais les échanges d'une autre partie. */
+const COTE = `${CLE}a-ranger.${stockage}`;
+const lireCote = () => { try { return JSON.parse(localStorage[COTE] || "[]"); } catch { return []; } };
+const oublierCote = session => { localStorage[COTE] = JSON.stringify(lireCote().filter(m => m[0].session !== session)); };
+const campagneOuverte = () => {
+  const id = location.hash.slice(1).split("/")[0];
+  return /^[a-z0-9-]+$/.test(id) && !["active", "actif"].includes(id) ? id : "";
+};
+// Les conversations d'avant ce rattachement : la dernière campagne que leurs commandes ont touchée, ou "".
+function campagneDevinee(messages) {
+  const textes = messages.flatMap(m => (m.tool_calls || []).map(a => a.function.arguments || ""));
+  for (const t of textes.reverse()) {
+    const vues = [...t.matchAll(/\bpartie\.py\s+(?:campagne|reprendre)\s+["'\\]*([a-z0-9-]+)|\b(?:donnees|secrets)\/([a-z0-9-]+)\/([a-z0-9-]+)(?![a-z0-9.-])/g)]
+      .map(([, id, un, deux]) => id || (/^(scenarios|pnj|portraits|lieux|documents)$/.test(deux) ? un : deux));
+    if (vues.length) return vues.at(-1);
+  }
+  return "";
+}
+function rattacher(messages) {
+  if (messages.length) messages[0].campagne ??= campagneDevinee(messages);
+  return messages[0]?.campagne || "";
+}
+/** Met la conversation affichée de côté si la campagne ouverte n'est pas la sienne. Vrai si elle a changé. */
+function accorder() {
+  const id = campagneOuverte();
+  if (!id || enCours || !conversation.length || rattacher(conversation) === id) return false;
+  conversation[0].session ??= String(Date.now());
+  const ancienne = conversation, cote = lireCote().filter(m => m[0].session !== ancienne[0].session);
+  conversation = [];
+  garder();
+  try { localStorage[COTE] = JSON.stringify([...cote, ancienne]); }
+  catch {
+    conversation = ancienne;
+    garder();
+    statut("Plus de place dans ce navigateur pour mettre de côté l'autre conversation : supprime-en dans « Reprendre ».", true);
+    return false;
+  }
+  rangerConversations();
+  return true;
+}
+let rangement = Promise.resolve();
+/** Range avec leur campagne les conversations mises de côté. Celles qui n'en ont pas restent dans ce navigateur. */
+const rangerConversations = () => rangement = rangement.then(async () => {
+  if (!pret) return;  // au chargement de la page : relancé dès que le shell démarre
+  await pret;
+  for (const messages of lireCote()) {
+    const { campagne, session, archivee } = messages[0];
+    if (!campagne) continue;
+    try {
+      const dossier = (await dossierCampagne(campagne)).replace("/donnees/", "/secrets/") + "/.conversations";
+      const gardee = await shell.readFile(`${dossier}/${session}.b64`).then(decompresser).then(JSON.parse).catch(() => null);
+      // Déjà rangée, ou supprimée depuis un autre appareil : rien à écrire.
+      if (gardee ? gardee.messages.length < messages.length : !archivee) await ecrireArchive(messages, campagne, gardee?.fin || Number(session) || Date.now());
+      await shell.flush();
+      oublierCote(session);
+    } catch { /* campagne supprimée ou partie injoignable : elle reste de côté */ }
+  }
+}).catch(() => {});
+
+const enClair = messages => messages.filter(m => (m.role === "user" || m.role === "assistant") && m.content?.trim())
+  .map(m => `${m.role === "user" ? "Joueur" : "Hemji"} : ${sansSuggestion(m.content)}`);
+/** Une conversation neuve repart des fichiers ; la fin de la précédente évite un trou si des notes manquent. */
+async function finPrecedente(campagne) {
+  const avant = (await archives(campagne).catch(() => [])).find(a => a.derniere && a.session !== conversation[0].session
+    && (rattacher(a.messages) || campagne) === campagne);  // jamais les échanges d'une autre partie, rangés ici par erreur autrefois
+  const fin = avant && enClair(avant.messages).slice(-4).join("\n\n").slice(-4000);
+  return fin ? "Nouvelle conversation dans une campagne en cours. Commence par « python3 outils/memoire.py reprise » : les fichiers font foi. " +
+    `Voici, pour enchaîner sans trou, la fin de la conversation précédente (ne la récite pas) :\n\n${fin}` : "";
+}
 // Les conversations gardées de toutes les campagnes, la plus récente d'abord. `derniere` : la partie n'a pas avancé
 // dans une autre depuis, même supprimée (.supprimee garde la date de la plus récente qu'on a effacée).
-async function archives() {
+async function archives(seulement = "") {
   await pret;
-  const r = await executer("for f in secrets/*/*/.conversations/*.b64; do [ -f \"$f\" ] && echo \"$f\"; done; true");
+  await rangement;
+  const r = await executer(`for f in secrets/*/${seulement || "*"}/.conversations/*.b64; do [ -f "$f" ] && echo "$f"; done; true`);
   const effacees = new Map();
   const lues = await Promise.all(r.stdout.split("\n").filter(Boolean).map(async f => {
     try {
@@ -466,9 +705,13 @@ async function archives() {
     a.derniere = !vues.has(a.campagne) && a.fin >= (await effacees.get(a.campagne) || 0);
     vues.add(a.campagne);
   }
-  return triees;
+  if (seulement) return triees;
+  // Sans campagne, ou d'une campagne supprimée : dans ce navigateur seulement.
+  return [...triees, ...lireCote().map(messages => ({ session: messages[0].session, fin: Number(messages[0].session) || 0, messages,
+    campagne: "", titre: messages[0].titre || "Sans campagne", dossier: "", derniere: true }))];
 }
 async function supprimerArchive(a) {
+  if (!a.dossier) return oublierCote(a.session);
   const marque = `${a.dossier}/.supprimee`;
   const fin = Math.max(a.fin, Number(await shell.readFile(marque).catch(() => 0)) || 0);
   await shell.writeFile(marque, String(fin));
@@ -478,25 +721,84 @@ async function supprimerArchive(a) {
 }
 
 let enCours = null;
-async function envoyer(texte) {
-  enCours = new AbortController();
-  basculer(true);
-  conversation.push({ role: "user", content: texte });
-  conversation[0].session ??= String(Date.now());
-  suivre = true;
-  montrer(conversation.at(-1));
+let poids = 0;  // jetons lus par le modèle à sa dernière réponse
+const LOURDE = 60000, ENCORE = 30000;  // proposer une nouvelle conversation, puis le redire
+/** Hemji doit encore répondre : panne, arrêt, ou page fermée pendant sa réponse. */
+const sansReponse = () => conversation.length > 0 && !(conversation.at(-1).role === "assistant" && !conversation.at(-1).tool_calls);
+/** Sous la conversation : pourquoi Hemji n'a pas répondu, et de quoi reprendre où il en était. */
+function proposerReprise() {
+  if (!sansReponse()) return;
+  const panne = conversation.at(-1).panne;
+  const reprendre = el("button", { type: "button" }, panne === "" ? "Reprendre" : "Réessayer");
+  reprendre.onclick = () => envoyer(null);
+  fil.append(el("div", { class: "avis", role: "alert" },
+    el("p", {}, panne === "" ? "Réponse arrêtée." : "Hemji n'a pas pu finir sa réponse."),
+    panne ? el("p", { class: "discret" }, panne) : null,
+    panne === "" ? null : el("p", { class: "discret" }, "Ton message est gardé. Réessaie quand tu veux : Hemji reprendra où il en était."),
+    el("div", { class: "actions" }, reprendre)));
+}
+function proposerNouvelle() {
+  const tete = conversation[0];
+  if (!tete?.campagne || poids < (tete.alerte || LOURDE)) return;
+  tete.alerte = poids + ENCORE;
   garder();
+  const neuve = el("button", { type: "button" }, "Nouvelle conversation"), tard = el("button", { type: "button" }, "Plus tard");
+  const avis = el("div", { class: "avis" },
+    el("p", {}, "Cette conversation devient longue : Hemji répond plus lentement et coûte plus cher."),
+    el("p", { class: "discret" }, "Entre deux scènes, ouvres-en une nouvelle : la partie continue au même endroit."),
+    el("div", { class: "actions" }, neuve, tard));
+  neuve.onclick = () => nouvelle.click();
+  tard.onclick = () => avis.remove();
+  fil.append(avis);
+}
+/** Un appel d'outil sans réponse rendrait la conversation invalide pour le modèle. */
+function completer(raison) {
+  const faits = new Set(conversation.map(m => m.tool_call_id));
+  for (const a of conversation.findLast(m => m.role === "assistant")?.tool_calls || []) {
+    if (!faits.has(a.id)) conversation.push({ role: "tool", tool_call_id: a.id, content: raison });
+  }
+}
+/** Envoie le message du joueur ; sans texte, reprend la réponse interrompue. */
+async function envoyer(texte) {
+  if (enCours) return;
+  if (accorder() && texte === null) return afficherConversation();
+  if (texte === null && !sansReponse()) return;
+  fil.querySelectorAll(":scope > .avis").forEach(a => a.remove());
+  statut("");
+  enCours = new AbortController();
+  mesure = { appels: 0, lus: 0, ecrits: 0 };
+  garderEcran();
+  basculer(true);
+  const page = campagneOuverte();
+  if (conversation.length) delete conversation.at(-1).panne;
+  completer("Interrompu : la page a été fermée. Regarde ce qui a déjà été fait, puis relance si besoin.");
+  if (texte !== null) conversation.push({ role: "user", content: texte });
+  conversation[0].session ??= String(Date.now());
+  const campagne = rattacher(conversation) || (conversation[0].campagne = page);
+  suivre = true;
+  if (texte !== null) montrer(conversation.at(-1));
+  garder();
+  let panne = null;
   try {
     await pret;
+    // Hemji joue la campagne « active » : que ce soit celle de cette conversation.
+    if (campagne && await campagneActive() !== campagne) {
+      const r = await executer(`python3 -B outils/partie.py reprendre ${guillemets(campagne)}`);
+      if (r.exit_code) throw new Error(`Campagne non reprise : ${r.stderr.trim()}`);
+    }
     await rafraichirNotes();
     await rafraichirCombat();
     const consignes = await shell.readFile(`${ACCUEIL}/.claude/agents/hemji.md`);
-    const rappel = await rappeler(texte, enCours.signal);
+    // Une reprise garde le rappel déjà fait, et n'en refait pas au milieu d'une réponse.
+    const question = conversation.at(-1);
+    const neuf = question.role === "user" && !question.rappel;
+    const rappel = neuf ? await rappeler(question.content, enCours.signal) : "";
     const rattrapage = conversation[0].depassee ? "La partie a continué dans une autre conversation depuis le message précédent : " +
       "ce que tu lis plus haut peut être dépassé. Lance d'abord « python3 outils/memoire.py reprise » : les fichiers font foi." : "";
     delete conversation[0].depassee;
-    const tout = [rattrapage, rappel].filter(Boolean).join("\n\n");
-    if (tout) conversation.at(-1).rappel = tout;
+    const suite = neuf && campagne && conversation.length === 1 ? await finPrecedente(campagne) : "";
+    const tout = [rattrapage, suite, rappel].filter(Boolean).join("\n\n");
+    if (tout) question.rappel = [question.rappel, tout].filter(Boolean).join("\n\n");
     if (tout) montrerRappel(tout);
     await suivreDes();  // retient les jets déjà faits, pour n'animer que ceux de ce tour
     const derniere = await shell.readFile(`${ACCUEIL}/site/meneur-suggestion.md`).catch(() => "");
@@ -504,17 +806,28 @@ async function envoyer(texte) {
     const reponse = await boucle(await systeme(consignes, fin), conversation, OUTILS, enCours.signal);
     if (!parleHorsJeu()) proposer(suggestion(reponse) || await suggerer(enCours.signal));
   } catch (e) {
-    if (!enCours.signal.aborted) statut(e.message, true);
+    panne = enCours.signal.aborted ? "" : e.message;
   } finally {
-    // Un appel d'outil sans réponse rendrait la conversation invalide pour le modèle.
-    const dernier = conversation.at(-1);
-    if (dernier?.tool_calls) {
-      for (const a of dernier.tool_calls) conversation.push({ role: "tool", tool_call_id: a.id, content: "Interrompu par le joueur." });
+    completer(panne ? "Interrompu par une panne. Regarde ce qui a déjà été fait, puis relance si besoin." : "Interrompu par le joueur.");
+    if (panne !== null && sansReponse()) conversation.at(-1).panne = panne;
+    if (mesure.appels) { conversation.at(-1).mesure = mesure; montrerMesure(mesure); }
+    // Hemji a ouvert une autre campagne : elle commence ici, sans les échanges de la précédente (archivés avec elle).
+    const jouee = await campagneActive().catch(() => "");
+    const separer = Boolean(campagne && jouee && jouee !== campagne);
+    if (separer) {
+      conversation = conversation.slice(conversation.findLastIndex(m => m.role === "user"));
+      conversation[0].session = String(Date.now());
     }
     garder();
+    await garderErreurs(jouee);
     await archiver();
     enCours = null;
+    rendreEcran();
     basculer(false);
+    if (separer && page && campagneOuverte() === page) location.hash = jouee;
+    if (accorder() || separer) afficherConversation();
+    else if (sansReponse()) proposerReprise();
+    else proposerNouvelle();
     chargerGlossaire();  // nouveaux PNJ, lieux ou compétences de ce tour
   }
 }
@@ -837,12 +1150,13 @@ const nouvelle = el("button", { type: "button", title: "Nouvelle conversation (l
 const historique = el("button", { type: "button", title: "Reprendre une conversation précédente" }, "Reprendre");
 // Réglages rares dans un menu, pour garder l'en-tête sur une ligne.
 const caseCoulisses = el("input", { type: "checkbox" });
-const reglageCoulisses = el("label", { class: "bascule-coulisses", title: "Ajouter les commandes de Hemji et leurs sorties aux boîtes « En coulisses »" }, caseCoulisses, " Coulisses");
+const reglageCoulisses = el("label", { class: "bascule-coulisses", title: "Ajouter les commandes de Hemji et leurs sorties aux boîtes « En coulisses », et sous chaque réponse ce qu'elle a consommé" }, caseCoulisses, " Coulisses");
+const voirErreurs = el("button", { type: "button", title: "Commandes ratées et pannes de l'IA dans cette campagne, sans rien dévoiler de l'histoire" }, "Journal des erreurs");
 const reglages = el("details", { class: "reglages" },
   el("summary", { title: "Réglages", "aria-label": "Réglages" }, "⚙"),
   el("div", { class: "menu" },
     el("label", {}, "Parties gardées", choixStockage),
-    reglageCoulisses));
+    reglageCoulisses, voirErreurs));
 document.addEventListener("click", e => { if (!reglages.contains(e.target)) reglages.open = false; });
 const fermer = el("button", { type: "button", class: "fermer", "aria-label": "Fermer la conversation" }, "×");
 const activite = el("p", { class: "activite", role: "status", hidden: "" });
@@ -863,13 +1177,15 @@ const LONG = saisie.placeholder;
 function placer() {
   const menu = reglages.querySelector(".menu");
   if (petit.matches) {
-    menu.prepend(historique, nouvelle, choixModele);
+    menu.prepend(nouvelle, historique, choixModele);
     formulaire.prepend(reglages);
   } else {
     panneau.querySelector("header strong").after(historique, nouvelle, reglages);
     boutonHorsJeu.before(choixModele);
   }
   saisie.rows = petit.matches ? 1 : 3;
+  nouvelle.textContent = petit.matches ? "Nouvelle conversation" : "Nouvelle";
+  historique.textContent = petit.matches ? "Reprendre une conversation" : "Reprendre";
   boutonHorsJeu.textContent = petit.matches ? "HJ" : "Hors jeu";
   inviter();
 }
@@ -1041,6 +1357,7 @@ function ranger(element) {
 function montrerRappel(rappel) {
   ranger(el("details", { class: "outil rappel" }, el("summary", {}, el("b", {}, "rappel")), el("pre", {}, rappel)));
 }
+const montrerMesure = m => fil.append(el("p", { class: "mesure" }, decrireMesure(m)));
 function montrer(message, profondeur = 0) {
   const classe = profondeur ? " sous" : "";
   if (message.role === "user") {
@@ -1115,13 +1432,35 @@ function choisir(texte) {
   donnerFocus();
   if (souris.matches) saisie.select();
 }
+/** Conversation vide sur la page d'une campagne : en ouvrir une neuve, ou en reprendre une. */
+async function accueilCampagne(id) {
+  const la = () => !conversation.length && !listeOuverte && campagneOuverte() === id;
+  const neuve = el("button", { type: "button", class: "neuve" }, "Nouvelle conversation");
+  neuve.onclick = () => { if (!enCours) { fil.replaceChildren(); envoyer("Je reprends la partie."); } };
+  const titre = el("h3", {}, "Reprendre la partie"), attente = el("p", { class: "discret" }, "Recherche des conversations…");
+  suivre = false;
+  fil.replaceChildren(titre, neuve,
+    el("p", { class: "discret" }, "Hemji repart du résumé, des notes et des faits de la campagne : c'est plus léger, et la partie ne change pas."), attente);
+  fil.scrollTop = 0;
+  try {
+    await pret;
+    const nom = JSON.parse(await shell.readFile(`${await dossierCampagne(id)}/campagne.json`)).titre;
+    if (!la()) return;
+    titre.textContent = nom;
+    const cartes = (await archives(id)).map(carteArchive);
+    if (!la()) return;
+    if (cartes.length) attente.replaceWith(el("h3", {}, "Ou reprendre une conversation"), el("ul", { class: "conversations" }, ...cartes));
+    else attente.remove();
+  } catch { attente.remove(); }
+}
 async function accueil() {
+  if (campagneOuverte()) return accueilCampagne(campagneOuverte());
   const intro = el("p", { class: "discret" },
     "Dis bonjour à Hemji pour reprendre une partie, ou choisis un jeu pour en commencer une.");
   fil.replaceChildren(intro);
   let jeux = [];
   try { ({ jeux } = await json("/api/jeux")); } catch { return; }
-  if (conversation.length || listeOuverte || !jeux.length) return;
+  if (conversation.length || listeOuverte || campagneOuverte() || !jeux.length) return;
   const liste = el("div", { class: "jeux" });
   for (const j of jeux) {
     const carte = el("section", { class: "jeu" },
@@ -1180,6 +1519,7 @@ saisie.onkeydown = e => {
 };
 nouvelle.onclick = () => {
   if (enCours) return;
+  reglages.open = false;
   conversation = [];
   garder();
   afficherConversation();
@@ -1195,24 +1535,38 @@ function afficherConversation() {
   suivre = true;
   if (saisie.classList.contains("suggestion")) { saisie.value = ""; saisie.classList.remove("suggestion"); }
   if (!conversation.length) return accueil();
-  fil.replaceChildren();
-  conversation.forEach(m => montrer(m));
-  const dernier = conversation.at(-1);
-  if (dernier.role === "assistant" && !dernier.tool_calls && !parleHorsJeu()) proposer(suggestion(dernier.content));
+  toutMontrer();
   enBas();
 }
+function toutMontrer() {
+  // Hors de la page d'une campagne, dire de quelle partie il s'agit.
+  fil.replaceChildren(...(conversation[0].titre ? [el("p", { class: "discret" }, `Campagne : ${conversation[0].titre}`)] : []));
+  conversation.forEach(m => { montrer(m); if (m.mesure) montrerMesure(m.mesure); });
+  const dernier = conversation.at(-1);
+  if (dernier.role === "assistant" && !dernier.tool_calls && !parleHorsJeu()) proposer(suggestion(dernier.content));
+  if (!enCours) proposerReprise();
+}
+addEventListener("hashchange", () => {
+  // Changer de campagne, ou en quitter une sans conversation : l'accueil n'est plus le même.
+  const id = campagneOuverte(), change = id !== derniereOuverte;
+  derniereOuverte = id;
+  if (accorder() || (change && !conversation.length && !enCours && !listeOuverte)) afficherConversation();
+});
+let derniereOuverte = campagneOuverte();
 async function reprendre(archive) {
   if (enCours) return;
-  const actif = JSON.parse(await shell.readFile(`${ACCUEIL}/donnees/actif.json`).catch(() => "{}")).campagne;
-  if (archive.campagne !== actif) {
+  if (archive.campagne && archive.campagne !== await campagneActive()) {
     const r = await executer(`python3 -B outils/partie.py reprendre ${guillemets(archive.campagne)}`);
     if (r.exit_code) { statut(`Campagne non reprise : ${r.stderr.trim()}`, true); return; }
   }
-  if (location.hash.slice(1).split("/")[0] !== archive.campagne) location.hash = archive.campagne;
+  if (enCours) return;
   conversation = archive.messages;
+  Object.assign(conversation[0], { campagne: archive.campagne, session: archive.session, ...(archive.campagne ? { titre: archive.titre, archivee: true } : {}) });
+  if (campagneOuverte() !== archive.campagne) location.hash = archive.campagne;
   // Une autre conversation a fait avancer la partie depuis : Hemji relira la situation avant de répondre.
   if (!archive.derniere) conversation[0].depassee = true;
   garder();
+  if (!archive.campagne) oublierCote(archive.session);  // redevenue la conversation en cours
   afficherConversation();
   chargerGlossaire();
   donnerFocus();
@@ -1277,6 +1631,25 @@ async function ouvrirListe() {
   const liste = await listeArchives().catch(() => null);
   if (listeOuverte) attente.replaceWith(liste || el("p", { class: "discret" }, "Aucune conversation gardée. Elles le sont dès qu'une campagne est commencée."));
 }
+voirErreurs.onclick = async () => {
+  if (enCours) return;
+  listeOuverte = true;
+  reglages.open = false;
+  suivre = false;
+  const retour = el("button", { type: "button" }, conversation.length ? "Revenir à la conversation" : "Retour");
+  retour.onclick = afficherConversation;
+  const attente = el("p", { class: "discret" }, "Lecture du journal…");
+  fil.replaceChildren(el("h3", {}, "Journal des erreurs"), attente, retour);
+  fil.scrollTop = 0;
+  await pret;
+  const campagne = campagneOuverte() || conversation[0]?.campagne || await campagneActive();
+  const lignes = (campagne ? await lireErreurs(campagne).catch(() => []) : []).reverse()
+    .flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } })
+    .map(e => `${new Date(`${e.date}Z`).toLocaleString("fr-FR")}  ${e.outil}${e.commandes ? `, ${e.commandes.join(", ")}` : ""}\n  ${e.erreur}`);
+  if (!attente.isConnected) return;
+  if (lignes.length) attente.replaceWith(el("p", { class: "discret" }, "La plus récente d'abord."), el("pre", { class: "journal" }, lignes.join("\n")));
+  else attente.textContent = "Aucune erreur notée pour cette campagne.";
+};
 choixStockage.onchange = () => {
   if (enCours) return;
   localStorage[CLE + "stockage"] = choixStockage.value;
@@ -1291,11 +1664,8 @@ caseCoulisses.onchange = () => montrerCommandes(caseCoulisses.checked);
 montrerCommandes((localStorage[CLE + "coulisses"] ?? localStorage[CLE + "debug"]) === "1");  // « debug » : ancien nom
 choixModele.onchange = () => { localStorage[CLE + "modele"] = choixModele.value; };
 
-if (conversation.length) {
-  conversation.forEach(m => montrer(m));
-  const dernier = conversation.at(-1);
-  if (dernier.role === "assistant" && !dernier.tool_calls) proposer(suggestion(dernier.content));
-} else accueil();
+const ailleurs = accorder();  // le navigateur gardait la conversation d'une autre campagne
+if (conversation.length) toutMontrer();
 
 // Sans IA configurée, « Jouer » montre sur téléphone le plan ou la scène en entier (partie menée dans Claude Code).
 function sansIA(oui) {
@@ -1314,16 +1684,23 @@ json("/api/ia/modeles").then(({ modeles, defaut }) => {
   pret.then(() => statut(e.message, true), () => {});
 });
 pret = demarrer();
+if (!conversation.length) accueil();
+if (ailleurs || lireCote().length) rangerConversations();
 chargerGlossaire();
 // La même conversation a pu continuer sur un autre appareil : la version la plus longue l'emporte.
 pret.then(async () => {
   if (!conversation.length || enCours) return;
-  const gardee = (await archives()).find(a => a.session === conversation[0].session);
-  if (enCours || listeOuverte) return;
+  const campagne = rattacher(conversation);
+  if (!campagne) return;
+  const gardee = (await archives(campagne)).find(a => a.session === conversation[0]?.session);
+  if (enCours || listeOuverte || !conversation.length) return;
   if (gardee && gardee.messages.length > conversation.length) {
     conversation = gardee.messages;
     garder();
     afficherConversation();
-  } else if (!gardee && !conversation[0].archivee) await archiver();  // conversation d'avant cette sauvegarde
+  } else if (!gardee && !conversation[0].archivee) {  // conversation d'avant cette sauvegarde
+    await ecrireArchive(conversation, campagne, Number(conversation[0].session) || Date.now());
+    garder();
+  }
 }).catch(() => {});
 pret.catch(e => statut(`Le shell n'a pas démarré : ${e.message}`, true));

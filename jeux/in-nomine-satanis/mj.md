@@ -37,6 +37,18 @@ Détail et pages : `regles/univers.md`.
 
 **Dérives fréquentes** : le PJ tout-puissant que rien n'inquiète ; l'horreur gratuite sans humour ; le camp adverse absent ; un camp entièrement bon ou entièrement mauvais ; les anachronismes ; les emprunts à d'autres œuvres.
 
+## Scénarios
+
+Ce qu'on joue ici : **une mission**, confiée par un supérieur ou son contact, avec un but simple, un délai et des consignes absurdes. Elle tourne autour des humains, de leurs âmes et de leurs vices, et le camp d'en face s'en mêle.
+
+- **Démon** : corrompre, saboter, étouffer un scandale, récupérer un objet compromettant, doubler un collègue, rattraper une bourde, faire taire un renégat.
+- **Ange** : protéger quelqu'un, enquêter sur un miracle suspect ou un possédé, déjouer un complot démoniaque, sauver une âme malgré elle.
+- **Terrain** : la France de 2003, ses bureaux, boîtes de nuit, paroisses, supermarchés, plateaux de télévision. Le domaine du supérieur du PJ donne sa couleur à la mission.
+- **Complications** : la hiérarchie, la paperasse, l'entourage de l'hôte, un rival du même camp, la discrétion à tenir.
+- **Fin** : la mission est réussie ou ratée, puis vient le rapport. C'est lui qui ferme le scénario.
+
+**Hors sujet**, sauf si le joueur y va de lui-même : le polar ou le film de gangsters sans surnaturel, le complot mondial ou l'apocalypse, l'exploration des Marches pour elle-même, le mélodrame sans satire.
+
 ## Jauges
 
 `pf`, `pp`, `euros`. Exemple : `{"pf": -2, "pp": -3}`.

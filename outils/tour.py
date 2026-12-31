@@ -5,6 +5,8 @@
           --journal "Liane a volé l'arc du dormeur."               événement marquant, montré au joueur (répétable)
           --fait "Liane a l'arc du gobelin" gobelin,arc            fait connu du PJ, lu par le joueur, et ses sujets (répétable)
           --fait-cache "Le coffre est piégé" coffre                fait ignoré du PJ (répétable)
+          --objet "Le disque" "vinyle 30 cm, noir"                 nature d'un objet qui compte, à sa première apparition (répétable)
+          --etat-objet "Le disque" "fendu en deux"                 ce qui arrive à un objet déjà décrit ; remplace son état (répétable)
           --note "Discrétion 17 contre 6. Il ne s'est pas réveillé."   notes du chapitre, réservées au MJ (répétable)
           --objectif "Trouver la clef" "en cours"                  ajoute un objectif ou change son état : en cours, atteint, perdu
           --presents tobie,anselme                                 PNJ dans la scène ; "" si le PJ est seul
@@ -29,7 +31,7 @@ def sujets(texte):
     return [x.strip() for x in texte.split(",") if x.strip()]
 
 
-def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), objectifs=(), presents=None, duree=None):
+def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), objectifs=(), presents=None, duree=None, objets=(), etats=()):
     """Vérifie tout avant d'écrire : une erreur ne laisse pas un tour à moitié enregistré."""
     dossier = c.scenario()
     s = lire_json(dossier / "scenario.json")
@@ -38,6 +40,14 @@ def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), object
             raise Erreur("Un fait demande un texte et au moins un sujet : --fait \"Texte\" sujet1,sujet2.")
     if not all(x.strip() for x in [*journal, *notes]):
         raise Erreur("Texte vide dans --journal ou --note.")
+    noms = [memoire.cle_objet(nom) for nom, _ in objets]
+    for i, (nom, description) in enumerate(objets):
+        memoire.verifier_objet(c, nom, description)
+        if noms[i] in noms[:i]:
+            raise Erreur(f"Objet décrit deux fois : {nom}.")
+    for nom, etat in etats:
+        if not etat.strip() or not (memoire.cle_objet(nom) in noms or memoire.trouver_objet(c, nom)):
+            raise Erreur(f"--etat-objet demande un état et un objet déjà décrit (--objet) : « {nom} ».")
     corps = {}
     if scene:
         corps["scene"] = scene
@@ -68,6 +78,10 @@ def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), object
     for liste, connu in ((faits, True), (caches, False)):
         for texte, mots in liste:
             memoire.ajouter_fait(c, texte, sujets(mots), connu)
+    for nom, description in objets:
+        memoire.decrire_objet(c, nom, description)
+    for nom, etat in etats:
+        memoire.changer_objet(c, nom, etat)
     if notes:
         fichier = memoire.notes_du_chapitre(c, dossier, s)
         fichier.parent.mkdir(parents=True, exist_ok=True)
@@ -83,6 +97,8 @@ def principal(argv=None):
     p.add_argument("--journal", action="append", default=[])
     p.add_argument("--fait", nargs=2, action="append", default=[], metavar=("TEXTE", "SUJETS"))
     p.add_argument("--fait-cache", nargs=2, action="append", default=[], metavar=("TEXTE", "SUJETS"))
+    p.add_argument("--objet", nargs=2, action="append", default=[], metavar=("NOM", "DESCRIPTION"))
+    p.add_argument("--etat-objet", nargs=2, action="append", default=[], metavar=("NOM", "ETAT"))
     p.add_argument("--note", action="append", default=[])
     p.add_argument("--objectif", nargs=2, action="append", default=[], metavar=("TEXTE", "ETAT"))
     p.add_argument("--presents")
@@ -91,7 +107,7 @@ def principal(argv=None):
     if not any(v is not None and v != [] for v in vars(a).values()):
         p.error("rien à enregistrer.")
     c = Campagne("active")
-    for m in enregistrer(c, a.scene, a.journal, a.fait, a.fait_cache, a.note, a.objectif, a.presents, a.temps):
+    for m in enregistrer(c, a.scene, a.journal, a.fait, a.fait_cache, a.note, a.objectif, a.presents, a.temps, a.objet, a.etat_objet):
         print(">>", m)
     print("Enregistré.")
     # Un combat ouvert est normal en cours de partie.

@@ -20,6 +20,7 @@ Configuration, par l'environnement :
 """
 import argparse
 import base64
+import http.client
 import io
 import json
 import os
@@ -42,7 +43,7 @@ RACINES = ("donnees", "secrets")  # sous /home/user, comme dans les dossiers de 
 def _racines():
     return dict(zip(RACINES, dossiers()))
 # Ce que le meneur lit sans le modifier : ni livres scannés, ni tests, ni caches.
-BASE = ["CLAUDE.md", ".claude/agents", "outils", "site/serveur.py", "site/meneur.md", "site/meneur-suggestion.md", "jeux"]
+BASE = ["CLAUDE.md", ".claude/agents", "outils", "site/serveur.py", "site/meneur.md", "site/meneur-suggestion.md", "site/subagent.md", "jeux"]
 EXCLUS_BASE = (".pdf", ".zip", ".pyc")
 VERROU = threading.Lock()
 _base = {}  # {liste des fichiers: archive} : deux comptes peuvent avoir droit à des jeux différents
@@ -50,9 +51,10 @@ BASES_GARDEES = 4
 
 
 class Refus(Exception):
-    def __init__(self, code, message):
+    """`details` part avec le message : « reessayer » (panne passagère), « attente » (secondes demandées par l'IA)."""
+    def __init__(self, code, message, **details):
         super().__init__(message)
-        self.code = code
+        self.code, self.details = code, details
 
 
 class _SansRedirection(urllib.request.HTTPRedirectHandler):
@@ -279,6 +281,10 @@ def _modele_defaut():
     return r.get("ia_modele") if r.get("ia_url") or r.get("ia_modele") else os.environ.get("HEMJI_IA_MODELE")
 
 
+# Pannes passagères : le site réessaie seul. Au-delà de 520, celles d'un relais comme Cloudflare.
+PASSAGERES = {408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 529}
+
+
 def _api(methode, chemin, corps=None, delai=300):
     url, cle, _ = _config()
     requete = urllib.request.Request(url + chemin, method=methode,
@@ -299,10 +305,16 @@ def _api(methode, chemin, corps=None, delai=300):
         try:
             message = json.loads(texte)["error"]["message"]
         except (ValueError, KeyError, TypeError):
-            message = texte[:500]
-        raise Refus(502, f"L'IA a répondu HTTP {e.code} : {message}")
-    except (urllib.error.URLError, TimeoutError) as e:
-        raise Refus(502, f"IA injoignable : {getattr(e, 'reason', e)}")
+            # Un relais en panne répond par une page web : rien à y lire.
+            message = str(e.reason) if texte.lstrip().startswith("<") or not texte.strip() else texte[:500]
+        attente = e.headers.get("Retry-After") or ""
+        raise Refus(502, f"L'IA a répondu HTTP {e.code} : {message}", reessayer=e.code in PASSAGERES,
+                    **({"attente": int(attente)} if attente.isdigit() else {}))
+    except (OSError, http.client.HTTPException) as e:
+        raison = getattr(e, "reason", e)
+        if isinstance(raison, TimeoutError):  # déjà des minutes d'attente : au joueur de décider
+            raise Refus(502, "L'IA n'a pas répondu à temps.")
+        raise Refus(502, f"IA injoignable : {raison}", reessayer=True)
 
 
 def modeles():

@@ -203,5 +203,55 @@ class Tour(Base):
             tour.principal([])
 
 
+
+class Fil(Base):
+    """Objets décrits une fois, fins marquées."""
+    def test_objet(self):
+        tour.enregistrer(self.c, objets=[("Le disque", "vinyle noir, sans étiquette")])
+        for n in range(35):
+            memoire.ajouter_fait(self.c, f"Le disque a bougé {n} fois", ["disque"], True)
+        texte = memoire.reprise(self.c)
+        self.assertIn("## Objets importants", texte)
+        self.assertIn("Le disque : vinyle noir", texte)            # au-delà des trente derniers faits
+        self.assertIn("vinyle noir", memoire.rappeler(self.c, "Je prends le disque", {}, 2))
+        with self.assertRaisesRegex(Erreur, "déjà décrit.*vinyle"):
+            tour.enregistrer(self.c, scene="Changée", objets=[("disque", "CD-ROM")])
+        self.assertEqual(lire_json(self.c.scenario() / "scenario.json")["scene"], "")   # rien d'écrit à moitié
+        # Il évolue : l'état se remplace, la nature reste.
+        tour.enregistrer(self.c, etats=[("disque", "fendu")])
+        tour.enregistrer(self.c, etats=[("Le disque", "recollé, un numéro au feutre")])
+        f = memoire.trouver_objet(self.c, "disque")
+        self.assertEqual(f["texte"], "Le disque : vinyle noir, sans étiquette. État : recollé, un numéro au feutre.")
+        self.assertEqual(len(f["anciens"]), 2)
+        tour.enregistrer(self.c, objets=[("La lettre", "vélin")], etats=[("La lettre", "déchirée")])
+        with self.assertRaisesRegex(Erreur, "déjà décrit"):
+            tour.enregistrer(self.c, scene="Changée", etats=[("La bague", "tordue")])
+        self.assertEqual(lire_json(self.c.scenario() / "scenario.json")["scene"], "")
+        with self.assertRaisesRegex(Erreur, "deux fois"):
+            tour.enregistrer(self.c, objets=[("La clef", "fer"), ("clef", "or")])
+
+    def test_fin(self):
+        fin = "Tous les objectifs sont réglés"
+        self.assertFalse([x for x in memoire.controler(self.c) if x.startswith(fin)])
+        tour.enregistrer(self.c, objectifs=[("Trouver la clef", "atteint")])
+        self.assertTrue([x for x in memoire.controler(self.c) if x.startswith(fin)])
+        with self.assertRaisesRegex(Erreur, "récit.*résumé"):
+            partie.clore(self.c)
+        self.assertEqual(self.c.lire()["scenario"], "s1")
+        dossier = self.c.scenario()
+        (dossier / "chroniques").mkdir()
+        (dossier / "chroniques/chapitre-01.md").write_text("# Un", encoding="utf-8")
+        commun.ecrire_json(dossier / "scenario.json", {**lire_json(dossier / "scenario.json"), "resume": "Fini."})
+        partie.clore(self.c)
+        self.assertIsNone(self.c.lire()["scenario"])
+        partie.creer_scenario(self.c, "s2", "Second")
+        partie.clore(self.c, "abandonné")
+
+    def test_enjeu(self):
+        (self.c.secrets / "scenarios/s1/scenario.md").write_text("# Titre\n**Enjeu** : sauver le phare.\n", encoding="utf-8")
+        self.assertIn("Enjeu : sauver le phare. (SECRET", memoire.reprise(self.c))
+        self.assertIn("Enjeu : sauver le phare.", memoire.rappeler(self.c, "Je marche", {}, 5))
+
+
 if __name__ == "__main__":
     unittest.main()

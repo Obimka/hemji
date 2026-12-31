@@ -37,6 +37,17 @@ Détail : `regles/univers.md`.
 
 **Dérives fréquentes** : la fantasy héroïque (donjon, trésor, seigneur du mal) ; le loufoque sans conséquence ; la chaîne de combats, que ce système rend vite mortels ; oublier fatigue, faim, météo et prix ; expliquer le rêve au lieu de le laisser troubler ; emprunter elfes, nains et orques à d'autres jeux ; reprendre les personnages d'exemple du livre.
 
+## Scénarios
+
+Ce qu'on joue ici : **une étape de voyage**. Le voyageur arrive quelque part, une coutume ou un petit malheur l'y retient, et il finit par repartir.
+
+- **Accroches** : une auberge complète, un objet perdu, une loi locale ridicule prise très au sérieux, un service rendu qui tourne mal, une rencontre, une déchirure.
+- **Moteur** : les gens et leurs manies. L'enjeu est petit et compte énormément pour eux.
+- **Peur** : rarement, une seule par scénario, bien préparée (nécropole, entité).
+- **Fin** : l'affaire est réglée, ou on la fuit, et on reprend la route avec un souvenir.
+
+**Hors sujet**, sauf si le joueur y va de lui-même : la guerre, la quête du monde à sauver, la politique des royaumes, le donjon à vider.
+
 ## Un joueur seul
 
 - Un combat à un contre un est déjà dangereux. À deux contre un, prévois une issue visible : fuite, marchandage, porte, orage.

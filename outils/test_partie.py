@@ -143,9 +143,9 @@ class Partie(unittest.TestCase):
         avant = mj.read_bytes() if mj.exists() else None
         try:
             mj.write_text("# Guide\n\n## À lire\n\nTout.\n\n## Ton\n\nGrave.\n\n## Cadre\n\nPas de poudre.\n\n"
-                          "### Détail\n\nNi moteur.\n\n## Dés\n\nd6\n", encoding="utf-8")
+                          "### Détail\n\nNi moteur.\n\n## Scénarios\n\nUne quête.\n\n## Dés\n\nd6\n", encoding="utf-8")
             texte = memoire.cadre(self.c)
-            for attendu in ("Grave.", "Pas de poudre.", "Ni moteur.", "Ton : sombre", "araignées"):
+            for attendu in ("Grave.", "Pas de poudre.", "Ni moteur.", "Une quête.", "Ton : sombre", "araignées"):
                 self.assertIn(attendu, texte)
             for absent in ("Tout.", "d6"):
                 self.assertNotIn(absent, texte)

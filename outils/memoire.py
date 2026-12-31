@@ -5,6 +5,10 @@
   memoire.py chercher MOT…                    tout ce qui est établi sur un sujet, règles comprises
   memoire.py fait "Le duc boite" --sujets duc,blessure [--connu]
                                               inscrit un fait ; --connu si le PJ le sait
+  memoire.py objet "Le disque" "vinyle 30 cm, noir, sans étiquette"
+                                              dit ce qu'est un objet qui compte
+  memoire.py objet "Le disque" --etat "fendu, un numéro écrit au feutre"
+                                              ce qui lui est arrivé : remplace l'état précédent, gardé en mémoire
   memoire.py appris N                         le PJ apprend le fait N
   memoire.py corriger N "Nouveau texte"       corrige un fait, en gardant l'ancien
   memoire.py controle                         contrôle de fin de scène
@@ -55,6 +59,49 @@ def ajouter_fait(c, texte, sujets, connu):
                   "date": maintenant().isoformat(timespec="seconds"), "moment": (temps.presenter(c) or {}).get("texte")})
     ecrire_json(fichier_faits(c), faits)
     return faits[-1]
+
+
+OBJET = "objet"   # sujet des faits qui décrivent un objet
+
+
+def objets(c):
+    return [f for f in lire_faits(c) if OBJET in f["sujets"]]
+
+
+def cle_objet(nom):
+    """« Le disque » et « disque » désignent le même objet."""
+    return re.sub(r"^(le|la|les|un|une|des)\s+|^l'", "", simplifier(nom).strip())
+
+
+ETAT = " État : "
+
+
+def trouver_objet(c, nom):
+    return next((f for f in objets(c) if cle_objet(f["texte"].split(" : ")[0]) == cle_objet(nom)), None)
+
+
+def verifier_objet(c, nom, description):
+    """Ce qu'est l'objet ne se redécrit pas ; ce qui lui arrive passe par son état."""
+    if not nom.strip() or not description.strip():
+        raise Erreur("Un objet demande un nom et une description.")
+    if f := trouver_objet(c, nom):
+        raise Erreur(f"Objet déjà décrit, et cela fait foi : {ligne_fait(f)}. S'il a changé dans l'histoire (cassé, écrit, réparé…) : "
+                     f"memoire.py objet \"{nom.strip()}\" --etat \"…\". Si la description était fausse : memoire.py corriger {f['n']} \"{nom.strip()} : …\".")
+
+
+def decrire_objet(c, nom, description):
+    verifier_objet(c, nom, description)
+    return ajouter_fait(c, f"{nom.strip()} : {description.strip().rstrip('.')}.", [OBJET, cle_objet(nom)], True)
+
+
+def changer_objet(c, nom, etat):
+    """L'objet évolue : sa nature reste, son état est remplacé (l'ancien texte est gardé)."""
+    f = trouver_objet(c, nom)
+    if not f:
+        raise Erreur(f"Objet pas encore décrit : {nom}. D'abord : memoire.py objet \"{nom}\" \"ce que c'est\".")
+    if not etat.strip():
+        raise Erreur("L'état d'un objet demande un texte.")
+    return modifier_fait(c, f["n"], texte=f"{f['texte'].split(ETAT)[0]}{ETAT}{etat.strip().rstrip('.')}.")
 
 
 def modifier_fait(c, n, **champs):
@@ -135,6 +182,13 @@ def notes_du_chapitre(c, dossier, s):
     return c.secrets / "scenarios" / dossier.name / "notes" / f"chapitre-{n:02d}.md"
 
 
+def enjeu(c, dossier):
+    """La ligne « Enjeu : … » de la préparation du scénario."""
+    f = c.secrets / "scenarios" / dossier.name / "scenario.md"
+    lignes = f.read_text(encoding="utf-8").splitlines() if f.is_file() else []
+    return next((x.strip().replace("*", "")[:300] for x in lignes if re.match(r"[\s*#-]*enjeu\b", x, re.I)), "")
+
+
 def reprise(c):
     d, l = c.lire(), []
     cadre = d.get("cadre") or {}
@@ -169,6 +223,8 @@ def reprise(c):
         l += [f"- Objectif ({o.get('etat', 'en cours')}) : {o['texte']}" for o in s.get("objectifs", [])]
         if (dossier / "combat.json").exists():
             l.append("COMBAT EN COURS : lancer « combat.py ».")
+        if but := enjeu(c, dossier):
+            l.append(f"{but} (SECRET : préparation)")
         presents = [f for x in sorted((c.donnees / "pnj").glob("*.json")) if d["scenario"] in (f := lire_json(x)).get("scenarios", [])]
         if presents:
             l += ["", "## PNJ rencontrés dans ce scénario",
@@ -182,6 +238,8 @@ def reprise(c):
         instant = temps.horloge(c)["instant"]
         l += ["", "## Échéances", *(f"- [{'visible' if p else 'SECRET'}] {temps.en_clair(e['instant'] - instant)} : {e['texte']} ({e['id']})"
                                     for e, p in sorted(echeances, key=lambda x: x[0]["instant"]))]
+    if choses := objets(c):
+        l += ["", "## Objets importants (leur nature reste, leur état évolue)", *map(ligne_fait, choses)]
     faits = lire_faits(c)
     if faits:
         l += ["", f"## Faits établis (les 30 derniers sur {len(faits)})", *map(ligne_fait, faits[-30:])]
@@ -200,7 +258,7 @@ def cadre(c):
     garder = False
     for ligne in mj.read_text(encoding="utf-8").splitlines() if mj.is_file() else []:
         if ligne.startswith(("# ", "## ")):
-            garder = ligne.strip().lower() in ("## ton", "## cadre")
+            garder = ligne.strip().lower() in ("## ton", "## cadre", "## scénarios")
         if garder:
             l.append(ligne)
     voulu = d.get("cadre") or {}
@@ -210,6 +268,10 @@ def cadre(c):
 
 
 # ---------- Contrôle ----------
+REGLES_FIN = ("Tous les objectifs sont réglés : c'est une fin. Joue la scène de conclusion, puis suis « Fin de chapitre » ou « Fin de "
+              "scénario ». N'enchaîne pas sur une autre intrigue. Si l'histoire continue vraiment, inscris l'objectif suivant.")
+
+
 def noms_secrets(c):
     """Noms que le joueur ne devrait lire nulle part."""
     for dossier in ("pnj", "lieux"):
@@ -250,6 +312,12 @@ def controler(c):
         return pb
     dossier = c.scenario()
     s = lire_json(dossier / "scenario.json")
+    buts = s.get("objectifs") or []
+    if buts and all((o.get("etat") or "en cours") != "en cours" for o in buts):
+        pb.append(REGLES_FIN)
+    n = (s.get("chapitre") or {}).get("numero") or 1
+    if n > 1 and not (dossier / "chroniques" / f"chapitre-{n - 1:02d}.md").exists():
+        pb.append(f"Chapitre {n - 1} sans récit : le faire écrire par le chroniqueur.")
     pb += [f"« {k} » est vide sur le site." for k in ("lieu", "scene", "objectifs") if not s.get(k)]
     if (dossier / "combat.json").exists():
         pb.append(f"Combat encore ouvert : {combat.Combat(c).d['titre']}.")
@@ -275,7 +343,8 @@ REVOIR_APRES = 12      # messages avant de redonner la même fiche
 NOTER_APRES = 8        # messages sans note ni fait avant de le signaler
 NOTER_ENCORE = 4       # puis tous les N messages
 CAP_TOUS_LES = 5       # messages entre deux rappels de la façon de mener
-CAP = ("- Cap : le joueur va où il veut. Tends-lui des perches vers le scénario quand c'est naturel, sans le forcer. Un jet lancé tient, une réussite aussi ; "
+CAP = ("- Cap : le joueur va où il veut. Tends-lui des perches vers le scénario quand c'est naturel, sans le forcer. "
+       "Toi, n'ouvre pas d'intrigue étrangère à l'enjeu et aux scénarios de ce jeu. Un jet lancé tient, une réussite aussi ; "
        "aucun obstacle inventé après coup. Objets, armes, véhicules et métiers sont ceux de l'univers ({jeu}), "
        "au niveau technique du lieu où se trouve le PJ.")
 COMMUNS = set("frere soeur pere mere maitre maitresse madame monsieur mademoiselle dame seigneur sire baron baronne comte "
@@ -388,6 +457,7 @@ def rappeler(c, message, etat, echange):
     sujets = mots | {m for x in fiches for m in x[3]}
     faits = [f for f in reversed(lire_faits(c)) if nouveau(f"fait/{f['n']}")
              and any(m in sujets and len(m) > 2 and m not in COMMUNS for s in f["sujets"] for m in re.findall(r"\w+", simplifier(s)))]
+    faits.sort(key=lambda f: OBJET not in f["sujets"])  # d'abord ce qu'est l'objet, puis ce qui lui est arrivé
     lignes, taille = [], 0
     for cle, ligne in ([(x[0], presenter_fiche(x[1], x[2])) for x in fiches]
                        + [(f"fait/{f['n']}", "- Fait " + ligne_fait(f)) for f in faits[:FAITS_MAX]]):
@@ -401,7 +471,7 @@ def rappeler(c, message, etat, echange):
     if not (dossier / "combat.json").exists():
         alertes = controler(c)
         # L'état est écrit hors de secrets/ : une alerte n'y figure que par son empreinte.
-        graves = {hashlib.sha256(x.encode()).hexdigest()[:16]: x for x in alertes if x.startswith(("FUITE", "Échéance passée"))}
+        graves = {hashlib.sha256(x.encode()).hexdigest()[:16]: x for x in alertes if x.startswith(("FUITE", "Échéance passée", "Tous les objectifs"))}
         graves = dict([(h, x) for h, x in graves.items() if h not in dits][:3])
         dits.update({h: echange for h in graves})
         lignes += [f"- À traiter : {x}" for x in graves.values()]
@@ -410,7 +480,8 @@ def rappeler(c, message, etat, echange):
             lignes.append(f"- {retard} messages sans note ni fait inscrit. Si du nouveau a été établi (nom, promesse, prix, lien, "
                           "lieu), inscris-le avant de raconter, sans le dire au joueur. Sinon, ne fais rien.")
     if echange % CAP_TOUS_LES == 0:
-        lignes.append(CAP.format(jeu=c.jeu.manifeste["nom"]))
+        but = enjeu(c, dossier)
+        lignes.append(CAP.format(jeu=c.jeu.manifeste["nom"]) + (f"\n- {but} (SECRET)" if but else ""))
     return "\n".join([*gestes, *([EN_TETE, *lignes] if lignes else []), *regles_du_message(c, message, dits, echange, nouveau)])
 
 
@@ -452,6 +523,10 @@ def principal():
     s.add_argument("texte")
     s.add_argument("--sujets", required=True, help="mots-clés séparés par des virgules")
     s.add_argument("--connu", action="store_true", help="le PJ le sait")
+    s = sp.add_parser("objet")
+    s.add_argument("nom")
+    s.add_argument("description", nargs="?", help="nature, matière, taille, couleur, marque : ce que le PJ en voit")
+    s.add_argument("--etat", help="ce qui lui est arrivé, en entier : remplace l'état précédent")
     sp.add_parser("appris").add_argument("n", type=int)
     s = sp.add_parser("corriger")
     s.add_argument("n", type=int)
@@ -488,6 +563,14 @@ def principal():
                   "si le sujet touche à l'univers officiel, vérifier avec livre.py ou page_livre.py. Sinon, inventer, puis l'inscrire comme fait.")
     elif a.cmd == "fait":
         print(ligne_fait(ajouter_fait(c, a.texte, [x.strip() for x in a.sujets.split(",") if x.strip()], a.connu)))
+    elif a.cmd == "objet":
+        if a.description is None and a.etat is None:
+            raise Erreur("Donner la description de l'objet, ou --etat.")
+        if a.description is not None:
+            f = decrire_objet(c, a.nom, a.description)
+        if a.etat is not None:
+            f = changer_objet(c, a.nom, a.etat)
+        print(ligne_fait(f))
     elif a.cmd == "appris":
         print(ligne_fait(modifier_fait(c, a.n, connu=True)))
     elif a.cmd == "corriger":

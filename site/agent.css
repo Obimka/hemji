@@ -90,6 +90,11 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
 #meneur .conversations .question .actions { display: flex; gap: .5rem; }
 #meneur .conversations .danger { background: var(--echec); border-color: var(--echec); color: #1a0806; font-weight: 600; }
 #meneur .conversation strong { font: 600 1rem var(--recit); }
+#meneur .avis { padding: .6rem .8rem; border: 1px solid var(--trait); border-left: 3px solid var(--accent); border-radius: 4px; font-size: .9rem; }
+#meneur .avis p { margin: 0 0 .4rem; overflow-wrap: anywhere; }
+#meneur .avis .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+#meneur .avis button { margin: 0; }
+#meneur .journal { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
 #meneur .fil { gap: .9rem; }
 #meneur .joueur { align-self: flex-end; max-width: 85%; padding: .5rem .85rem; border-radius: 12px 12px 3px 12px;
   background: color-mix(in srgb, var(--accent) 13%, var(--panneau)); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
@@ -151,7 +156,8 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
 #meneur .sous { margin-left: 1rem; opacity: .85; }
 
 /* Les commandes du shell ne se montrent qu'avec le réglage « Coulisses ». */
-#meneur:not(.commandes) :is(.outil, .sous), #meneur:not(.commandes) .coulisses:not(:has(> .note:not(.sous))) { display: none; }
+#meneur .mesure { margin: 0; font-size: .75rem; color: var(--discret); }
+#meneur:not(.commandes) :is(.outil, .sous, .mesure), #meneur:not(.commandes) .coulisses:not(:has(> .note:not(.sous))) { display: none; }
 #meneur .outil { font-size: .8rem; color: var(--discret); border-left: 2px solid var(--trait); padding-left: .6rem; }
 #meneur .outil.echec { border-color: var(--echec); }
 #meneur .outil summary { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

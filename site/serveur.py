@@ -574,7 +574,7 @@ class Requete(BaseHTTPRequestHandler):
             self.close_connection = True
             self.json(e.code, e.corps)
         except (meneur.Refus, comptes.Refus) as e:
-            self.json(e.code, {"erreur": str(e)})
+            self.json(e.code, {"erreur": str(e), **getattr(e, "details", {})})
         except (OSError, ValueError) as e:
             self.json(500, {"erreur": f"Écriture impossible : {e}"})
 

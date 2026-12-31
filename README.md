@@ -68,7 +68,12 @@ Toute API compatible OpenAI convient (`HEMJI_IA_MODELES` limite la liste des mod
 
 - **Où garder les parties** (menu ⚙) : sur le serveur (`donnees/` et `secrets/`), dans ce navigateur, ou dans un dossier Nextcloud (`HEMJI_NEXTCLOUD_URL`, `HEMJI_NEXTCLOUD_UTILISATEUR`, `HEMJI_NEXTCLOUD_MOT_DE_PASSE` avec un mot de passe d'application, `HEMJI_NEXTCLOUD_DOSSIER`).
 - Les dialogues se distinguent du récit, avec le portrait de qui parle quand le personnage est connu.
-- Une ligne dit ce que fait Hemji (« lance les dés… »). Ses notes sont dans les boîtes « En coulisses », fermées au départ ; **Coulisses** (menu ⚙) y ajoute ses commandes. Elles peuvent dévoiler l'intrigue.
+- Une ligne dit ce que fait Hemji (« lance les dés… »). Ses notes sont dans les boîtes « En coulisses », fermées au départ ; **Coulisses** (menu ⚙) y ajoute ses commandes, qui peuvent dévoiler l'intrigue, et affiche sous chaque réponse ce qu'elle a consommé : appels à l'IA, jetons lus (dont en cache, moins chers) et écrits.
+- Une conversation appartient à sa campagne : ouvrir une autre campagne met la première de côté, et propose d'en commencer une nouvelle ou d'en reprendre une. **Nouvelle conversation** (menu ⚙ sur téléphone) allège ce que l'IA relit à chaque réponse : Hemji repart des fichiers de la partie et des derniers échanges.
+- Si l'IA tombe en panne (erreur 502, connexion perdue…), le site réessaie trois fois, puis s'arrête et propose **Réessayer**. Le message est gardé, et Hemji reprend où il en était, même après avoir fermé la page.
+- Les anciennes sorties d'outils sont raccourcies avant d'être renvoyées à l'IA. Quand la conversation devient tout de même longue, le site propose d'en ouvrir une nouvelle.
+- L'écran du téléphone reste allumé pendant que Hemji répond, si le navigateur le permet (site en https).
+- **Journal des erreurs** (menu ⚙) : commandes ratées et pannes de l'IA dans la campagne, sans noms ni citations (`secrets/JEU/CAMPAGNE/.conversations/erreurs.jsonl`).
 - « Reprendre » rouvre une conversation précédente, ou la supprime (la partie, elle, ne change pas). Elles sont gardées avec la campagne (`secrets/JEU/CAMPAGNE/.conversations/`), et se retrouvent donc sur un autre appareil.
 - L'interrupteur « Hors jeu » permet de parler à Hemji sans faire agir le personnage, tant qu'il est allumé.
 - Hemji propose une action dans le champ de saisie ; les dés roulent sur la page ; le texte hors jeu et les rappels de règles sont mis à part.

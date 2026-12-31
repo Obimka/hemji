@@ -5,7 +5,7 @@ Un jeu est un dossier `jeux/identifiant/`. Hemji, les outils et le site s'y adap
 | Fichier | Rôle | |
 |---|---|---|
 | `jeu.json` | Manifeste : nom, jauges, forme de la fiche, couleurs, style des portraits, livres, carte | obligatoire |
-| `mj.md` | Pour Hemji : quoi lire, ton, jauges, commandes de dés, expérience. Garder une section « Ton », lue aussi par le chroniqueur, et une section « Cadre » : ce que l'univers permet, et les dérives à éviter | obligatoire |
+| `mj.md` | Pour Hemji : quoi lire, ton, jauges, commandes de dés, expérience. Garder une section « Ton », lue aussi par le chroniqueur, une section « Cadre » : ce que l'univers permet, et les dérives à éviter, et une section « Scénarios » : ce qu'on joue d'ordinaire dans ce jeu, comment cela finit, et ce qui est hors sujet. Ces trois sections sont rappelées à Hemji à chaque réponse | obligatoire |
 | `regles/` | Règles rédigées à partir du livre | conseillé |
 | `livres/LIVRE/PAGE.md` | Texte des livres, un fichier par page (`047.md`, numéro imprimé), cherché et lu par `outils/livre.py` (voir plus bas) | facultatif |
 | `jeu.py` | Dés et contrôles propres au jeu | facultatif |

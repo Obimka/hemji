@@ -464,6 +464,54 @@ class Site(unittest.TestCase):
             ia.server_close()
             shutil.rmtree(dossier, ignore_errors=True)
 
+    def test_consignes_sans_claude_code(self):
+        """Les passages « claude-code » de hemji.md sont fermés, et le site n'en garde pas de trace (agent.js, sansEntete)."""
+        import re
+        texte = (RACINE / ".claude/agents/hemji.md").read_text(encoding="utf-8")
+        reste = re.sub(r"<!-- claude-code -->.*?<!-- /claude-code -->", "", re.sub(r"^---\n.*?\n---\n", "", texte, flags=re.S), flags=re.S)
+        for mot in ("claude-code", "/jouer", "curl", "page_livre", "127.0.0.1", "uvre l'image"):
+            self.assertNotIn(mot, reste)
+
+    def test_pannes_de_l_ia(self):
+        """Une panne passagère se dit « à réessayer » ; une erreur de demande, non. La page web d'un relais n'est pas montrée."""
+        import meneur
+        from http.server import BaseHTTPRequestHandler
+        cas = [(502, "<html>Bad gateway</html>", None), (429, '{"error": {"message": "Trop de demandes"}}', "7"),
+               (400, '{"error": {"message": "Demande incorrecte"}}', None), (200, None, None)]
+
+        class IA(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                code, corps, attente = cas[IA.n]
+                self.send_response(code)
+                if attente:
+                    self.send_header("Retry-After", attente)
+                self.send_header("Content-Length", str(len(corps or "") or 50))  # le dernier est coupé en route
+                self.end_headers()
+                self.wfile.write((corps or "{").encode())
+
+            def log_message(self, *_):
+                pass
+        ia = ThreadingHTTPServer(("127.0.0.1", 0), IA)
+        threading.Thread(target=ia.serve_forever, daemon=True).start()
+        vrai, meneur._config = meneur._config, lambda: (f"http://127.0.0.1:{ia.server_address[1]}", "", [])
+        vus = []
+        try:
+            for IA.n in range(len(cas)):
+                with self.assertRaises(meneur.Refus) as refus:
+                    meneur.discuter({"model": "m", "messages": []})
+                vus.append((str(refus.exception), refus.exception.details))
+            ia.shutdown()
+            ia.server_close()
+            with self.assertRaises(meneur.Refus) as refus:
+                meneur.discuter({"model": "m", "messages": []})
+            self.assertTrue(refus.exception.details["reessayer"])
+        finally:
+            meneur._config = vrai
+        self.assertEqual([d["reessayer"] for _, d in vus], [True, True, False, True])
+        self.assertEqual(vus[1][1]["attente"], 7)
+        self.assertNotIn("<html>", vus[0][0])
+
     def test_reflexion_du_modele(self):
         """« reflexion » : false ne coupe la réflexion que chez DeepSeek, et n'est jamais transmis tel quel."""
         import meneur
@@ -582,6 +630,7 @@ class Site(unittest.TestCase):
         noms = tarfile.open(fileobj=io.BytesIO(corps)).getnames()
         self.assertIn("outils/commun.py", noms)
         self.assertIn("site/meneur.md", noms)
+        self.assertIn("site/subagent.md", noms)
         self.assertNotIn("outils/test_site.py", noms)
         self.assertFalse([n for n in noms if n.endswith(".pdf") or "__pycache__" in n])
         self.assertIn("wasm-unsafe-eval", entetes["Content-Security-Policy"])

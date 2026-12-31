@@ -36,6 +36,17 @@ Détail : `regles/univers.md`.
 
 **Dérives fréquentes** : enchaîner les combats ; les groupes d'ennemis contre un PJ seul ; oublier attaques d'opportunité et camouflage ; distribuer trop d'objets magiques ; emprunter à D&D (Royaumes oubliés, tyrannœils, flagelleurs mentaux).
 
+## Scénarios
+
+Ce qu'on joue ici : **une aventure** qui part d'un problème local et concret, et mène quelque part de dangereux.
+
+- **Accroches** : un village menacé, une disparition, une ruine rouverte, une escorte, une carte ou une dette, une créature qui n'agit pas comme elle devrait.
+- **Mélange** : exploration, rencontres, énigme ou négociation, combat. Aucun des quatre ne prend toute la place.
+- **Terrain** : routes, forêts, ruines anciennes, petites cités de Varisie.
+- **Fin** : la menace est réglée ou a gagné, et le pays s'en ressent ; récompense, repos, puis la route.
+
+**Hors sujet**, sauf si le joueur y va de lui-même : l'intrigue de cour sans aventure, le sauvetage du monde aux premiers niveaux, l'enquête moderne, l'horreur sans espoir.
+
 ## Un joueur seul
 
 - Rencontres : tableau de `REGLES.md`, section 8. Propose tôt un **compagnon** qui complète le PJ (soigneur, combattant). Il a sa fiche et son caractère, il ne résout pas l'intrigue.
