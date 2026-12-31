@@ -210,6 +210,13 @@ class Repos(unittest.TestCase):
         r.compteurs()
         return r
 
+    def test_bonus_de_recuperation(self):
+        f = {"traits": [{"nom": "Guérison rapide"}], "pouvoirs": [{"nom": "Guérison rapide 3"}]}
+        self.assertEqual([n for _, n in jeu.guerison_rapide(f)], [2, 3])
+        f = self.pretire(etourdissant={"max": 10, "actuels": 2}, recuperation=[{"nom": "Doc", "jet": 4}])
+        r = self.passer(f, 60, 60)
+        self.assertEqual(r.jets[0][2]["reserve"], jeu.carac(f, "constitution") + jeu.carac(f, "volonte") + 4)
+
     def test_recuperer(self):
         def f():
             return self.pretire(physique={"max": 10, "actuels": 7}, etourdissant={"max": 10, "actuels": 9}, chance={"max": 4, "actuels": 0})

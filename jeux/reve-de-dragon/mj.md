@@ -109,7 +109,7 @@ python3 outils/des.py ddr --raison "Une heure de sommeil"
 - Un figurant à zéro d'endurance sort du combat, évanoui, pas mort. Un être sensé fuit ou se rend dès la première blessure grave.
 - **Montée dans les TMR** : une case par round, avec `tmr.py` et `rencontre`. Hors danger, groupe les rounds dans un même message et arrête-toi à chaque rencontre, pour que le joueur choisisse : maîtriser, se dérober, refouler.
 - **Nuit** : par heure draconique de sommeil, un segment de fatigue, l'endurance, et `ddr` points de rêve sous le seuil. Tours de garde : ils coûtent une heure entière.
-- **Repos** : `--temps 8h --repos` fait la nuit et l'aube, dans l'ordre du livre : endurance, fatigue, rêve, stress, guérison, vie, moral, chance. Restent à toi la faim, la soif et le nombre astral. `--repos` compte en heures draconiques (deux heures chacune). Dans `blessures`, `soignee` accélère la guérison et `"bonus": 3` y ajoute l'herbe et la qualité des soins.
+- **Repos** : `--temps 8h --repos` fait la nuit et l'aube, dans l'ordre du livre : endurance, fatigue, rêve, stress, guérison, vie, moral, chance. Restent à toi la faim, la soif et le nombre astral. `--repos` compte en heures draconiques (deux heures chacune). Dans `blessures`, `soignee` accélère la guérison et `"bonus": 3` y ajoute l'herbe et la qualité des soins ; ce qui aide toute la guérison se pose avec `fiche.py recuperation QUI NOM jet=+2`.
 
 ## Expérience et chapitres
 

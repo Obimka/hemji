@@ -7,6 +7,9 @@
                                  [--contre gobelin,orque] [--avantage] [--au-choix] [--options "--sournoise 1d6"]
                                  don ou pouvoir que des.py ajoute seul quand ses conditions sont remplies ;
                                  --au-choix : seulement avec --cas "Nom" ; --retirer pour l'ôter
+  fiche.py recuperation QUI "Anneau de vitalité" pv=+2 [--par nuit|jour|heure|6h] [--repos] [--pendant 3j]
+                                 bonus compté quand le temps passe : pv=+2 en plus par nuit (ou autre période ; --repos : de repos),
+                                 pp=x2 double ce que le jeu rend, jet=+2 aide les jets de guérison ; --retirer pour l'ôter
   fiche.py etat QUI
   fiche.py modeles               fiches types du jeu et de la campagne : des points de départ, pas une limite
   fiche.py modele ID FICHIER     ajoute à la campagne une fiche type ({"nom", "source", "fiche"} en JSON ; - : entrée standard)
@@ -198,6 +201,36 @@ def poser_bonus(f, nom, valeurs, conditions, options=None):
     f["bonus"] = [x for x in f.get("bonus", []) if x["nom"] != nom] + [b]
 
 
+def poser_recuperation(jeu, f, nom, valeurs, par="nuit", repos=False, fin=None):
+    """Bonus de récupération, lu par recuperation.py. Remplace celui du même nom."""
+    import temps
+    b = {"nom": nom, "gains": {}, "fois": {}}
+    for cle, v in valeurs:
+        if cle != "jet" and cle not in jeu.manifeste.get("jauges", {}):
+            raise Erreur(f"Jauge inconnue : {cle}. Jauges : {', '.join(jeu.manifeste.get('jauges', {}))}, ou jet.")
+        if cle != "jet" and re.fullmatch(r"x[2-9]", v):
+            b["fois"][cle] = int(v[1:])
+        elif re.fullmatch(r"[+-]?\d+", v) and int(v):
+            if cle == "jet":
+                b["jet"] = int(v)
+            else:
+                b["gains"][cle] = int(v)
+        else:
+            raise Erreur("Valeurs attendues : pv=+2, pp=x2 ou jet=+2.")
+    b = {k: v for k, v in b.items() if v}
+    if len(b) == 1:
+        raise Erreur("Dire ce que donne ce bonus : pv=+2, pp=x2 ou jet=+2.")
+    if "gains" in b:
+        b["par"] = "nuit" if par == "nuit" else temps.duree({"jour": "1j", "heure": "1h"}.get(par, par))
+        if not b["par"]:
+            raise Erreur("--par : nuit, jour, heure ou une durée comme 6h.")
+        if repos:
+            b["repos"] = True
+    if fin is not None:
+        b["fin"] = fin
+    f["recuperation"] = [x for x in f.get("recuperation", []) if x["nom"] != nom] + [b]
+
+
 def noter(c, dossier, texte):
     """Ajoute au journal d'un scénario, daté dans l'univers si le temps est suivi."""
     from temps import presenter
@@ -300,6 +333,14 @@ def principal():
     s.add_argument("--au-choix", action="store_true")
     s.add_argument("--options", help="arguments à ajouter à des.py")
     s.add_argument("--retirer", action="store_true")
+    s = sp.add_parser("recuperation")
+    s.add_argument("qui")
+    s.add_argument("nom")
+    s.add_argument("valeurs", nargs="*", metavar="JAUGE=+N JAUGE=x2 jet=+N")
+    s.add_argument("--par", default="nuit")
+    s.add_argument("--repos", action="store_true", help="ne compter que le temps de repos")
+    s.add_argument("--pendant", help="durée du bonus, à partir de maintenant")
+    s.add_argument("--retirer", action="store_true")
     sp.add_parser("modeles")
     s = sp.add_parser("creer")
     s.add_argument("qui")
@@ -344,6 +385,18 @@ def principal():
                 "contre": [x.strip() for x in (a.contre or "").split(",") if x.strip()]}, a.options)
         ecrire_json(chemin, f)
         print(f"{f['nom']} : {', '.join(b['nom'] for b in f['bonus']) or 'aucun bonus'}")
+    elif a.cmd == "recuperation":
+        import temps
+        chemin, f = c.charger_fiche(a.qui)
+        if a.retirer:
+            if not any(b["nom"] == a.nom for b in f.get("recuperation", [])):
+                raise Erreur(f"Pas de bonus de récupération « {a.nom} ». Présents : {', '.join(b['nom'] for b in f.get('recuperation', [])) or 'aucun'}.")
+            f["recuperation"] = [b for b in f["recuperation"] if b["nom"] != a.nom]
+        else:
+            fin = temps.exiger(c)["instant"] + temps.duree(a.pendant) if a.pendant else None
+            poser_recuperation(c.jeu, f, a.nom, paires(a.valeurs), a.par, a.repos, fin)
+        ecrire_json(chemin, f)
+        print(f"{f['nom']}, récupération : {', '.join(b['nom'] for b in f['recuperation']) or 'aucun bonus'}")
     elif a.cmd == "modeles":
         for ident, m in modeles(c).items():
             print(f"{ident} : {m['nom']} ({m.get('source', 'sans source')})")

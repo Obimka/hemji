@@ -244,6 +244,24 @@ SOMMEIL = {"Beleth": 2, "Blandine": 2, "Nog": 3}
 GUERISON = {"BL": 2, "BG": 7, "BF": 30}   # jours, pour une Force de 2 (p. 45)
 
 
+def regenerer(f, r, n):
+    """Pouvoir Régénération (p. 77) : chaque heure, un test par blessure pour la réduire d'un cran."""
+    codes, difficultes = [b[0] for b in BLESSURES], {"BL": "facile", "BG": "difficile", "BF": "tres-difficile"}
+    for _ in range(r.periodes("régénération", 60)):
+        plaies = [b for b in f.get("blessures", []) if b.get("gravite") in difficultes and b.get("etat", "ouverte") == "ouverte"]
+        if not plaies:
+            break
+        for b in plaies:
+            x, texte = faire_test(argparse.Namespace(trait=trait(f"Régénération:{n}"), mod=list(r.mods), difficulte=difficultes[b["gravite"]],
+                                                     risque=0, foi=0, camp="humain"))
+            r.jet("test", f"Régénération, blessure {b['gravite']}", x, texte)
+            if x["reussi"]:
+                if b["gravite"] == "BL":
+                    f["blessures"].remove(b)
+                else:
+                    b["gravite"] = codes[codes.index(b["gravite"]) - 1]
+
+
 def recuperer(f, r):
     """PP, fatigue et blessures refermées (p. 44-45 et 53). Appelé quand le temps passe."""
     esprit, sup = f.get("espece") in ("Ange", "Démon"), f.get("superieur", "")
@@ -255,11 +273,15 @@ def recuperer(f, r):
         if re.match(r"Dominique\b", sup):
             n += r.periodes("dominique", 1440)
         r.changer("pp", n)
+    regeneration = next((p.get("niveau") or 1 for p in f.get("pouvoirs", []) if p.get("nom") == "Régénération"), None)
+    if regeneration:
+        regenerer(f, r, regeneration)
     if v := r.lu("pf"):
         perte = {code: n for code, _, n, _ in BLESSURES}
         ouvertes = sum(perte.get(b.get("gravite"), 0) for b in f.get("blessures", []) if b.get("etat", "ouverte") == "ouverte")
         manque = v[1] - ouvertes - v[0] + (f["pf"].get("en_dessous") or 0)
-        n = r.minutes if esprit else r.periodes("pf", 60, r.repos)
+        r.plafonds["pf"] = v[1] - ouvertes
+        n = manque if regeneration and r.minutes else r.minutes if esprit else r.periodes("pf", 60, r.repos)
         r.changer("pf", max(0, min(n, manque)))
         if ouvertes and manque <= 0:
             r.dire("fatigue bloquée par les blessures ouvertes, à refermer d'abord")

@@ -828,7 +828,7 @@ def lancer_d6(n):
     return [de(6) for _ in range(n)]
 
 
-def dormir(f, ajuster, foi_permise=True):
+def dormir(f, ajuster, foi_permise=True, mods=()):
     """Six heures de repos : 1D6 PV, toute la magie, un jet de Foi par jour. Renvoie (résultat, lignes)."""
     des = lancer_d6(1)
     ajuster("pv", des[0])
@@ -842,7 +842,7 @@ def dormir(f, ajuster, foi_permise=True):
         if metier.get("nom") == "Prêtre":
             ajuster("foi", 2 * metier.get("niveau", 1))
         else:
-            j = jet(trait_de(f, "Foi"))
+            j = jet(trait_de(f, "Foi"), mods)
             r |= j
             ajuster("foi", foi["max"] if j["critique"] else 1 if j["reussi"] else 0)
             lignes.append(f"Foi {texte_jet(j)}" + (" : une semaine avant de réessayer" if j["maladresse"] else ""))
@@ -859,7 +859,7 @@ def recuperer(f, r):
         return
     r.memo["foi"] = max(0, r.memo.get("foi", 0) - r.minutes)      # minutes à attendre après une maladresse
     for _ in range(r.nuits):
-        x, lignes = dormir(f, r.changer, not r.memo["foi"])
+        x, lignes = dormir(f, r.changer, not r.memo["foi"], r.mods)
         if x.get("maladresse"):
             r.memo["foi"] = 7 * 1440
         r.jet("guerir", "Une nuit de repos", x, ". ".join(lignes))

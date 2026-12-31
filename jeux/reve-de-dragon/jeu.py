@@ -261,6 +261,7 @@ def recuperer(f, r):
             graves = {b.get("gravite") for b in plaies}
             plafond = max(0, end[1] - 2 * manque)
             plafond = min(plafond, 1) if "critique" in graves else plafond // 2 if "grave" in graves else plafond
+            r.plafonds["endurance"] = plafond
             but = plafond if heures else min(plafond, end[1] // 2, end[0] + r.periodes("endurance", 5, r.veille))
             r.changer("endurance", max(0, but - end[0]))
         if r.lu("fatigue"):
@@ -308,7 +309,7 @@ def guerir_blessures(f, r, plaies, con, manque):
         b["age"] = b.get("age", 0) + r.minutes
         while b["gravite"] in DELAIS and b["age"] >= (delai := DELAIS[b["gravite"]] * 1440 * (1 if b.get("soignee") else 3)):
             b["age"] -= delai
-            x, texte = lancer("Constitution", con, b.get("bonus", 0) - manque)
+            x, texte = lancer("Constitution", con, b.get("bonus", 0) + sum(n for _, n in r.mods) - manque)
             r.jet("test", f"Guérison d'une blessure {b['gravite']}", x, texte)
             if x["reussi"]:
                 rang = GRAVITES.index(b["gravite"])
@@ -328,7 +329,7 @@ def aube(f, r, con, gueries):
         r.jet("stress", "Aube, stress", x, texte)
     manque = max(0, vie.get("max", 0) - vie.get("actuels", 0)) + (vie.get("en_dessous") or 0)
     if manque and gueries:
-        x, texte = lancer("Constitution", con, -manque)
+        x, texte = lancer("Constitution", con, sum(n for _, n in r.mods) - manque)
         r.jet("test", "Aube, points de vie", x, texte)
         r.changer("vie", 2 if x["rang"] == 5 else 1 if x["reussi"] else -1 if x["rang"] == 0 else 0)
     if isinstance(f.get("moral"), int):

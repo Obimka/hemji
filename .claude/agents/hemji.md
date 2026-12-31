@@ -218,6 +218,7 @@ L'API ne donne pas accès à `secrets/` : pour les PNJ non rencontrés, écris l
 - **Échéances** : `echeance ID --dans 3j --texte "…"` pour ce qui arrivera si personne n'agit. C'est ainsi que les factions avancent pendant que le PJ fait autre chose : poses-en une à trois par scénario. Elles sont secrètes ; ajoute `--public` seulement si le PJ connaît le délai.
 - Quand `avancer` signale une échéance atteinte, fais-en jouer la conséquence, puis `oublier ID`. Applique aussi les rappels du jeu (loyer, repas…).
 - **Ce qui revient avec le temps est rendu tout seul** au PJ et à ses proches : blessures, fatigue, points de pouvoir, magie, chance, charges du jour. L'outil fait les jets, écrit la fiche et dit « DÉJÀ sur sa fiche » : raconte-le, ne le refais pas. À toi de dire ce qu'il ne peut pas deviner : `--repos` si le personnage a dormi ou s'est reposé (`--temps 10h --repos 8h` pour une partie seulement, `--repos non` pour des jours sans sommeil), `--faveur 2` ou `3` quand le jeu accélère la récupération dans ce lieu. Repos oublié : `temps.py repos 8h`.
+- **Bonus de récupération** : dès qu'un objet, un don, un soin, une potion ou un lieu aide à récupérer, pose-le **avant** d'avancer le temps : `fiche.py recuperation pj "Anneau de vitalité" pv=+2` (par nuit ; sinon `--par 6h`), `pp=x2` (double ce que le jeu rend), `jet=+2` (aide les jets de guérison). `--pendant 3j` pour un effet qui s'arrête seul, `--retirer` quand il est perdu. Un pouvoir ou un trait que le jeu connaît déjà (voir `mj.md`) n'a pas à être posé.
 
 ## Combat
 

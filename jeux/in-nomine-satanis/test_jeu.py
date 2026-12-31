@@ -138,6 +138,18 @@ class Repos(unittest.TestCase):
         r.compteurs()
         return r
 
+    def test_regeneration(self):
+        f = self.pretire(espece="Démon", pf={"max": 6, "actuels": 0, "en_dessous": 0}, pouvoirs=[{"nom": "Régénération", "niveau": 20}],
+                         blessures=[{"gravite": "BG", "etat": "ouverte"}])
+        for _ in range(60):
+            self.passer(f, 60)
+        self.assertEqual((f["blessures"], f["pf"]["actuels"]), ([], 6))
+        f = self.pretire(espece="Démon", pf={"max": 6, "actuels": 0, "en_dessous": 0}, blessures=[{"gravite": "BG", "etat": "ouverte"}],
+                         recuperation=[{"nom": "Bain", "gains": {"pf": 5}, "par": 60}])
+        r = self.passer(f, 60)
+        r.appliquer_bonus()
+        self.assertEqual(f["pf"]["actuels"], 4)      # une blessure ouverte garde sa fatigue
+
     def test_recuperer(self):
         def demon(**k):
             return self.pretire(superieur="Malphas, Prince", espece="Démon", pp={"max": 11, "actuels": 0}, pf={"max": 6, "actuels": 0, "en_dessous": 2}, **k)

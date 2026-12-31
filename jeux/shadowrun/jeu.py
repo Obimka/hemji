@@ -196,9 +196,21 @@ def apres_experience(f):
     return [f"Réputation de rue : {f['reputation']}. Karma à dépenser avec le joueur (REGLES.md, section 10)."]
 
 
+def guerison_rapide(f):
+    """Le trait donne 2 dés, le pouvoir d'adepte un par niveau."""
+    mods = []
+    for liste in ("traits", "pouvoirs"):
+        for x in f.get(liste) or []:
+            m = re.match(r"guerison rapide\D*(\d*)", plat(x.get("nom", "")))
+            if m:
+                mods.append(("guérison rapide", 2 if liste == "traits" else int(x.get("niveau") or m[1] or 1)))
+    return mods
+
+
 def recuperer(f, r):
     """Guérison par le repos et Chance (p. 74 et 252). Seules comptent les heures et les journées entières de repos."""
     c, v = carac(f, "constitution"), carac(f, "volonte")
+    mods = guerison_rapide(f) + r.mods
     for piste, pas, nom, n in (("etourdissant", 60, "Constitution + Volonté", c + v), ("physique", 1440, "Constitution × 2", 2 * c)):
         if not r.lu(piste) or not perdues(f, piste):
             r.oublier(piste)
@@ -212,7 +224,7 @@ def recuperer(f, r):
             if attente.get(piste):   # complication au jet précédent : ce repos-ci compte pour rien
                 attente[piste] -= 1
                 continue
-            j = jet((nom, n))
+            j = jet((nom, n), mods)
             r.changer(piste, min(j["succes"], perdues(f, piste)))
             r.jet("test", "Récupération" if piste == "etourdissant" else "Guérison", j, texte_jet(j))
             if j["critique"]:

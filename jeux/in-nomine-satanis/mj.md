@@ -95,7 +95,7 @@ python3 outils/des.py tirage corrupteur --camp mal
 
 ## Récupération
 
-`tour.py --temps` rend les PP (1 toutes les 6 heures sans pouvoir), la fatigue et les blessures refermées. Un pouvoir payé depuis la dernière avance remet les six heures à zéro. Si le PJ est dans les conditions propres à son supérieur (`superieurs.md`, « PP x2 », « x3 ») : `--faveur 2` ou `3`. Le sommeil des serviteurs de Beleth, Blandine et Nog est reconnu avec `--repos`.
+`tour.py --temps` rend les PP (1 toutes les 6 heures sans pouvoir), la fatigue et les blessures refermées. Un pouvoir payé depuis la dernière avance remet les six heures à zéro. Si le PJ est dans les conditions propres à son supérieur (`superieurs.md`, « PP x2 », « x3 ») : `--faveur 2` ou `3`. Le sommeil des serviteurs de Beleth, Blandine et Nog est reconnu avec `--repos`. Le pouvoir Régénération aussi : fatigue pleine, et un test par heure et par blessure ouverte.
 
 ## Expérience et chapitres
 

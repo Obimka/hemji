@@ -99,7 +99,7 @@ python3 outils/des.py stabiliser pj                      # mourant : son test ; 
 - Avec un plan, `deplacer` permet une action de mouvement par round (la vitesse de la fiche ; figurants : 9 m, sinon `ajouter … --vitesse 6`). Double mouvement : `--max` et le double de la vitesse ; course ou charge : `--max` selon les règles ; pas de placement : `--max 1,5`. L'outil ne gère ni la portée, ni l'allonge, ni les attaques d'opportunité.
 - Adversaires : `combat.py ajouter gobelin --modele gobelin --nombre 2`. **Tout monstre du wiki** devient un modèle de la campagne en une ligne : `python3 jeux/pathfinder/wiki.py "Ogre" --modele | python3 outils/fiche.py modele ogre -`. Lis ensuite sa page pour ses capacités spéciales. Une réduction de dégâts, écrite dans `defenses`, se donne avec `--reduction`. Figurant sans modèle : `--vie` = pv de sa page. Un PNJ nommé à 0 sort du combat ; s'il est utile, il est mourant, pas mort.
 - Un ennemi doué de raison fuit ou se rend quand il perd.
-- Durées de sorts : `temps.py`. Nouvelle journée : préparer les sorts.
+- Durées de sorts : `temps.py`. Nouvelle journée : préparer les sorts. Soins prolongés réussis (Premiers secours DD 15) : `fiche.py recuperation pj "Soins prolongés" pv=x2 --pendant 1j`.
 
 ## Expérience et chapitres
 

@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import combat  # noqa: E402
 import commun  # noqa: E402
 import experience  # noqa: E402
+import fiche  # noqa: E402
 import partie  # noqa: E402
 import temps  # noqa: E402
 import tour  # noqa: E402
@@ -110,6 +111,37 @@ class Repos(Base):
         self.assertEqual(sum("DÉJÀ sur sa fiche" in m for m in messages), 2)
         jets = [json.loads(x) for x in (self.c.scenario() / "jets.jsonl").read_text(encoding="utf-8").splitlines()]
         self.assertEqual([(j["qui"], j["raison"]) for j in jets], [("pj", "Sommeil"), ("ami", "Sommeil")])
+
+    def bonus(self, nom, *valeurs, **k):
+        f = self.lire()
+        fiche.poser_recuperation(self.c.jeu, f, nom, fiche.paires(valeurs), **k)
+        ecrire_json(self.c.fiche_connue("pj"), f)
+
+    def test_bonus(self):
+        self.bonus("Anneau", "pv=+3")
+        self.bonus("Autel", "pp=x2", "pp=+1", par="4h")
+        messages = " ".join(temps.avancer(self.c, "12h", "tout"))
+        self.assertEqual((self.lire()["pv"]["a"], self.lire()["pp"]["a"]), (6, 8))      # 1+2+3 ; 1 + 2x2 + 3
+        self.assertIn("dont Anneau : PV +3", messages)
+        temps.avancer(self.c, "24h", "tout")
+        self.assertEqual(self.lire()["pp"]["a"], 9)                                     # jamais au-dessus du maximum
+        self.bonus("Anneau", "pv=-50")
+        temps.avancer(self.c, "1j", "tout")
+        self.assertEqual(self.lire()["pv"]["a"], 0)
+        for faux in ("pv=2x", "pv=0", "mana=+1", "jet=x2"):
+            with self.assertRaises(Erreur):
+                self.bonus("X", faux)
+
+    def test_bonus_limite(self):
+        fin = temps.exiger(self.c)["instant"] + 180
+        self.bonus("Potion", "pv=+1", par="heure", fin=fin)
+        self.bonus("Tisane", "pv=+1", par="heure", repos=True)
+        temps.avancer(self.c, "5h", "non")
+        self.assertEqual(self.lire()["pv"]["a"], 4)
+        temps.avancer(self.c, "2h", "tout")
+        self.assertEqual(self.lire()["pv"]["a"], 6)
+        temps.avancer(self.c, "2j", "non")
+        self.assertEqual([b["nom"] for b in self.lire()["recuperation"]], ["Tisane"])
 
     def test_tour(self):
         with contextlib.redirect_stdout(io.StringIO()) as s:
