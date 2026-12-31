@@ -1,6 +1,6 @@
 # Parties de jeu de rôle avec Hemji
 
-Un joueur, un maître de jeu IA nommé Hemji, en français. Jeux publiés : In Nomine Satanis, Pathfinder (première édition), Rêve de Dragon (deuxième édition, sans ses livres) ; d'autres peuvent s'ajouter (`jeux/LISEZMOI.md`). Fading Suns, sous droits, reste en local, hors du dépôt.
+Un joueur, un maître de jeu IA nommé Hemji, en français. Jeux publiés : In Nomine Satanis, Pathfinder (première édition), Rêve de Dragon (deuxième édition, sans ses livres), Shadowrun (quatrième édition, sans ses livres) ; d'autres peuvent s'ajouter (`jeux/LISEZMOI.md`). Fading Suns, sous droits, reste en local, hors du dépôt.
 
 - **Jouer** : `/jouer`, ou `claude --agent hemji`. Rôles : `.claude/agents/hemji.md` et `.claude/agents/chroniqueur.md`.
 - **Campagnes et scénarios** : `python3 outils/partie.py`
@@ -18,7 +18,7 @@ Un joueur, un maître de jeu IA nommé Hemji, en français. Jeux publiés : In N
 | `secrets/JEU/CAMPAGNE/` | Réservé au MJ, jamais servi par le site, sauf les faits marqués comme connus du personnage (`memoire.faits_du_joueur`) : **ne pas en révéler le contenu au joueur**, même hors partie, sauf s'il le demande explicitement |
 | `Fading suns/`, `jeux/in-nomine-satanis/*.pdf` | Livres scannés, sans texte ; ne pas modifier |
 
-Ne jamais publier `donnees/`, `secrets/`, `comptes/`, `Fading suns/`, `jeux/fading-suns/` ni les livres de Rêve de Dragon (`jeux/reve-de-dragon/livres/` et ses PDF) (`.gitignore`).
+Ne jamais publier `donnees/`, `secrets/`, `comptes/`, `Fading suns/`, `jeux/fading-suns/` ni les livres de Rêve de Dragon et de Shadowrun (`livres/` et PDF de `jeux/reve-de-dragon/` et `jeux/shadowrun/`) (`.gitignore`).
 
 - Rien de propre à un jeu dans `outils/`, `site/` ou `.claude/`.
 - Tout personnage nommé (PJ et PNJ) a un portrait, créé par `outils/portrait.py` pour garder un style unique par jeu.

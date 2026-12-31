@@ -1,0 +1,185 @@
+{
+  "type": "pj",
+  "portrait": "pj.jpg",
+  "nom": "Vesper",
+  "metatype": "Elfe",
+  "archetype": "Mage de combat hermétique",
+  "age": 34,
+  "description": "Un elfe mince au manteau gris impeccable, les doigts tachés d'encre, une fine cicatrice en travers du sourcil. Il parle comme on dicte une lettre.",
+  "histoire": "Vesper enseignait la théorie hermétique dans une université de Bellevue financée par une corporation. Il a découvert que les notes de ses étudiants servaient à trier de futurs mages de sécurité, et que ceux qui refusaient perdaient leur bourse, puis leur visa. Il a brûlé le fichier, et une aile du bâtiment avec.\n\nOn le croit mort dans l'incendie. Il vit à Tacoma au-dessus d'une librairie, se dit trop vieux pour courir, et court très bien. L'une de ses anciennes étudiantes travaille aujourd'hui pour l'autre camp.",
+  "portrait_description": "An adult male elf of about thirty-four, slim, pointed ears, pale brown skin, short silver-streaked black hair, thin scar across one eyebrow, ink-stained fingers with a faint violet glow around them, immaculate long grey coat, composed ironic look",
+  "caracs": {
+    "constitution": 2,
+    "agilite": 3,
+    "reaction": 2,
+    "force": 2,
+    "charisme": 4,
+    "intuition": 3,
+    "logique": 5,
+    "volonte": 5
+  },
+  "chance": {
+    "max": 3,
+    "actuels": 3
+  },
+  "essence": 6,
+  "magie": 5,
+  "tradition": "Hermétique",
+  "passes": 1,
+  "vitesse": "10 m",
+  "vision": [
+    "nocturne"
+  ],
+  "armure": {
+    "nom": "Vêtements blindés",
+    "balistique": 4,
+    "impact": 0
+  },
+  "groupes": {
+    "Sorcellerie": {
+      "niveau": 4,
+      "competences": [
+        "Contresort",
+        "Lancement de sorts",
+        "Magie rituelle"
+      ]
+    }
+  },
+  "competences": {
+    "Contresort": 4,
+    "Lancement de sorts": 4,
+    "Magie rituelle": 4,
+    "Invocation": 4,
+    "Perception astrale": 3,
+    "Arcanes": 3,
+    "Perception": 2,
+    "Esquive": 2,
+    "Infiltration": 2,
+    "Étiquette": 2
+  },
+  "specialisations": {
+    "Lancement de sorts": "Sorts de combat"
+  },
+  "connaissances": {
+    "Théorie magique": 5,
+    "Universités de Seattle": 4,
+    "Sécurité magique": 4,
+    "Librairies et livres anciens": 4
+  },
+  "langues": {
+    "Anglais": "maternelle",
+    "Latin": 4,
+    "Sperethiel": 3
+  },
+  "traits": [
+    {
+      "nom": "Magicien",
+      "pc": 15,
+      "effet": "sorts, esprits, projection astrale"
+    },
+    {
+      "nom": "Mémoire photographique",
+      "pc": 10,
+      "effet": "+2 dés pour se rappeler"
+    },
+    {
+      "nom": "Allergie légère au soja",
+      "pc": -10,
+      "effet": "courante et gênante : -2 dés après un repas"
+    },
+    {
+      "nom": "Pacifiste",
+      "pc": -5,
+      "effet": "ne tue pas de sang-froid"
+    }
+  ],
+  "sorts": [
+    {
+      "nom": "Éclair étourdissant",
+      "notes": "assommer sans tuer"
+    },
+    {
+      "nom": "Boule étourdissante",
+      "notes": "la même chose, en zone"
+    },
+    {
+      "nom": "Éclair mana",
+      "notes": "tuer ce qui vit"
+    },
+    {
+      "nom": "Invisibilité améliorée",
+      "notes": "cache aussi aux caméras"
+    },
+    {
+      "nom": "Lévitation",
+      "notes": "soulever, monter"
+    },
+    {
+      "nom": "Soins",
+      "notes": "refermer des plaies"
+    },
+    {
+      "nom": "Armure",
+      "notes": "un halo protecteur"
+    },
+    {
+      "nom": "Détecter la vie",
+      "notes": "compter les gardes"
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Poings",
+      "competence": "Combat à mains nues",
+      "degats": "1E",
+      "pa": 0
+    }
+  ],
+  "bonus": [],
+  "contacts": [
+    {
+      "nom": "Dorothea Quill",
+      "connexion": 2,
+      "loyaute": 3,
+      "notes": "libraire et talismanière à Tacoma"
+    },
+    {
+      "nom": "Pr Anselm Roux",
+      "connexion": 3,
+      "loyaute": 1,
+      "notes": "ancien collègue, bien placé"
+    }
+  ],
+  "equipement": [
+    "Commlink Sony Emperor, système Renraku Ichi",
+    "Faux SIN (4)",
+    "Bibliothèque hermétique (5) sur puce",
+    "Craies, encens et matériel d'invocation",
+    "Lunettes à image reliée"
+  ],
+  "matrice": {
+    "Réponse": 2,
+    "Signal": 3,
+    "Système": 2,
+    "Pare-feu": 2
+  },
+  "programmes": {
+    "Navigation": 2
+  },
+  "train_de_vie": "modeste, payé pour deux mois",
+  "nuyens": 2400,
+  "nuyens_depenses": 15000,
+  "physique": {
+    "max": 9,
+    "actuels": 9
+  },
+  "etourdissant": {
+    "max": 11,
+    "actuels": 11
+  },
+  "initiative": 5,
+  "karma": 0,
+  "karma_total": 0,
+  "reputation": 0,
+  "compteurs": {}
+}

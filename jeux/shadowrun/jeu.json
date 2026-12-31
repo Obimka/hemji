@@ -1,0 +1,215 @@
+{
+  "nom": "Shadowrun",
+  "reserve": true,
+  "description": "Seattle, 2072 : mégacorporations, magie revenue, elfes et trolls sous les néons. On vous paie pour ce que personne ne doit avoir fait. Règles de la quatrième édition.",
+  "requis": ["metatype", "description"],
+  "livres": {
+    "base": {"pdf": "jeux/shadowrun/livre-de-base.pdf", "pages": 378, "decalage": -2},
+    "magie": {"pdf": "jeux/shadowrun/street-magic.pdf", "pages": 194, "decalage": -2},
+    "arsenal": {"pdf": "jeux/shadowrun/arsenal.pdf", "pages": 202, "decalage": -2},
+    "augmentation": {"pdf": "jeux/shadowrun/augmentation.pdf", "pages": 178, "decalage": -2}
+  },
+  "style_portrait": "Waist-up character portrait of an adult, subject centered, cyberpunk fantasy of the 2070s. Gritty painterly digital illustration, visible brushwork, wet streets and neon haze behind, hard teal rim light against magenta glow, worn synthetic fabrics and scuffed chrome, deep blacks. No text, no letters, no logo, no frame.",
+  "style_lieu": "Wide establishing shot of a place, main subject in the middle band of the image, tiny figures at most, cyberpunk fantasy of the 2070s. Gritty painterly digital illustration, visible brushwork, rain, neon haze, teal shadows against magenta glow, deep blacks. No text, no letters, no logo, no frame.",
+  "style_carte": "Holographic city map seen straight from above, dark background, thin glowing teal lines, magenta highlights, faint rain texture. No text, no letters, no labels, no frame.",
+  "reperes": [
+    {
+      "mots": ["attaqu*", "tire sur", "tirer sur", "tire dessus", "ouvre le feu", "fais feu", "tire une balle", "dégaine"],
+      "regles": ["Tir : Agilité", "Dommages = valeur", "Simple : tirer"]
+    },
+    {"mots": ["rafale", "tir automatique", "vide mon chargeur", "arrose"], "regles": ["Rafale courte", "Recul :", "Rafale serrée"]},
+    {
+      "mots": ["frappe", "frapper", "cogne", "cogner", "coup de poing", "coup de pied", "poignard*", "katana"],
+      "regles": ["Agilité + compétence de l'arme contre Réaction + la meilleure"]
+    },
+    {"mots": ["vise la tête", "vise l'œil", "désarme", "désarmer"], "regles": ["Coup visé"]},
+    {"mots": ["couvre-moi", "tir de couverture", "tir de suppression"], "regles": ["Tir de couverture"]},
+    {"mots": ["grenade"], "regles": ["Grenade :"]},
+    {"mots": ["m'enfuis", "m'enfuir", "je fuis", "recule", "reculer", "cours vers", "je cours", "fonce sur"], "regles": ["Se déplacer", "Interception"]},
+    {"mots": ["maîtrise", "maîtriser", "immobilise", "immobiliser", "plaque au sol", "agrippe"], "regles": ["Maîtriser", "Renverser"]},
+    {"mots": ["embuscade", "par surprise"], "regles": ["Surprise : tous"]},
+    {"mots": ["me cache", "me cacher", "sans bruit", "discrètement", "me faufile", "m'infiltre", "m'infiltrer"], "regles": ["Se cacher"]},
+    {"mots": ["en filature", "je suis cet homme", "file cette voiture"], "regles": ["Filature ;"]},
+    {"mots": ["fouill*", "écoute à la porte", "tends l'oreille", "aux aguets", "guette", "observe les lieux"], "regles": ["Perception ;"]},
+    {"mots": ["négoci*", "marchand*", "avance sur le paiement"], "regles": ["Négocier ;"]},
+    {"mots": ["mens", "mentir", "bluff*", "baratin*", "me fais passer pour"], "regles": ["Mentir"]},
+    {"mots": ["intimid*", "menace", "menacer"], "regles": ["Intimider ;"]},
+    {"mots": ["crochet*", "serrure"], "regles": ["Crocheter"]},
+    {"mots": ["maglock", "passe-partout"], "regles": ["Ouvrir un maglock"]},
+    {"mots": ["pirat*", "hacke", "hacker", "entre dans le nœud", "entrer dans le système"], "regles": ["Pirater à la volée", "Alerte :"]},
+    {"mots": ["cherche sur la matrice", "recherche sur la matrice", "cherche des informations"], "regles": ["Chercher une donnée"]},
+    {"mots": ["caméra", "caméras", "faux ordre"], "regles": ["Modifier un fichier", "Donner un faux ordre"]},
+    {"mots": ["lance un sort", "lancer un sort", "mon sort", "sortilège"], "regles": ["Lancer un sort", "Drain : après"]},
+    {"mots": ["invoqu*", "appelle un esprit", "mon esprit"], "regles": ["Invoquer", "Services"]},
+    {"mots": ["astral", "aura"], "regles": ["Perception astrale : action", "Projection"]},
+    {"mots": ["soign*", "premiers secours", "medkit", "stabilis*"], "regles": ["Premiers secours + Logique", "Physique plein"]},
+    {"mots": ["dors", "dormir", "me repose", "me reposer"], "regles": ["Repos, étourdissant", "Repos, physique"]},
+    {"mots": ["escalad*", "grimpe", "grimper"], "regles": ["Escalader"]},
+    {"mots": ["saute", "sauter"], "regles": ["Sauter"]},
+    {"mots": ["mon contact", "appelle mon fixeur", "appeler mon fixeur", "service à demander"], "regles": ["Service rendu", "Savoir : il jette"]},
+    {"mots": ["acheter", "acheter une arme", "trouver du matériel"], "regles": ["Trouver du matériel"]},
+    {"mots": ["vendre", "revendre", "fourgu*"], "regles": ["Revendre du butin"]},
+    {"mots": ["faux sin", "contrôle d'identité"], "regles": ["Faux SIN"]},
+    {"mots": ["poursuite", "accélère", "au volant", "percute", "percuter"], "regles": ["Test de pilotage", "Poursuite", "Percuter"]}
+  ],
+  "rappels_temps": [
+    {
+      "jours": 1,
+      "texte": "un jour de repos : jet de guérison physique (Constitution × 2) une fois l'étourdissant soigné ; Chance rendue si la nuit a été tranquille (REGLES.md, sections 2 et 8)."
+    },
+    {"jours": 30, "texte": "train de vie du mois à payer (REGLES.md, section 10)."}
+  ],
+  "theme": {"fond": "#0b0e14", "panneau": "#131a24", "trait": "#2a3a4d", "texte": "#e3ecf2", "discret": "#93a7b8", "accent": "#2fd3c4", "perte": "#6b1d45"},
+  "plan": {
+    "mode": "cases",
+    "case": 1,
+    "unite": "m",
+    "diagonales": "une-sur-deux",
+    "vitesse": "vitesse",
+    "vitesse_defaut": 10,
+    "style": {
+      "sol": "beton",
+      "papier": "#0b0e14",
+      "hachure": "#22344a",
+      "encre": "#0a0d12",
+      "mur": "#0f1722",
+      "joint": "#1c2836",
+      "lisere": "#2fd3c4",
+      "porte": "#c0327f",
+      "montant": "#e3ecf2",
+      "case": "#2f8fd3",
+      "cartouche": "#131a24",
+      "texte": "#e3ecf2",
+      "bois": "#6b5444",
+      "bois_clair": "#8a6e59",
+      "pierre": "#5e6b78",
+      "pierre_claire": "#8795a3",
+      "tissu": "#6d3f73",
+      "metal": "#7e92a5",
+      "feuille": "#3f7a5c",
+      "feuille_claire": "#5fa37d",
+      "eau": "#2f6f8f",
+      "sols": {
+        "beton": ["#3b4754", "#404d5b", "#36414d", "#28323d"],
+        "dalles": ["#465362", "#4c5a6a", "#404c5a", "#2c3743"],
+        "carrelage": ["#52616f", "#596979", "#4b5966", "#34404c"],
+        "parquet": ["#5a4a40", "#624f45", "#524239", "#3a2f29"],
+        "terre": ["#4a4438", "#4a4438", "#4a4438", "#363127"],
+        "herbe": ["#33503f", "#33503f", "#33503f", "#253b2e"],
+        "eau": ["#24506a", "#24506a", "#24506a", "#1a3b4f"],
+        "tapis": ["#4f2f57", "#4f2f57", "#4f2f57", "#37203d"]
+      }
+    }
+  },
+  "jauge_astre": "physique",
+  "clemence": {
+    "defaut": "équilibré",
+    "note": "Une rafale peut tuer en une passe ; un PJ seul n'a personne pour le tirer de là. Au plus deux ou trois figurants à la fois, un couvert toujours visible, et rappelle la Chance avant de raconter une balle mortelle."
+  },
+  "jauges": {
+    "physique": {
+      "nom": "Moniteur physique",
+      "valeur": "physique.actuels",
+      "max": "physique.max",
+      "debordement": "physique.debordement",
+      "stable": "physique.stable",
+      "perte_bornee": true
+    },
+    "etourdissant": {"nom": "Moniteur étourdissant", "valeur": "etourdissant.actuels", "max": "etourdissant.max", "perte_bornee": true},
+    "chance": {"nom": "Chance", "valeur": "chance.actuels", "max": "chance.max", "points": "losange"},
+    "karma": {"nom": "Karma", "valeur": "karma", "cumul": "karma_total"},
+    "nuyens": {"nom": "Nuyens", "valeur": "nuyens"},
+    "reputation": {"nom": "Réputation de rue", "valeur": "reputation"}
+  },
+  "noms": {
+    "constitution": "Constitution",
+    "agilite": "Agilité",
+    "reaction": "Réaction",
+    "force": "Force",
+    "charisme": "Charisme",
+    "intuition": "Intuition",
+    "logique": "Logique",
+    "volonte": "Volonté"
+  },
+  "essentiel": {
+    "etat": [["Armure", "{armure.balistique} / {armure.impact}"], ["Initiative", "{initiative}"], ["Passes", "{passes}"], ["Déplacement", "{vitesse}"]],
+    "listes": [
+      {"titre": "Attaquer", "champ": "armes", "details": ["{degats}", "PA {pa}", "{modes}"], "combat": true},
+      {"titre": "Sorts", "champ": "sorts", "details": ["{notes}"], "combat": true},
+      {"titre": "Programmes", "champ": "programmes", "nombre": 6},
+      {"titre": "Ce que tu fais le mieux", "champ": "competences", "nombre": 6}
+    ]
+  },
+  "fiche": {
+    "identite": ["{metatype}", "{archetype}", "{age} ans"],
+    "resume": ["{metatype}", "{archetype}"],
+    "blocs": [
+      {
+        "titre": "Attributs",
+        "contenu": [
+          {"champ": "caracs", "type": "scores"},
+          {"champ": "caracs_augmentees", "type": "scores", "titre": "Augmentés"},
+          {
+            "type": "valeurs",
+            "lignes": [["Chance", "{chance.max}"], ["Essence", "{essence}"], ["Magie", "{magie}"], ["Résonance", "{resonance}"], ["Initiative", "{initiative}"], ["Passes", "{passes}"]]
+          }
+        ]
+      },
+      {
+        "titre": "Santé",
+        "contenu": [
+          {
+            "type": "valeurs",
+            "lignes": [
+              ["Physique", "{physique.actuels} / {physique.max}"],
+              ["Étourdissant", "{etourdissant.actuels} / {etourdissant.max}"],
+              ["Armure balistique", "{armure.balistique}"],
+              ["Armure d'impact", "{armure.impact}"],
+              ["Déplacement", "{vitesse}"]
+            ]
+          },
+          {"champ": "vision", "type": "liste", "titre": "Vision"}
+        ]
+      },
+      {
+        "titre": "Armes",
+        "contenu": [{"champ": "armes", "type": "objets", "format": "{nom}", "details": ["{degats}", "PA {pa}", "{modes}", "recul {recul}"], "note": "{notes}"}]
+      },
+      {
+        "titre": "Compétences",
+        "contenu": [
+          {"champ": "competences", "type": "scores"},
+          {"champ": "specialisations", "type": "scores", "titre": "Spécialisations (+2 dés)"},
+          {"champ": "connaissances", "type": "scores", "titre": "Connaissances"},
+          {"champ": "langues", "type": "scores", "titre": "Langues"}
+        ]
+      },
+      {"titre": "Traits", "contenu": [{"champ": "traits", "type": "objets", "format": "{nom}", "note": "{effet}"}]},
+      {"titre": "Augmentations", "contenu": [{"champ": "augmentations", "type": "objets", "format": "{nom}", "details": ["Essence {essence}"], "note": "{effet}"}]},
+      {
+        "titre": "Magie",
+        "contenu": [
+          {"type": "valeurs", "lignes": [["Tradition", "{tradition}"]]},
+          {"champ": "sorts", "type": "objets", "format": "{nom}", "note": "{notes}"},
+          {"champ": "pouvoirs", "type": "objets", "format": "{nom}", "details": ["{cout} point(s)"], "note": "{effet}", "titre": "Pouvoirs"}
+        ]
+      },
+      {"titre": "Matrice", "contenu": [{"champ": "matrice", "type": "scores", "titre": "Commlink"}, {"champ": "programmes", "type": "scores", "titre": "Programmes"}]},
+      {
+        "titre": "Contacts",
+        "contenu": [{"champ": "contacts", "type": "objets", "format": "{nom}", "details": ["Connexion {connexion}", "Loyauté {loyaute}"], "note": "{notes}"}]
+      },
+      {
+        "titre": "Équipement",
+        "contenu": [{"type": "valeurs", "lignes": [["Nuyens", "{nuyens}"], ["Train de vie", "{train_de_vie}"]]}, {"champ": "equipement", "type": "liste"}]
+      },
+      {
+        "titre": "Réputation",
+        "pj": true,
+        "contenu": [{"type": "valeurs", "lignes": [["Karma", "{karma}"], ["Karma gagné en tout", "{karma_total}"], ["Réputation de rue", "{reputation}"], ["Infamie", "{infamie}"]]}]
+      },
+      {"titre": "Histoire", "contenu": [{"champ": "histoire", "type": "recit"}]},
+      {"titre": "Notes", "contenu": [{"champ": "notes", "type": "texte"}]}
+    ]
+  }
+}

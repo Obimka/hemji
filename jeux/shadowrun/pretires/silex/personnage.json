@@ -1,0 +1,233 @@
+{
+  "type": "pj",
+  "portrait": "pj.jpg",
+  "nom": "Silex",
+  "metatype": "Humain",
+  "archetype": "Adepte infiltrateur",
+  "age": 31,
+  "description": "Une personne de taille moyenne, au visage qu'on oublie, les mains bandées de toile grise. Elle s'assoit toujours là où l'on ne regarde pas.",
+  "histoire": "Silex faisait partie d'une troupe d'acrobates qui jouait dans les halls d'hôtels corporatistes. Les murs y étaient faciles à grimper et les coffres mal gardés ; la troupe a vécu trois ans de ce second métier. Puis quelqu'un a parlé, et Silex, au sixième étage ce soir-là, a tout vu d'en haut sans pouvoir rien faire.\n\nSa magie est venue après, dans l'immobilité : un souffle, un geste juste, une porte. Silex cherche encore qui a parlé, et accepte volontiers les contrats qui passent par des halls d'hôtel.",
+  "portrait_description": "An androgynous human adult of about thirty-one, average build, light brown skin, forgettable calm face, short dark hair, hands wrapped in grey cloth strips, matte dark climbing outfit under a plain lined coat, still and attentive, half hidden in shadow",
+  "caracs": {
+    "constitution": 3,
+    "agilite": 5,
+    "reaction": 4,
+    "force": 3,
+    "charisme": 3,
+    "intuition": 4,
+    "logique": 3,
+    "volonte": 3
+  },
+  "caracs_augmentees": {
+    "reaction": 5
+  },
+  "chance": {
+    "max": 4,
+    "actuels": 4
+  },
+  "essence": 6,
+  "magie": 5,
+  "passes": 2,
+  "vitesse": "10 m",
+  "vision": [
+    "nocturne"
+  ],
+  "armure": {
+    "nom": "Manteau renforcé et armure mystique 1",
+    "balistique": 7,
+    "impact": 5
+  },
+  "douleur_ignoree": 1,
+  "groupes": {
+    "Furtivité": {
+      "niveau": 3,
+      "competences": [
+        "Déguisement",
+        "Infiltration",
+        "Escamotage",
+        "Filature"
+      ]
+    },
+    "Athlétisme": {
+      "niveau": 2,
+      "competences": [
+        "Escalade",
+        "Gymnastique",
+        "Course",
+        "Natation"
+      ]
+    }
+  },
+  "competences": {
+    "Déguisement": 3,
+    "Infiltration": 3,
+    "Escamotage": 3,
+    "Filature": 3,
+    "Escalade": 2,
+    "Gymnastique": 2,
+    "Course": 2,
+    "Natation": 2,
+    "Combat à mains nues": 4,
+    "Pistolets": 2,
+    "Esquive": 3,
+    "Crochetage": 3,
+    "Perception": 3,
+    "Électronique": 1,
+    "Escroquerie": 1
+  },
+  "specialisations": {
+    "Combat à mains nues": "Frappes"
+  },
+  "connaissances": {
+    "Hôtels de Seattle": 5,
+    "Architecture": 4,
+    "Cirque et spectacle": 5,
+    "Receleurs": 2,
+    "Rondes de sécurité": 2
+  },
+  "langues": {
+    "Anglais": "maternelle",
+    "Espagnol": 3
+  },
+  "traits": [
+    {
+      "nom": "Adepte",
+      "pc": 5,
+      "effet": "pouvoirs : 5 points"
+    },
+    {
+      "nom": "Passe-partout",
+      "pc": 10,
+      "effet": "+1 au seuil pour qui veut le décrire"
+    },
+    {
+      "nom": "Dettes de jeu d'un ami",
+      "pc": -5,
+      "effet": "des visites, parfois"
+    },
+    {
+      "nom": "Allergie légère au pollen",
+      "pc": -5,
+      "effet": "rare : -2 dés près des arbres en fleurs"
+    }
+  ],
+  "pouvoirs": [
+    {
+      "nom": "Réflexes améliorés 1",
+      "cout": 1.5,
+      "effet": "+1 Réaction, +1 passe"
+    },
+    {
+      "nom": "Mains mortelles",
+      "cout": 0.5,
+      "effet": "dommages physiques à mains nues, atteint les esprits"
+    },
+    {
+      "nom": "Frappe critique 2",
+      "cout": 0.5,
+      "effet": "+2 aux dommages à mains nues"
+    },
+    {
+      "nom": "Compétence améliorée : Infiltration 1",
+      "cout": 0.25,
+      "effet": "+1 dé"
+    },
+    {
+      "nom": "Sens du combat 2",
+      "cout": 1,
+      "effet": "+2 dés à la défense et à la surprise"
+    },
+    {
+      "nom": "Armure mystique 1",
+      "cout": 0.5,
+      "effet": "+1 en balistique et en impact"
+    },
+    {
+      "nom": "Résistance à la douleur 1",
+      "cout": 0.5,
+      "effet": "ignore une case"
+    },
+    {
+      "nom": "Vision nocturne",
+      "cout": 0.25,
+      "effet": "voit dans la pénombre"
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Frappe",
+      "competence": "Combat à mains nues",
+      "degats": "4P",
+      "pa": 0,
+      "magique": true,
+      "specialisation": true,
+      "notes": "mains mortelles ; étourdissants si l'on préfère"
+    },
+    {
+      "nom": "Hammerli 620S",
+      "competence": "Pistolets",
+      "degats": "4P",
+      "pa": 0,
+      "modes": "SA",
+      "recul": 1,
+      "portees": "pistolet léger",
+      "chargeur": 6,
+      "notes": "silencieux"
+    }
+  ],
+  "bonus": [],
+  "contacts": [
+    {
+      "nom": "Imelda Vance",
+      "connexion": 3,
+      "loyaute": 3,
+      "notes": "concierge d'un grand hôtel du centre"
+    },
+    {
+      "nom": "Le Grec",
+      "connexion": 2,
+      "loyaute": 2,
+      "notes": "receleur d'art"
+    }
+  ],
+  "equipement": [
+    "Commlink Sony Emperor, système Renraku Ichi",
+    "Faux SIN (4) et licence (4)",
+    "Autocrochet (4)",
+    "Passe-partout de maglock (2)",
+    "Grappin et corde furtive",
+    "Gants gecko",
+    "Trousse de déguisement"
+  ],
+  "bonus_defense": 2,
+  "matrice": {
+    "Réponse": 2,
+    "Signal": 3,
+    "Système": 2,
+    "Pare-feu": 2
+  },
+  "programmes": {
+    "Analyse": 2
+  },
+  "train_de_vie": "modeste, payé pour deux mois",
+  "nuyens": 1500,
+  "nuyens_depenses": 25000,
+  "physique": {
+    "max": 10,
+    "actuels": 10
+  },
+  "etourdissant": {
+    "max": 10,
+    "actuels": 10
+  },
+  "initiative": 9,
+  "karma": 0,
+  "karma_total": 0,
+  "reputation": 0,
+  "compteurs": {
+    "Chargeur (Hammerli 620S)": {
+      "reste": 6,
+      "max": 6
+    }
+  }
+}

@@ -1,0 +1,768 @@
+{
+ "vigile": {
+  "nom": "Vigile corporatiste",
+  "source": "SR4A, sécurité corporatiste",
+  "fiche": {
+   "metatype": "Humain",
+   "description": "Un vigile en uniforme sombre, gilet pare-balles et oreillette, la main près de l'étui.",
+   "caracs": {
+    "constitution": 3,
+    "agilite": 3,
+    "reaction": 4,
+    "force": 3,
+    "charisme": 3,
+    "intuition": 3,
+    "logique": 2,
+    "volonte": 3
+   },
+   "initiative": 7,
+   "passes": 1,
+   "physique": {
+    "max": 10
+   },
+   "armure": {
+    "nom": "Gilet pare-balles",
+    "balistique": 6,
+    "impact": 4
+   },
+   "vitesse": "10 m",
+   "competences": {
+    "Combat à mains nues": 3,
+    "Lames": 3,
+    "Armes contondantes": 3,
+    "Armes automatiques": 3,
+    "Pistolets": 3,
+    "Esquive": 3,
+    "Course": 3,
+    "Escalade": 3,
+    "Gymnastique": 3,
+    "Perception": 2
+   },
+   "armes": [
+    {
+     "nom": "Fichetti Security 600",
+     "competence": "Pistolets",
+     "degats": "4P",
+     "modes": "SA",
+     "recul": 1,
+     "portees": "pistolet léger",
+     "chargeur": 30
+    },
+    {
+     "nom": "HK-227X",
+     "competence": "Armes automatiques",
+     "degats": "5P",
+     "modes": "SA/TR/TA",
+     "recul": 1,
+     "portees": "mitraillette",
+     "chargeur": 28
+    },
+    {
+     "nom": "Matraque électrique",
+     "competence": "Armes contondantes",
+     "degats": "6E(e)",
+     "pa": "moitié",
+     "allonge": 1
+    }
+   ],
+   "professionnalisme": 2
+  }
+ },
+ "mage-corpo": {
+  "nom": "Mage de sécurité",
+  "source": "SR4A, sécurité corporatiste",
+  "fiche": {
+   "metatype": "Humain",
+   "description": "Une femme en tailleur, sans arme visible, un pendentif d'argent entre les doigts.",
+   "caracs": {
+    "constitution": 3,
+    "agilite": 3,
+    "reaction": 3,
+    "force": 3,
+    "charisme": 3,
+    "intuition": 4,
+    "logique": 3,
+    "volonte": 4
+   },
+   "initiative": 7,
+   "passes": 1,
+   "physique": {
+    "max": 10
+   },
+   "armure": {
+    "nom": "Vêtements blindés",
+    "balistique": 4,
+    "impact": 0
+   },
+   "vitesse": "10 m",
+   "competences": {
+    "Lancement de sorts": 4,
+    "Contresort": 4,
+    "Magie rituelle": 4,
+    "Invocation": 3,
+    "Lien": 3,
+    "Bannissement": 3,
+    "Perception astrale": 3,
+    "Pistolets": 2,
+    "Esquive": 2,
+    "Perception": 2
+   },
+   "armes": [
+    {
+     "nom": "Fichetti Security 600",
+     "competence": "Pistolets",
+     "degats": "4P",
+     "modes": "SA",
+     "recul": 1,
+     "portees": "pistolet léger",
+     "chargeur": 30
+    }
+   ],
+   "magie": 3,
+   "essence": 6,
+   "tradition": "Hermétique",
+   "sorts": [
+    {
+     "nom": "Éclair de force"
+    },
+    {
+     "nom": "Boule étourdissante"
+    },
+    {
+     "nom": "Barrière physique"
+    },
+    {
+     "nom": "Détecter la vie"
+    },
+    {
+     "nom": "Lumière"
+    },
+    {
+     "nom": "Silence"
+    }
+   ],
+   "professionnalisme": 2
+  }
+ },
+ "policier": {
+  "nom": "Agent de Lone Star",
+  "source": "SR4A, Lone Star",
+  "fiche": {
+   "metatype": "Humain",
+   "description": "Un agent en veste blindée frappée d'une étoile, visière baissée.",
+   "caracs": {
+    "constitution": 4,
+    "agilite": 4,
+    "reaction": 4,
+    "force": 3,
+    "charisme": 3,
+    "intuition": 4,
+    "logique": 3,
+    "volonte": 3
+   },
+   "initiative": 8,
+   "passes": 1,
+   "physique": {
+    "max": 10
+   },
+   "armure": {
+    "nom": "Veste blindée",
+    "balistique": 8,
+    "impact": 6
+   },
+   "vitesse": "10 m",
+   "competences": {
+    "Pistolets": 3,
+    "Armes contondantes": 3,
+    "Combat à mains nues": 3,
+    "Esquive": 3,
+    "Intimidation": 2,
+    "Perception": 3,
+    "Course": 2,
+    "Pilotage (terrestre)": 2
+   },
+   "armes": [
+    {
+     "nom": "Colt America L36",
+     "competence": "Pistolets",
+     "degats": "4P",
+     "modes": "SA",
+     "portees": "pistolet léger",
+     "chargeur": 11
+    },
+    {
+     "nom": "Defiance EX Shocker",
+     "competence": "Pistolets",
+     "degats": "8E(e)",
+     "pa": "moitié",
+     "modes": "CC",
+     "portees": "taser",
+     "chargeur": 4
+    },
+    {
+     "nom": "Matraque électrique",
+     "competence": "Armes contondantes",
+     "degats": "6E(e)",
+     "pa": "moitié",
+     "allonge": 1
+    }
+   ],
+   "professionnalisme": 3
+  }
+ },
+ "ganger": {
+  "nom": "Ganger",
+  "source": "SR4A, gangs",
+  "fiche": {
+   "metatype": "Humain",
+   "description": "Un ganger au visage peint, blouson élimé, les nerfs à vif.",
+   "caracs": {
+    "constitution": 3,
+    "agilite": 4,
+    "reaction": 3,
+    "force": 3,
+    "charisme": 2,
+    "intuition": 3,
+    "logique": 2,
+    "volonte": 2
+   },
+   "initiative": 6,
+   "passes": 1,
+   "physique": {
+    "max": 10
+   },
+   "armure": {
+    "nom": "Gilet pare-balles",
+    "balistique": 6,
+    "impact": 4
+   },
+   "vitesse": "10 m",
+   "competences": {
+    "Combat à mains nues": 3,
+    "Lames": 3,
+    "Armes contondantes": 3,
+    "Pistolets": 2,
+    "Armes automatiques": 2,
+    "Intimidation": 2,
+    "Course": 2,
+    "Pilotage (terrestre)": 2
+   },
+   "armes": [
+    {
+     "nom": "Ares Predator",
+     "competence": "Pistolets",
+     "degats": "5P",
+     "pa": -1,
+     "modes": "SA",
+     "portees": "pistolet lourd",
+     "chargeur": 15
+    },
+    {
+     "nom": "Couteau",
+     "competence": "Lames",
+     "degats": "3P"
+    }
+   ],
+   "professionnalisme": 1
+  }
+ },
+ "nervi": {
+  "nom": "Nervi",
+  "source": "SR4A, militant d'Humanis",
+  "fiche": {
+   "metatype": "Humain",
+   "description": "Un gros bras en blouson, une barre de fer à la main, courageux à plusieurs.",
+   "caracs": {
+    "constitution": 3,
+    "agilite": 2,
+    "reaction": 2,
+    "force": 4,
+    "charisme": 1,
+    "intuition": 2,
+    "logique": 1,
+    "volonte": 2
+   },
+   "initiative": 4,
+   "passes": 1,
+   "physique": {
+    "max": 10
+   },
+   "armure": {
+    "nom": "Cuir",
+    "balistique": 2,
+    "impact": 2
+   },
+   "vitesse": "10 m",
+   "competences": {
+    "Armes contondantes": 2,
+    "Intimidation": 2,
+    "Combat à mains nues": 2
+   },
+   "armes": [
+    {
+     "nom": "Barre de fer",
+     "competence": "Armes contondantes",
+     "degats": "3P",
+     "allonge": 1
+    },
+    {
+     "nom": "Poings",
+     "competence": "Combat à mains nues",
+     "degats": "2E"
+    }
+   ],
+   "professionnalisme": 0
+  }
+ },
+ "commando": {
+  "nom": "Commando d'élite",
+  "source": "SR4A, forces spéciales de corporation",
+  "fiche": {
+   "metatype": "Humain",
+   "description": "Une silhouette en armure intégrale rouge sombre, sans un geste de trop.",
+   "caracs": {
+    "constitution": 5,
+    "agilite": 5,
+    "reaction": 5,
+    "force": 4,
+    "charisme": 3,
+    "intuition": 3,
+    "logique": 3,
+    "volonte": 4
+   },
+   "initiative": 10,
+   "passes": 3,
+   "physique": {
+    "max": 11
+   },
+   "armure": {
+    "nom": "Armure intégrale et casque",
+    "balistique": 11,
+    "impact": 10
+   },
+   "vitesse": "10 m",
+   "competences": {
+    "Armes automatiques": 5,
+    "Fusils": 5,
+    "Pistolets": 5,
+    "Lames": 4,
+    "Combat à mains nues": 4,
+    "Armes contondantes": 4,
+    "Esquive": 4,
+    "Infiltration": 3,
+    "Perception": 4
+   },
+   "armes": [
+    {
+     "nom": "FN HAR",
+     "competence": "Armes automatiques",
+     "degats": "6P",
+     "pa": -1,
+     "modes": "SA/TR/TA",
+     "recul": 2,
+     "portees": "fusil d'assaut",
+     "chargeur": 35
+    },
+    {
+     "nom": "Katana",
+     "competence": "Lames",
+     "degats": "6P",
+     "pa": -1,
+     "allonge": 1
+    }
+   ],
+   "caracs_augmentees": {
+    "agilite": 7,
+    "reaction": 7,
+    "force": 6
+   },
+   "professionnalisme": 5
+  }
+ },
+ "goule": {
+  "nom": "Goule",
+  "source": "SR4A, goule",
+  "fiche": {
+   "metatype": "Humain",
+   "description": "Une créature chauve à la peau grise, les yeux blancs, qui flaire l'air.",
+   "caracs": {
+    "constitution": 7,
+    "agilite": 3,
+    "reaction": 5,
+    "force": 6,
+    "charisme": 1,
+    "intuition": 4,
+    "logique": 2,
+    "volonte": 5
+   },
+   "initiative": 9,
+   "passes": 1,
+   "physique": {
+    "max": 12
+   },
+   "armure": {
+    "nom": "Peau épaisse",
+    "balistique": 1,
+    "impact": 1
+   },
+   "vitesse": "10 m",
+   "competences": {
+    "Combat à mains nues": 3,
+    "Infiltration": 4,
+    "Perception astrale": 3,
+    "Pistage": 3
+   },
+   "armes": [
+    {
+     "nom": "Griffes",
+     "competence": "Combat à mains nues",
+     "degats": "4P"
+    }
+   ],
+   "notes": "Aveugle ; perçoit l'astral en permanence. Ses blessures peuvent infecter."
+  }
+ },
+ "rat-diable": {
+  "nom": "Rat-diable",
+  "source": "SR4A, créatures",
+  "fiche": {
+   "metatype": "Créature",
+   "description": "Un rat glabre de la taille d'un chat, les dents jaunes.",
+   "caracs": {
+    "constitution": 2,
+    "agilite": 5,
+    "reaction": 5,
+    "force": 1,
+    "charisme": 5,
+    "intuition": 5,
+    "logique": 2,
+    "volonte": 3
+   },
+   "initiative": 10,
+   "passes": 1,
+   "physique": {
+    "max": 10
+   },
+   "armure": {
+    "nom": "Aucune",
+    "balistique": 0,
+    "impact": 0
+   },
+   "vitesse": "10 m",
+   "competences": {
+    "Combat à mains nues": 3,
+    "Infiltration": 3,
+    "Perception": 3
+   },
+   "armes": [
+    {
+     "nom": "Morsure",
+     "competence": "Combat à mains nues",
+     "degats": "1P"
+    }
+   ],
+   "notes": "En meute ; commande aux rats ordinaires."
+  }
+ },
+ "chien-infernal": {
+  "nom": "Chien infernal",
+  "source": "SR4A, créatures",
+  "fiche": {
+   "metatype": "Créature",
+   "description": "Un molosse noir aux yeux de braise, de la fumée entre les crocs.",
+   "caracs": {
+    "constitution": 4,
+    "agilite": 4,
+    "reaction": 5,
+    "force": 4,
+    "charisme": 3,
+    "intuition": 4,
+    "logique": 2,
+    "volonte": 3
+   },
+   "initiative": 9,
+   "passes": 3,
+   "physique": {
+    "max": 10
+   },
+   "armure": {
+    "nom": "Aucune",
+    "balistique": 0,
+    "impact": 0
+   },
+   "vitesse": "15 m",
+   "competences": {
+    "Combat à mains nues": 3,
+    "Armes de tir exotiques": 4,
+    "Perception": 3,
+    "Pistage": 3
+   },
+   "armes": [
+    {
+     "nom": "Morsure",
+     "competence": "Combat à mains nues",
+     "degats": "4P"
+    },
+    {
+     "nom": "Souffle de feu",
+     "competence": "Armes de tir exotiques",
+     "degats": "4P(feu)",
+     "armure": "impact",
+     "portees": "souffle"
+    }
+   ],
+   "magie": 4,
+   "vision": [
+    "nocturne"
+   ]
+  }
+ },
+ "barghest": {
+  "nom": "Barghest",
+  "source": "SR4A, créatures",
+  "fiche": {
+   "metatype": "Créature",
+   "description": "Un grand chien au pelage de suie, dont le grondement serre la gorge.",
+   "caracs": {
+    "constitution": 7,
+    "agilite": 5,
+    "reaction": 6,
+    "force": 5,
+    "charisme": 3,
+    "intuition": 3,
+    "logique": 1,
+    "volonte": 3
+   },
+   "initiative": 9,
+   "passes": 2,
+   "physique": {
+    "max": 12
+   },
+   "armure": {
+    "nom": "Aucune",
+    "balistique": 0,
+    "impact": 0
+   },
+   "vitesse": "15 m",
+   "competences": {
+    "Combat à mains nues": 3,
+    "Infiltration": 3,
+    "Perception": 3
+   },
+   "armes": [
+    {
+     "nom": "Morsure",
+     "competence": "Combat à mains nues",
+     "degats": "5P"
+    }
+   ],
+   "magie": 4,
+   "notes": "Hurlement paralysant : Magie + Charisme (7) contre Volonté, tous ceux qui l'entendent ; chaque succès excédentaire ôte 1 en Réaction pendant 4 minutes ; à 0, paralysé."
+  }
+ },
+ "esprit-feu": {
+  "nom": "Esprit du feu",
+  "source": "SR4A, esprits, Puissance 4",
+  "fiche": {
+   "metatype": "Esprit",
+   "description": "Une colonne de flammes à forme presque humaine.",
+   "caracs": {
+    "constitution": 5,
+    "agilite": 6,
+    "reaction": 7,
+    "force": 2,
+    "charisme": 4,
+    "intuition": 4,
+    "logique": 4,
+    "volonte": 4
+   },
+   "initiative": 11,
+   "passes": 2,
+   "physique": {
+    "max": 11
+   },
+   "armure": {
+    "nom": "Immunité aux armes ordinaires",
+    "balistique": 8,
+    "impact": 8,
+    "durcie": "magie"
+   },
+   "vitesse": "15 m",
+   "competences": {
+    "Combat à mains nues": 4,
+    "Esquive": 4,
+    "Perception": 4,
+    "Perception astrale": 4,
+    "Combat astral": 4,
+    "Armes de tir exotiques": 4
+   },
+   "armes": [
+    {
+     "nom": "Jet de feu",
+     "competence": "Armes de tir exotiques",
+     "degats": "4P(feu)",
+     "portees": "souffle",
+     "magique": true
+    },
+    {
+     "nom": "Étreinte de flammes",
+     "competence": "Combat à mains nues",
+     "degats": "4P(feu)",
+     "armure": "impact",
+     "magique": true
+    }
+   ],
+   "magie": 4,
+   "puissance": 4,
+   "notes": "Craint l'eau. Pour une autre Puissance : regles/magie.md."
+  }
+ },
+ "esprit-betes": {
+  "nom": "Esprit des bêtes",
+  "source": "SR4A, esprits, Puissance 4",
+  "fiche": {
+   "metatype": "Esprit",
+   "description": "Une bête sans race précise, trop grande, au regard trop calme.",
+   "caracs": {
+    "constitution": 6,
+    "agilite": 5,
+    "reaction": 6,
+    "force": 6,
+    "charisme": 4,
+    "intuition": 4,
+    "logique": 4,
+    "volonte": 4
+   },
+   "initiative": 10,
+   "passes": 2,
+   "physique": {
+    "max": 11
+   },
+   "armure": {
+    "nom": "Immunité aux armes ordinaires",
+    "balistique": 8,
+    "impact": 8,
+    "durcie": "magie"
+   },
+   "vitesse": "15 m",
+   "competences": {
+    "Combat à mains nues": 4,
+    "Esquive": 4,
+    "Perception": 4,
+    "Perception astrale": 4,
+    "Combat astral": 4,
+    "Armes de tir exotiques": 4
+   },
+   "armes": [
+    {
+     "nom": "Crocs et griffes",
+     "competence": "Combat à mains nues",
+     "degats": "3P",
+     "magique": true
+    }
+   ],
+   "magie": 4,
+   "puissance": 4,
+   "notes": "Peur : Volonté + Magie (8) contre Volonté ; la victime fuit un tour par succès excédentaire."
+  }
+ },
+ "esprit-air": {
+  "nom": "Esprit de l'air",
+  "source": "SR4A, esprits, Puissance 4",
+  "fiche": {
+   "metatype": "Esprit",
+   "description": "Un tourbillon de poussière et de papiers gras où passe un visage.",
+   "caracs": {
+    "constitution": 2,
+    "agilite": 7,
+    "reaction": 8,
+    "force": 1,
+    "charisme": 4,
+    "intuition": 4,
+    "logique": 4,
+    "volonte": 4
+   },
+   "initiative": 12,
+   "passes": 2,
+   "physique": {
+    "max": 10
+   },
+   "armure": {
+    "nom": "Immunité aux armes ordinaires",
+    "balistique": 8,
+    "impact": 8,
+    "durcie": "magie"
+   },
+   "vitesse": "15 m",
+   "competences": {
+    "Combat à mains nues": 4,
+    "Esquive": 4,
+    "Perception": 4,
+    "Perception astrale": 4,
+    "Combat astral": 4,
+    "Armes de tir exotiques": 4
+   },
+   "armes": [
+    {
+     "nom": "Rafale",
+     "competence": "Combat à mains nues",
+     "degats": "1P",
+     "magique": true
+    }
+   ],
+   "magie": 4,
+   "puissance": 4,
+   "notes": "Engloutir : au contact, 4E par passe, Constitution + demi-impact. Dissimulation : -4 dés pour voir ses protégés."
+  }
+ },
+ "drone-garde": {
+  "nom": "Drone de garde",
+  "source": "modèle maison, taille moyenne",
+  "fiche": {
+   "metatype": "Drone",
+   "description": "Un drone à chenilles, une caméra rouge et une mitraillette sous tourelle.",
+   "caracs": {
+    "constitution": 3,
+    "agilite": 3,
+    "reaction": 3,
+    "force": 3,
+    "charisme": 1,
+    "intuition": 3,
+    "logique": 3,
+    "volonte": 3
+   },
+   "initiative": 6,
+   "passes": 3,
+   "physique": {
+    "max": 10
+   },
+   "armure": {
+    "nom": "Blindage",
+    "balistique": 6,
+    "impact": 6,
+    "durcie": "physique"
+   },
+   "vitesse": "10 m",
+   "competences": {
+    "Armes automatiques": 3,
+    "Perception": 3,
+    "Esquive": 2
+   },
+   "armes": [
+    {
+     "nom": "Mitraillette sous tourelle",
+     "competence": "Armes automatiques",
+     "degats": "4P",
+     "modes": "SA/TR/TA",
+     "portees": "mitraillette",
+     "chargeur": 30
+    }
+   ],
+   "vision": [
+    "nocturne",
+    "thermographique"
+   ],
+   "notes": "Autopilote 3, Pare-feu 3 : se pirate. Pas de moniteur étourdissant."
+  }
+ }
+}

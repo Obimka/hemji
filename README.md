@@ -8,7 +8,8 @@ Jeux fournis :
 
 - **In Nomine Satanis / Magna Veritas** (4ᵉ édition), avec les livres de base en PDF, diffusés librement sur [xxiemeciel.com](https://www.xxiemeciel.com/ins_ebookv4_01.php) ;
 - **Pathfinder** (première édition), règles résumées d'après le wiki [pathfinder-fr.org](https://www.pathfinder-fr.org) (licence OGL) ;
-- **Rêve de Dragon** (2ᵉ édition), règles résumées ; les livres, sous droits, ne sont pas fournis.
+- **Rêve de Dragon** (2ᵉ édition), règles résumées ; les livres, sous droits, ne sont pas fournis ;
+- **Shadowrun** (4ᵉ édition anniversaire), règles résumées ; les livres, sous droits, ne sont pas fournis.
 
 D'autres jeux s'ajoutent avec un simple dossier : voir [`jeux/LISEZMOI.md`](jeux/LISEZMOI.md).
 
@@ -216,6 +217,7 @@ python3 -m unittest discover -s outils
 python3 -m unittest discover -s jeux/pathfinder
 python3 -m unittest discover -s jeux/in-nomine-satanis
 python3 -m unittest discover -s jeux/reve-de-dragon
+python3 -m unittest discover -s jeux/shadowrun
 ```
 
 GitHub Actions les lance à chaque push, sous Linux et Windows (`.github/workflows/tests.yml`).
@@ -229,5 +231,5 @@ Le code de Hemji et ses consignes sont publiés sous la **licence publique gén�
 Cette licence ne couvre pas ce qui appartient à d'autres :
 
 - les règles de Pathfinder, résumées d'après pathfinder-fr.org, sous licence OGL ;
-- les univers, les noms et les livres des jeux (In Nomine Satanis / Magna Veritas, Pathfinder, Rêve de Dragon), avec leurs textes et leurs scans, qui restent à leurs ayants droit ;
+- les univers, les noms et les livres des jeux (In Nomine Satanis / Magna Veritas, Pathfinder, Rêve de Dragon, Shadowrun), avec leurs textes et leurs scans, qui restent à leurs ayants droit ;
 - les composants installés par `site/preparer.py` (hardness, Python pour le navigateur), chacun sous sa propre licence.

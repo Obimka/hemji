@@ -1,0 +1,209 @@
+{
+  "type": "pj",
+  "portrait": "pj.jpg",
+  "nom": "Moineau",
+  "metatype": "Nain",
+  "archetype": "Hacker",
+  "age": 26,
+  "description": "Un nain sec et rapide, barbe tressée de fils de cuivre, sweat à capuche trop grand sur un gilet pare-balles. Il répond aux questions avant la fin.",
+  "histoire": "Moineau réparait des distributeurs de soja à Everett. Le jour du Second Effondrement, il a passé onze heures coincé dans un ascenseur, avec pour seule lumière l'écran d'un vieux terminal, et il a compris comment le bâtiment pensait. Depuis, aucune porte ne lui paraît tout à fait fermée.\n\nIl a longtemps vendu de petites failles, sans jamais demander à qui. L'une a servi à couper les alarmes d'un foyer qui a brûlé. Il a gardé la liste des noms sur son commlink, chiffrée, et relit l'acheteur chaque fois qu'on lui propose un travail trop facile.",
+  "portrait_description": "An adult male dwarf of about twenty-six, stocky but lean, tan skin, short reddish beard braided with thin copper wire, quick bright eyes reflecting tiny lights, oversized dark hooded sweatshirt over an armored vest, slim augmented-reality glasses pushed up on the forehead, sly half smile",
+  "caracs": {
+    "constitution": 3,
+    "agilite": 3,
+    "reaction": 4,
+    "force": 3,
+    "charisme": 2,
+    "intuition": 5,
+    "logique": 5,
+    "volonte": 4
+  },
+  "chance": {
+    "max": 3,
+    "actuels": 3
+  },
+  "essence": 5.9,
+  "passes": 1,
+  "vitesse": "8 m",
+  "vision": [
+    "thermographique"
+  ],
+  "armure": {
+    "nom": "Gilet pare-balles",
+    "balistique": 6,
+    "impact": 4
+  },
+  "groupes": {
+    "Piratage": {
+      "niveau": 4,
+      "competences": [
+        "Cybercombat",
+        "Guerre électronique",
+        "Piratage"
+      ]
+    },
+    "Électronique": {
+      "niveau": 4,
+      "competences": [
+        "Informatique",
+        "Recherche de données",
+        "Électronique",
+        "Logiciels"
+      ]
+    }
+  },
+  "competences": {
+    "Cybercombat": 4,
+    "Guerre électronique": 4,
+    "Piratage": 4,
+    "Informatique": 4,
+    "Recherche de données": 4,
+    "Électronique": 4,
+    "Logiciels": 4,
+    "Pistolets": 3,
+    "Esquive": 3,
+    "Infiltration": 3,
+    "Perception": 3,
+    "Escroquerie": 3,
+    "Crochetage": 2,
+    "Premiers secours": 1
+  },
+  "specialisations": {
+    "Pistolets": "Tasers",
+    "Électronique": "Maglocks"
+  },
+  "connaissances": {
+    "Systèmes de sécurité": 5,
+    "Forums pirates": 5,
+    "Immeubles d'Everett": 4,
+    "Matériel ancien": 4,
+    "Musique goblin rock": 2
+  },
+  "langues": {
+    "Anglais": "maternelle",
+    "Japonais": 4
+  },
+  "traits": [
+    {
+      "nom": "Dextérité de codeur",
+      "pc": 10,
+      "effet": "+2 dés pour pirater à la volée"
+    },
+    {
+      "nom": "SINner (citoyen)",
+      "pc": -5,
+      "effet": "un vrai SIN des UCAS, qu'il faut cacher"
+    },
+    {
+      "nom": "Claustrophobie",
+      "pc": -5,
+      "effet": "-2 dés dans un espace clos, sauf jet de Sang-froid (2)"
+    }
+  ],
+  "augmentations": [
+    {
+      "nom": "Datajack",
+      "essence": 0.1,
+      "effet": "liaison directe"
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Yamaha Pulsar",
+      "competence": "Pistolets",
+      "degats": "6E(e)",
+      "pa": "moitié",
+      "modes": "SA",
+      "recul": 0,
+      "portees": "taser",
+      "chargeur": 4,
+      "specialisation": true
+    },
+    {
+      "nom": "Colt America L36",
+      "competence": "Pistolets",
+      "degats": "4P",
+      "pa": 0,
+      "modes": "SA",
+      "recul": 0,
+      "portees": "pistolet léger",
+      "chargeur": 11
+    },
+    {
+      "nom": "Poings",
+      "competence": "Combat à mains nues",
+      "degats": "2E",
+      "pa": 0
+    }
+  ],
+  "bonus": [],
+  "contacts": [
+    {
+      "nom": "Nadège",
+      "connexion": 4,
+      "loyaute": 3,
+      "notes": "modératrice d'un forum pirate, jamais vue"
+    },
+    {
+      "nom": "Hollis Brandt",
+      "connexion": 2,
+      "loyaute": 4,
+      "notes": "technicien d'ascenseurs"
+    }
+  ],
+  "equipement": [
+    "Commlink Transys Avalon modifié (Réponse 5), système maison",
+    "Module sim à chaud, trodes",
+    "Faux SIN (4), 2 licences (4)",
+    "Séquenceur de maglock (4)",
+    "Trousse d'électronique",
+    "Brouilleur de zone (4)",
+    "5 micro-caméras",
+    "Gants de réalité augmentée"
+  ],
+  "matrice": {
+    "Réponse": 5,
+    "Signal": 4,
+    "Système": 5,
+    "Pare-feu": 5
+  },
+  "programmes": {
+    "Exploitation": 5,
+    "Furtivité": 5,
+    "Analyse": 4,
+    "Attaque": 4,
+    "Armure": 4,
+    "Usurpation": 4,
+    "Décryptage": 4,
+    "Navigation": 4,
+    "Édition": 4,
+    "Commandement": 3,
+    "Scan": 3,
+    "Filtre de biofeedback": 4
+  },
+  "train_de_vie": "modeste, payé pour deux mois",
+  "nuyens": 2100,
+  "nuyens_depenses": 80000,
+  "physique": {
+    "max": 10,
+    "actuels": 10
+  },
+  "etourdissant": {
+    "max": 10,
+    "actuels": 10
+  },
+  "initiative": 9,
+  "karma": 0,
+  "karma_total": 0,
+  "reputation": 0,
+  "compteurs": {
+    "Chargeur (Yamaha Pulsar)": {
+      "reste": 4,
+      "max": 4
+    },
+    "Chargeur (Colt America L36)": {
+      "reste": 11,
+      "max": 11
+    }
+  }
+}

@@ -1,0 +1,229 @@
+{
+  "type": "pj",
+  "portrait": "pj.jpg",
+  "nom": "Cendre",
+  "metatype": "Ork",
+  "archetype": "Samouraï des rues",
+  "age": 29,
+  "description": "Une ork large d'épaules, le crâne rasé d'un côté, une défense limée court et des yeux d'acier mat. Elle parle peu et regarde les sorties avant les gens.",
+  "histoire": "Cendre a grandi à Puyallup, sous la poussière du volcan qui lui a donné son nom. À dix-neuf ans, elle a signé chez un sous-traitant de sécurité qui lui a payé ses réflexes et l'a envoyée garder des hangars. La nuit où l'on a donné l'ordre de tirer sur des squatteurs de son ancien immeuble, elle a posé son badge et gardé les implants.\n\nLe sous-traitant réclame toujours le remboursement. Elle travaille depuis à son compte, refuse les contrats contre les sans-abri, et envoie de l'argent à une petite sœur qui la croit chauffeuse de nuit.",
+  "portrait_description": "An adult ork woman of about twenty-nine, broad shoulders, greenish-brown skin, half-shaved dark hair, one lower tusk filed short, matte steel cybernetic eyes, scuffed armored jacket with raised collar, wary steady look",
+  "caracs": {
+    "constitution": 6,
+    "agilite": 5,
+    "reaction": 4,
+    "force": 5,
+    "charisme": 2,
+    "intuition": 4,
+    "logique": 2,
+    "volonte": 4
+  },
+  "caracs_augmentees": {
+    "agilite": 7,
+    "reaction": 6
+  },
+  "chance": {
+    "max": 4,
+    "actuels": 4
+  },
+  "essence": 2.6,
+  "passes": 3,
+  "vitesse": "10 m",
+  "vision": [
+    "nocturne"
+  ],
+  "armure": {
+    "nom": "Veste blindée et casque",
+    "balistique": 9,
+    "impact": 8
+  },
+  "groupes": {
+    "Armes à feu": {
+      "niveau": 4,
+      "competences": [
+        "Armes automatiques",
+        "Fusils",
+        "Pistolets"
+      ]
+    }
+  },
+  "competences": {
+    "Armes automatiques": 4,
+    "Fusils": 4,
+    "Pistolets": 4,
+    "Lames": 4,
+    "Esquive": 3,
+    "Perception": 3,
+    "Infiltration": 3,
+    "Intimidation": 3,
+    "Étiquette": 2,
+    "Pilotage (terrestre)": 2,
+    "Premiers secours": 1,
+    "Course": 2
+  },
+  "specialisations": {
+    "Armes automatiques": "Fusils d'assaut"
+  },
+  "connaissances": {
+    "Gangs de Puyallup": 4,
+    "Procédures de sécurité": 4,
+    "Bars des friches": 3,
+    "Combat de rue (paris)": 2
+  },
+  "langues": {
+    "Anglais": "maternelle",
+    "Or'zet": 2
+  },
+  "traits": [
+    {
+      "nom": "Dur à cuire",
+      "pc": 10,
+      "effet": "+1 dé pour encaisser"
+    },
+    {
+      "nom": "Cran",
+      "pc": 5,
+      "effet": "+2 dés contre la peur"
+    },
+    {
+      "nom": "SINner (criminelle)",
+      "pc": -10,
+      "effet": "son ancien employeur a fait ficher son SIN"
+    },
+    {
+      "nom": "Dépendance légère au Jazz",
+      "pc": -5,
+      "effet": "en veut avant chaque coup dur"
+    }
+  ],
+  "augmentations": [
+    {
+      "nom": "Réflexes câblés 2",
+      "essence": 3,
+      "effet": "+2 Réaction, +2 passes"
+    },
+    {
+      "nom": "Yeux cybernétiques 1 et smartlink",
+      "essence": 0.2,
+      "effet": "+2 dés avec une arme à smartlink"
+    },
+    {
+      "nom": "Muscles toniques 2 (bioware)",
+      "essence": 0.4,
+      "effet": "+2 Agilité ; compte pour moitié"
+    }
+  ],
+  "armes": [
+    {
+      "nom": "AK-97",
+      "competence": "Armes automatiques",
+      "degats": "6P",
+      "pa": -1,
+      "modes": "SA/TR/TA",
+      "recul": 0,
+      "portees": "fusil d'assaut",
+      "chargeur": 38,
+      "specialisation": true,
+      "notes": "smartlink ; ne passe pas inaperçu"
+    },
+    {
+      "nom": "Ares Predator",
+      "competence": "Pistolets",
+      "degats": "5P",
+      "pa": -1,
+      "modes": "SA",
+      "recul": 0,
+      "portees": "pistolet lourd",
+      "chargeur": 15,
+      "notes": "smartlink"
+    },
+    {
+      "nom": "Katana",
+      "competence": "Lames",
+      "degats": "6P",
+      "pa": -1,
+      "allonge": 1,
+      "notes": "hérité d'un ancien instructeur"
+    },
+    {
+      "nom": "Poings",
+      "competence": "Combat à mains nues",
+      "degats": "3E",
+      "pa": 0
+    }
+  ],
+  "bonus": [
+    {
+      "nom": "Smartlink (AK-97)",
+      "toucher": 2,
+      "si": {
+        "arme": "AK-97"
+      }
+    },
+    {
+      "nom": "Smartlink (Ares Predator)",
+      "toucher": 2,
+      "si": {
+        "arme": "Ares Predator"
+      }
+    }
+  ],
+  "contacts": [
+    {
+      "nom": "Tante Oyelaran",
+      "connexion": 3,
+      "loyaute": 3,
+      "notes": "doc des rues à Puyallup"
+    },
+    {
+      "nom": "Milo Sept-Doigts",
+      "connexion": 3,
+      "loyaute": 2,
+      "notes": "receleur d'armes"
+    }
+  ],
+  "equipement": [
+    "Commlink Renraku Sensei, système Iris Orb",
+    "Faux SIN (4) et licence d'arme (4)",
+    "4 chargeurs d'AK-97, 3 de Predator",
+    "Medkit (3)",
+    "2 fumigènes, 2 flash-bangs",
+    "2 doses de Jazz",
+    "Moto d'occasion"
+  ],
+  "bonus_encaissement": 1,
+  "matrice": {
+    "Réponse": 2,
+    "Signal": 4,
+    "Système": 2,
+    "Pare-feu": 3
+  },
+  "programmes": {
+    "Analyse": 2
+  },
+  "train_de_vie": "modeste, payé pour deux mois",
+  "nuyens": 1800,
+  "nuyens_depenses": 75000,
+  "physique": {
+    "max": 11,
+    "actuels": 11
+  },
+  "etourdissant": {
+    "max": 10,
+    "actuels": 10
+  },
+  "initiative": 10,
+  "karma": 0,
+  "karma_total": 0,
+  "reputation": 0,
+  "compteurs": {
+    "Chargeur (AK-97)": {
+      "reste": 38,
+      "max": 38
+    },
+    "Chargeur (Ares Predator)": {
+      "reste": 15,
+      "max": 15
+    }
+  }
+}

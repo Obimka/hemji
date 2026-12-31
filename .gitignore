@@ -10,6 +10,10 @@ jeux/fading-suns/
 jeux/reve-de-dragon/*.pdf
 jeux/reve-de-dragon/livres/
 
+# Shadowrun : livres sous droits (PDF et texte intégral), gardés en local
+jeux/shadowrun/*.pdf
+jeux/shadowrun/livres/
+
 __pycache__/
 *.pyc
 .claude/settings.local.json

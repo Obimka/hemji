@@ -333,14 +333,14 @@ class Regles(VraisJeux):
         self.assertFalse(tactique.memes("abri", "À terre"))
 
     def test_declarations(self):
-        """Chaque règle déclarée par un jeu n'emploie que des clés connues, ou celles que le jeu lit lui-même."""
+        """Chaque règle déclarée par un jeu n'emploie que des clés connues, ou celles que le jeu lit lui-même (CLES)."""
         connues = {"attaque", "degats", "tests", "contre", "defense", "options", "options_tests", "options_contre", "interdit", "effet",
                    "resume", "note", "depourvu", "avantage", "surprise", "surprise_totale", "immobile"}
         for ident in commun.liste_jeux():
             module = commun.Jeu(ident).module
             for table in ("ETATS", "CAS"):
                 for nom, regle in getattr(module, table, {}).items():
-                    self.assertLessEqual(set(regle), connues, f"{ident}, {nom}")
+                    self.assertLessEqual(set(regle), connues | set(getattr(module, "CLES", ())), f"{ident}, {nom}")
                     self.assertTrue(tactique.expliquer(regle))
 
 
