@@ -16,6 +16,7 @@ RUN python3 site/preparer.py
 ENV PYTHONUNBUFFERED=1 HEMJI_PROXY=1
 VOLUME ["/app/donnees", "/app/secrets", "/app/comptes"]
 EXPOSE 8765
-HEALTHCHECK --interval=1m --timeout=5s CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/logo.svg', timeout=4)"
+# Au démarrage, contrôle toutes les 2 s : un proxy comme Traefik n'envoie personne avant le premier réussi.
+HEALTHCHECK --interval=1m --timeout=5s --start-period=1m --start-interval=2s CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/logo.svg', timeout=4)"
 # Écouter au-delà du conteneur demande au moins un compte : voir deploiement/LISEZMOI.md.
 CMD ["python3", "site/serveur.py", "--hote", "0.0.0.0", "--port", "8765"]
