@@ -605,7 +605,8 @@
      "degats": "2D6",
      "genre": "distance",
      "portee": 30,
-     "munitions": 15
+     "munitions": "Flèches",
+     "carquois": 15
     }
    ],
    "armure": {
@@ -674,7 +675,8 @@
      "degats": "2D6+1",
      "genre": "distance",
      "portee": 30,
-     "munitions": 15
+     "munitions": "Flèches",
+     "carquois": 15
     },
     {
      "nom": "Dague",
@@ -778,7 +780,8 @@
      "degats": "3D6+3",
      "genre": "distance",
      "portee": 60,
-     "munitions": 15
+     "munitions": "Flèches",
+     "carquois": 15
     }
    ],
    "armure": {
@@ -815,7 +818,8 @@
      "degats": "3D6+3",
      "genre": "distance",
      "portee": 20,
-     "munitions": 15
+     "munitions": "Javelots",
+     "carquois": 3
     }
    ],
    "armure": {

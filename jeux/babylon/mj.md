@@ -48,6 +48,7 @@ Ce qu'on joue ici : **une ascension ou une fuite**, dans un lieu fort, avec un c
 
 - **Prêts à jouer** (livre `scenarios`) : *Azar*, une enquête sur des Extérieurs dont on vole la pierre ; *La Chasse du Sapa*, une nuit de fuite dans Qhapaq, pour laquelle sont faits les personnages prêts à jouer (page 4 : leurs relations en ville).
 - **Leurs chiffres suivent une autre échelle**. « Difficulté 12 » : moyen ; 13 ou 14 : difficile ; 15 : extrême ; 16 et plus : légendaire. « PV 7 à 15 » : prends `soldat`, `chasseur-leger`, `garde-elite` ou `commandant` de `modeles.json`. Les tables de rencontre et la Réputation servent telles quelles.
+- **Prétirés du site** : Atoc, Wayra, Killa, Sumaq, Illapa, tous de Qhapaq. **Prétirés de cette table**, chacun avec une question ouverte : Maille (Extérieure, enquêtrice, Azar : qui vole les pierres ?), Aquilo (éclaireur ailé, Vesperia : que transportait la nacelle ?), Nacre (sorcière des rêves, Umbra : qui a acheté ses onze années ?). Décide la réponse en secret avant la première scène.
 - **Autres genres** : contrebande entre Marches, tournoi, chasse à la créature, intrigue de cour, expédition dans les Tréfonds, prime à toucher, pèlerinage.
 
 **Hors sujet**, sauf si le joueur y va de lui-même : réveiller un Cyclope, réunir les huit Oracles, renverser une Marche entière, atteindre le Cœur.

@@ -1,0 +1,173 @@
+{
+  "type": "pj",
+  "nom": "Nacre",
+  "portrait": "pj.jpg",
+  "portrait_description": "An elderly slender mist-woman sorceress with fine features and long silver-white hair dissolving into fog at the edges, deep dark eyes full of tiny stars, layered pearl-grey silk robes, a cracked crystal mask hanging at her belt, drifting vapours, floating wooden market platforms with lanterns in the clouds behind",
+  "race": "Homme-Brumeux",
+  "origine": "Marche de la Brume",
+  "age": 243,
+  "description": "Une très vieille femme-brumeuse, mince et droite, aux contours flous, le regard plein d'étoiles, un masque de cristal fendu à la ceinture.",
+  "citation": "J'ai vendu ce souvenir. Dites-moi seulement s'il était heureux.",
+  "metier": {
+    "nom": "Sorcier",
+    "niveau": 1,
+    "bonus": {}
+  },
+  "caracs": {
+    "agilite": 4,
+    "constitution": 4,
+    "creativite": 3,
+    "empathie": 4,
+    "essence": 9,
+    "force": 1,
+    "intelligence": 7,
+    "perception": 5,
+    "presence": 8,
+    "rapidite": 5,
+    "volonte": 5
+  },
+  "competences": {
+    "Arme à 1 main": 2,
+    "Encaisse": 6,
+    "Divination": 4,
+    "Perception des Emotions": 6,
+    "Persuasion": 6,
+    "Onirique": 8,
+    "Mentale": 5,
+    "Erudition": 6,
+    "Langage": 5,
+    "Herboristerie": 3,
+    "Manipulation": 7,
+    "Séduction": 4,
+    "Vigilance": 4,
+    "Sixième Sens": 3,
+    "Esquive / Parade": 6,
+    "Maître d'Armes": 4,
+    "Réflexe de Combat": 3,
+    "Méditation": 5,
+    "Trempe": 4,
+    "Volonté de Fer": 6
+  },
+  "specialisations": [
+    {
+      "nom": "Rêveur",
+      "competence": "Onirique",
+      "niveau": 5,
+      "innee": true
+    },
+    {
+      "nom": "Pharmatophie",
+      "competence": "Herboristerie",
+      "niveau": 5,
+      "innee": true
+    },
+    {
+      "nom": "Masques",
+      "competence": "Manipulation",
+      "niveau": 4
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Stylet à graver",
+      "competence": "Arme à 1 main",
+      "degats": "1D6",
+      "degats_totaux": "1D6"
+    },
+    {
+      "nom": "Poings",
+      "competence": "Art Martial",
+      "degats": "1D6",
+      "degats_totaux": "1D6"
+    }
+  ],
+  "sorts": [
+    {
+      "nom": "Sommeil",
+      "notes": "Onirique, niveau 1 : nv / 2 cibles s'endorment d'un sommeil naturel"
+    },
+    {
+      "nom": "Lié par les Rêves",
+      "notes": "Onirique, niveau 2 : lien permanent : parler dans les rêves de la cible, à toute distance"
+    },
+    {
+      "nom": "Vivre dans un Rêve",
+      "notes": "Onirique, niveau 3 : les autres vous oublient, nv x 10 min ; le combat y met fin ; traces et odeur restent"
+    },
+    {
+      "nom": "Coma",
+      "notes": "Onirique, niveau 4 : nv / 2 cibles tombent dans un sommeil dont rien ne les tire ; durée à convenir"
+    },
+    {
+      "nom": "Illusion",
+      "notes": "Onirique, niveau 5 : nv mètres cubes de faux, nv x 10 min"
+    },
+    {
+      "nom": "Aura Féerique",
+      "notes": "Onirique, niveau 6 : +nv en Présence, nv x 10 min"
+    },
+    {
+      "nom": "Porte des Rêves",
+      "notes": "Onirique, niveau 7 : entrer dans le Monde des Rêves avec nv / 2 personnes liées"
+    },
+    {
+      "nom": "Passage Onirique",
+      "notes": "Onirique, niveau 8 : ressortir près d'une personne liée qui dort"
+    },
+    {
+      "nom": "Télépathie",
+      "notes": "Mentale, niveau 1 : converser en pensée, sans lire l'esprit"
+    },
+    {
+      "nom": "Lecture des Émotions",
+      "notes": "Mentale, niveau 2 : +nv en Perception des Emotions"
+    },
+    {
+      "nom": "Insuffler des Émotions",
+      "notes": "Mentale, niveau 3 : impose une émotion : +nv en Présence pour un jet"
+    },
+    {
+      "nom": "Douleur Mentale",
+      "notes": "Mentale, niveau 4 : malus de -nv à nv / 2 cibles"
+    },
+    {
+      "nom": "Bouclier Psychique",
+      "notes": "Mentale, niveau 5 : +nv en Volonté de Fer, nv x 10 min"
+    }
+  ],
+  "po": 1180,
+  "equipement": [
+    "grimoire",
+    "bâton de signalisation",
+    "trois composants magiques",
+    "masque de cristal fendu",
+    "flacon vide, étiqueté de sa main : « ne pas racheter »",
+    "sac à dos"
+  ],
+  "histoire": "Pendant deux siècles, Nacre a taillé des masques de cristal à Umbra, le marché flottant de la Brume. Elle y vendait aussi des rêves, et quelquefois des souvenirs : ceux des autres, puis les siens, quand les affaires allaient mal.\n\nElle en a vendu un de trop. Il lui manque onze années entières. Dans son atelier, elle a trouvé une chambre d'enfant qu'elle ne reconnaît pas, et un flacon vide où elle avait écrit, de sa propre main : « ne pas racheter ».\n\nElle a donc fermé boutique pour le racheter.\n\nL'acheteur portait le masque d'un Seigneur des rêves, et il est descendu vers les Marches d'en bas. Une marchande d'Umbra, Opaline, sait son nom et refuse de le dire : elle pleure quand on insiste. Nacre est polie, patiente, un peu cruelle. Elle a tout son temps, sauf que ses mains commencent à devenir transparentes.",
+  "pv": {
+    "actuels": 100,
+    "max": 100
+  },
+  "pm": {
+    "actuels": 27,
+    "max": 27
+  },
+  "foi": {
+    "actuels": 0,
+    "max": 0
+  },
+  "corruption_max": 5,
+  "derivees": {
+    "defense": 11,
+    "initiative": 8,
+    "actions": 3,
+    "degats": "+0"
+  },
+  "graves": 0,
+  "critiques": 0,
+  "corruption": 0,
+  "mort": 0,
+  "xp": 0,
+  "xp_total": 0
+}

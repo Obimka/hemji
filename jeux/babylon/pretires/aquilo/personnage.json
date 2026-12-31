@@ -1,0 +1,139 @@
+{
+  "type": "pj",
+  "nom": "Aquilo",
+  "portrait": "pj.jpg",
+  "portrait_description": "An adult bird-man scout with brown and white feathers covering his arms and shoulders, golden eyes, angular beak, lean athletic build, weathered leather flight jacket with a torn-off badge, holding upright beside him a complete curved wooden recurve bow with a taut bowstring, quiver of arrows on his back, wind in his feathers, mooring masts and balloons at sunset over a white stone Roman city behind",
+  "race": "Homme-Oiseau",
+  "origine": "Marche de l'Aigle",
+  "age": 26,
+  "description": "Un homme-oiseau brun et blanc, léger, l'œil doré, un insigne arraché sur l'épaule de sa veste de vol.",
+  "citation": "Le ciel est à qui sait tomber.",
+  "metier": {
+    "nom": "Éclaireur",
+    "niveau": 1,
+    "bonus": {
+      "Arc / Tir": 2
+    }
+  },
+  "caracs": {
+    "agilite": 9,
+    "constitution": 6,
+    "creativite": 1,
+    "empathie": 3,
+    "essence": 3,
+    "force": 3,
+    "intelligence": 4,
+    "perception": 9,
+    "presence": 5,
+    "rapidite": 8,
+    "volonte": 4
+  },
+  "competences": {
+    "Acrobatie": 7,
+    "Arc / Tir": 7,
+    "Arme à 1 main": 4,
+    "Furtivité": 5,
+    "Course de Fond": 3,
+    "Encaisse": 6,
+    "Survie": 3,
+    "Perception des Emotions": 3,
+    "Athlétisme": 4,
+    "Cartographie": 4,
+    "Langage": 3,
+    "Navigation": 8,
+    "Vigilance": 6,
+    "Commerce": 3,
+    "Manipulation": 4,
+    "Esquive / Parade": 7,
+    "Maître d'Armes": 2,
+    "Réflexe de Combat": 5,
+    "Sprint": 3,
+    "Volonté de Fer": 4,
+    "Trempe": 4
+  },
+  "specialisations": [
+    {
+      "nom": "Vol",
+      "competence": "Course de Fond",
+      "niveau": 5,
+      "innee": true
+    },
+    {
+      "nom": "Stratège",
+      "competence": "Art de la Guerre",
+      "niveau": 5,
+      "innee": true
+    },
+    {
+      "nom": "Vents porteurs",
+      "competence": "Navigation",
+      "niveau": 3
+    },
+    {
+      "nom": "Faux papiers",
+      "competence": "Manipulation",
+      "niveau": 3
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Arc court",
+      "competence": "Arc / Tir",
+      "degats": "2D6",
+      "portee": 30,
+      "munitions": "Flèches",
+      "carquois": 15,
+      "degats_totaux": "2D6+1"
+    },
+    {
+      "nom": "Couteau",
+      "competence": "Arme à 1 main",
+      "degats": "1D6",
+      "degats_totaux": "1D6+1"
+    },
+    {
+      "nom": "Poings",
+      "competence": "Art Martial",
+      "degats": "1D6",
+      "degats_totaux": "1D6+1"
+    }
+  ],
+  "compteurs": {
+    "Flèches": {
+      "reste": 15,
+      "max": 15
+    }
+  },
+  "po": 1480,
+  "equipement": [
+    "sac à dos",
+    "insigne de la Compagnie des Ailes, décousu",
+    "une carte de vent annotée d'une écriture inconnue"
+  ],
+  "histoire": "Aquilo est né dans un nid de poutres, au-dessus des hangars de Vesperia. À seize ans, il volait devant les ballons de la Compagnie des Ailes pour lire les courants. À vingt-quatre, il guidait des convois entiers à travers la Brume.\n\nUne nuit, une nacelle s'est décrochée avec onze passagers. Le rapport dit : tempête. Il n'y avait pas de vent. Aquilo avait reçu l'ordre de couper le câble, et il l'avait coupé avant de comprendre qu'il y avait du monde à bord.\n\nIl a rendu son insigne en l'arrachant, et emporté la carte du capitaine. Un point y est marqué, au milieu du vide, là où aucune ligne ne passe.\n\nDepuis, il porte des lettres et des gens pour qui paie, sans la permission de la Compagnie, qui abat ceux qui volent sans elle. Sa sœur Calda travaille toujours aux hangars. Elle ne sait pas pourquoi il est parti.",
+  "pv": {
+    "actuels": 120,
+    "max": 120
+  },
+  "pm": {
+    "actuels": 6,
+    "max": 6
+  },
+  "foi": {
+    "actuels": 0,
+    "max": 0
+  },
+  "corruption_max": 4,
+  "derivees": {
+    "defense": 18,
+    "initiative": 13,
+    "actions": 6,
+    "degats": "+1"
+  },
+  "graves": 0,
+  "critiques": 0,
+  "corruption": 0,
+  "mort": 0,
+  "xp": 0,
+  "xp_total": 0
+}

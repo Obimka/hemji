@@ -1,0 +1,121 @@
+{
+  "type": "pj",
+  "nom": "Maille",
+  "portrait": "pj.jpg",
+  "portrait_description": "An adult wolf-woman investigator with iron-grey fur, uncannily symmetrical face, pale empty eyes, a dull amber stone set in the middle of her forehead, old shackle scars on her wrists, patched long brown coat, brass lantern raised in one hand, narrow damp alley of an oriental slum at the foot of a colossal tower",
+  "race": "Extérieur",
+  "race_copiee": "Homme-Loup",
+  "origine": "Extérieur",
+  "age": 31,
+  "description": "Une femme-louve au pelage gris fer, un peu trop symétrique, une pierre d'ambre au milieu du front et des traces de chaînes aux poignets.",
+  "citation": "Nous étions sept. Je compte encore jusqu'à sept.",
+  "metier": {
+    "nom": "Détective",
+    "niveau": 1,
+    "bonus": {
+      "Vigilance": 2
+    }
+  },
+  "caracs": {
+    "agilite": 6,
+    "constitution": 7,
+    "creativite": 1,
+    "empathie": 8,
+    "essence": 1,
+    "force": 5,
+    "intelligence": 3,
+    "perception": 10,
+    "presence": 2,
+    "rapidite": 7,
+    "volonte": 5
+  },
+  "competences": {
+    "Arme à 1 main": 6,
+    "Furtivité": 5,
+    "Encaisse": 6,
+    "Survie": 4,
+    "Perception des Emotions": 5,
+    "Persuasion": 5,
+    "Athlétisme": 4,
+    "Puissance": 4,
+    "Erudition": 3,
+    "Langage": 3,
+    "Médecine": 3,
+    "Loi": 3,
+    "Pistage": 5,
+    "Recherche": 8,
+    "Sixième Sens": 5,
+    "Vigilance": 6,
+    "Esquive / Parade": 6,
+    "Maître d'Armes": 4,
+    "Réflexe de Combat": 5,
+    "Volonté de Fer": 5,
+    "Trempe": 3
+  },
+  "specialisations": [
+    {
+      "nom": "Flair",
+      "competence": "Pistage",
+      "niveau": 5,
+      "innee": true
+    },
+    {
+      "nom": "Côterie",
+      "competence": "Perception des Emotions",
+      "niveau": 5,
+      "innee": true
+    },
+    {
+      "nom": "Lieux du crime",
+      "competence": "Recherche",
+      "niveau": 3
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Canne ferrée",
+      "competence": "Arme à 1 main",
+      "degats": "2D6",
+      "degats_totaux": "2D6+4"
+    },
+    {
+      "nom": "Poings",
+      "competence": "Art Martial",
+      "degats": "1D6",
+      "degats_totaux": "1D6+4"
+    }
+  ],
+  "po": 1170,
+  "equipement": [
+    "lanterne",
+    "parchemin, encre et plume",
+    "sac à dos",
+    "un anneau de chaîne en métal sombre, qui ne rouille pas"
+  ],
+  "histoire": "Maille est sortie du Limon par la porte d'Azar, il y a quatre ans, avec six autres. Ils n'avaient pas de noms. Ils s'en sont donné en route : elle a pris celui de la chaîne qu'ils ne portaient plus.\n\nElle a trouvé du travail parce qu'elle voyait ce que les autres ne regardaient pas : une porte ouverte de l'intérieur, une main trop propre. Les gens d'Azar l'ont payée, en évitant ses yeux.\n\nPuis Rive, la plus jeune de la Côterie, a été retrouvée dans un canal, le front creusé, la pierre arrachée. Trois autres ont disparu depuis. Il en reste deux quelque part plus haut, et Maille ne les sent presque plus.\n\nElle veut savoir qui achète ces pierres. Elle a aussi une peur qu'elle ne dit pas : certaines nuits, elle rêve qu'elle tient le couteau. Et elle doit trois mois de chambre à une logeuse aux dents en or, qui l'appelle « ma fille » et compte tout.",
+  "pv": {
+    "actuels": 130,
+    "max": 130
+  },
+  "pm": {
+    "actuels": 2,
+    "max": 2
+  },
+  "foi": {
+    "actuels": 0,
+    "max": 0
+  },
+  "corruption_max": 5,
+  "derivees": {
+    "defense": 13,
+    "initiative": 12,
+    "actions": 3,
+    "degats": "+4"
+  },
+  "graves": 0,
+  "critiques": 0,
+  "corruption": 0,
+  "mort": 0,
+  "xp": 0,
+  "xp_total": 0
+}

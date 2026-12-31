@@ -336,6 +336,8 @@ def arme(f, nom):
          "--actions", str(nombre_actions(f, a))]
     if a.get("critique"):
         r += ["--arme-critique", str(a["critique"])]
+    if a.get("munitions"):
+        r += ["--fleches", a["munitions"]]
     if f.get("caracs"):
         r += ["--feinte-trait", f"Feinte:{valeur(f, 'Feinte')[1]}", "--charge-niveau", str(total_comp(f, "Charge", toutes=True))]
     return r
@@ -453,9 +455,18 @@ def consequences(ctx, f, r):
     return textes, effets if agit(f) else []
 
 
+def repartition(a):
+    """(actions encore libres, actions en plus pour Feinte ou Charge, nombre d'attaques)."""
+    libres = max(0, a.actions - a.faites) if a.actions is not None else None
+    en_plus = (1 if a.feinte else 0) + (1 if a.charge else 0)
+    return libres, en_plus, a.attaques or max(1, ((libres if libres is not None else 1) + 1) // 2 - en_plus)
+
+
 def couts(a, r):
-    """Points de magie ou de foi, corruption des magies impies, Destin."""
+    """Points de magie ou de foi, corruption des magies impies, Destin, flèches au-delà de la première."""
     d = {"Destin": 1} if getattr(a, "destin", False) else {}
+    if a.commande == "attaque" and a.fleches and repartition(a)[2] > 1:
+        d[a.fleches] = repartition(a)[2] - 1
     if a.commande == "sort" and not a.suite:
         s = sort_choisi(a)
         d["foi" if s["domaine"] == "Miracles" else "pm"] = s["niveau"]
@@ -541,9 +552,7 @@ def bilan(coups):
 def faire_attaque(a):
     if a.defense_b is None and a.defenses != 0:
         raise Erreur("Défense inconnue : --contre QUI, ou --defense-b 15 --actions-b 2, ou --defenses 0 si la cible ne se défend pas.")
-    libres = max(0, a.actions - a.faites) if a.actions is not None else None
-    en_plus = (1 if a.feinte else 0) + (1 if a.charge else 0)
-    n = a.attaques or max(1, ((libres if libres is not None else 1) + 1) // 2 - en_plus)
+    libres, en_plus, n = repartition(a)
     if libres is not None and n + en_plus > libres:
         raise Erreur(f"{n + en_plus} action(s) demandée(s), il en reste {libres} sur {a.actions} ce round. Pas de jet.")
     mods, plus = [*a.mod, *destin(a)], sum(v for _, v in a.mod_degats)
@@ -920,6 +929,7 @@ def commandes(sp, commun):
         lus.add_argument(o, type=lire_trait, help="lu sur la fiche")
     for o, defaut in (("--ca-b", None), ("--pv-b", 0), ("--actions", None), ("--faites", 0), ("--faites-b", 0), ("--charge-niveau", 0), ("--arme-critique", 0)):
         lus.add_argument(o, type=int, default=defaut, help="lu sur la fiche")
+    lus.add_argument("--fleches", help="compteur de munitions, lu sur la fiche")
     lus.add_argument("--actions-b", type=positif, help="actions de la cible par round")
     lus.add_argument("--a-joue-b", action="store_true", help="la cible a déjà joué : tout ce qui lui reste sert à se défendre")
 

@@ -172,17 +172,20 @@ class Fiches(unittest.TestCase):
                     lancer(["attaque", *jeu.arme(f, a["nom"]), *jeu.cible(f), "--attaques", "1"], [20])
 
     def test_pretires(self):
-        self.assertEqual(set(pretires()), set(SITE))
         for nom, f in pretires().items():
             with self.subTest(nom):
                 self.assertEqual(jeu.controler(f), [])
                 self.assertTrue((ICI / "pretires" / nom / "portraits" / f["portrait"]).exists())
+                self.assertEqual(creation.derivees(f), f["derivees"])
+                self.assertTrue(all(a["degats_totaux"] == jeu.degats_arme(f, a) for a in f["armes"]))
+                if nom not in SITE:                          # les nôtres : budget de création exact
+                    self.assertEqual(creation.examiner(f), (creation.POINTS_CARACS, creation.POINTS_COMPETENCES, []))
+                    continue
                 a = f["armes"][0]
                 attaque = jeu.lire_trait("X:" + jeu.valeur_arme(f, a, 0)).total if len(f["armes"]) > 1 else None
                 d = f["derivees"]
                 self.assertEqual((f["pv"]["max"], f["pm"]["max"], f["corruption_max"], d["defense"], d["initiative"], d["actions"], attaque, int(d["degats"])),
                                  SITE[nom])
-                self.assertEqual(creation.derivees(f), d)
 
     def test_malus(self):
         f = pretires()["atoc"]
@@ -198,6 +201,13 @@ class Fiches(unittest.TestCase):
         self.assertEqual(jeu.valeur(f, "Furtivité")[1], "10+8+5-4")
         self.assertEqual(jeu.valeur(f, "Vigilance")[1], "7+5")
         self.assertEqual(jeu.encombrement(f | {"armure": {"nom": "Plaques", "ca": 4, "enchantee": True}}), 0)
+
+    def test_fleches(self):
+        """Une flèche par attaque : la première est comptée par l'outil commun, les autres ici."""
+        f = pretires()["aquilo"]
+        base = ["attaque", *jeu.arme(f, "Arc court"), *CIBLE, "--defenses", "0"]
+        self.assertEqual(lancer([*base, "--attaques", "3"], [20, 20, 20])["couts"], {"Flèches": 2})
+        self.assertEqual(lancer([*base, "--attaques", "1"], [20])["couts"], {})
 
     def test_munitions_et_tir(self):
         arc = {"nom": "Arc", "competence": "Arc / Tir", "degats": "2D6", "portee": 30}
