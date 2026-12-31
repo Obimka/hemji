@@ -448,9 +448,21 @@ function pourModele({ rappel, point, pointRate, session, depassee, archivee, cam
 const DELAI_ACTION = 3000, ESSAIS_ACTION = 3;
 const echecsAction = new Map();  // modèle -> échecs de suite : un modèle trop lent ne fait pas attendre à chaque message
 let consigneAction = "";
+/** Une scène est ouverte et pas finie : ni mise en place, ni bilan, ni préparation du scénario suivant. */
+async function partieEnCours() {
+  if (!enJeu()) return false;
+  const titres = conversation.filter(m => m.role === "assistant" && !m.tool_calls).flatMap(m => (m.content || "").match(/^#{1,2} +\S.*/gm) || []);
+  if (/^#+ +\**fin\b\s*:/i.test(titres.at(-1))) return false;
+  const racine = await dossierCampagne(conversation[0].campagne || await campagneActive());
+  const { scenario } = JSON.parse(await shell.readFile(`${racine}/campagne.json`));
+  if (!scenario) return false;
+  const { etat, scene } = JSON.parse(await shell.readFile(`${racine}/scenarios/${scenario}/scenario.json`));
+  return etat === "en cours" && Boolean(scene);
+}
 async function reconnaitre(texte, signal) {
   const modele = choixModele.value, echecs = echecsAction.get(modele) || 0;
-  if (!enJeu() || horsJeu(texte) !== null || texte.trim().length < 12 || echecs >= ESSAIS_ACTION) return "";
+  if (!caseAction.checked || horsJeu(texte) !== null || texte.trim().length < 12 || echecs >= ESSAIS_ACTION) return "";
+  if (!await partieEnCours().catch(() => false)) return "";
   try {
     const actions = JSON.parse(await shell.readFile(`${ACCUEIL}/outils/actions.json`));
     consigneAction ||= "Un joueur de jeu de rôle écrit à son maître de jeu. Dis quelle action tente son personnage, dans cette liste :\n" +
@@ -1292,12 +1304,15 @@ const historique = el("button", { type: "button", title: "Reprendre une conversa
 // Réglages rares dans un menu, pour garder l'en-tête sur une ligne.
 const caseCoulisses = el("input", { type: "checkbox" });
 const reglageCoulisses = el("label", { class: "bascule-coulisses", title: "Ajouter les commandes de Hemji et leurs sorties aux boîtes « En coulisses », et sous chaque réponse ce qu'elle a consommé" }, caseCoulisses, " Coulisses");
+const caseAction = el("input", { type: "checkbox" });
+const reglageAction = el("label", { class: "bascule-coulisses", title: "Avant chaque réponse, le modèle dit d'un mot ce que tente ton personnage, et Hemji reçoit la règle et le score utiles. Un petit appel de plus par message, 3 secondes au plus. Décoché : seuls les mots-clés comptent." },
+  caseAction, " Reconnaître l'action du joueur (expérimental)");
 const voirErreurs = el("button", { type: "button", title: "Commandes ratées et pannes de l'IA dans cette campagne, sans rien dévoiler de l'histoire" }, "Journal des erreurs");
 const reglages = el("details", { class: "reglages" },
   el("summary", { title: "Réglages", "aria-label": "Réglages" }, "⚙"),
   el("div", { class: "menu" },
     el("label", {}, "Parties gardées", choixStockage),
-    reglageCoulisses, voirErreurs));
+    reglageCoulisses, reglageAction, voirErreurs));
 document.addEventListener("click", e => { if (!reglages.contains(e.target)) reglages.open = false; });
 const fermer = el("button", { type: "button", class: "fermer", "aria-label": "Fermer la conversation" }, "×");
 const activite = el("p", { class: "activite", role: "status", hidden: "" });
@@ -1799,6 +1814,8 @@ function montrerCommandes(oui) {
   panneau.classList.toggle("commandes", oui);
   localStorage[CLE + "coulisses"] = oui ? "1" : "";
 }
+caseAction.checked = localStorage[CLE + "action"] !== "0";
+caseAction.onchange = () => { localStorage[CLE + "action"] = caseAction.checked ? "1" : "0"; };
 caseCoulisses.onchange = () => montrerCommandes(caseCoulisses.checked);
 montrerCommandes((localStorage[CLE + "coulisses"] ?? localStorage[CLE + "debug"]) === "1");  // « debug » : ancien nom
 choixModele.onchange = () => { localStorage[CLE + "modele"] = choixModele.value; };
