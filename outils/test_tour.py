@@ -206,6 +206,33 @@ class Tour(Base):
 
 class Fil(Base):
     """Objets décrits une fois, fins marquées."""
+    def test_enjeu_sous_un_titre(self):
+        f = self.c.secrets / "scenarios" / self.c.scenario().name / "scenario.md"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        for texte in ("# S\n\nEnjeu : sauver le **moulin**.\n", "# S\n\n## Enjeu\n\nSauver le\nmoulin.\n\nAutre.\n", "**Enjeu :** Sauver le moulin."):
+            f.write_text(texte, encoding="utf-8")
+            self.assertEqual(memoire.enjeu(self.c, self.c.scenario()).lower(), "enjeu : sauver le moulin.")
+        f.write_text("## Enjeu\n\n## Lieux\nLe moulin", encoding="utf-8")
+        self.assertEqual(memoire.enjeu(self.c, self.c.scenario()), "")
+
+    def test_nom_ignore_du_pj(self):
+        """Un nom que seul un fait caché emploie ne doit pas s'afficher ; un fait connu lève l'alerte."""
+        fuites = lambda: [x for x in memoire.controler(self.c) if "Morvane" in x]
+        tour.enregistrer(self.c, scene="Une tour en ruine.", caches=[("La ruine est la Tour de Morvane", "tour")])
+        self.assertEqual(fuites(), [])
+        tour.enregistrer(self.c, lieu="Sous la Tour de Morvane")
+        self.assertEqual(len(fuites()), 1)
+        tour.enregistrer(self.c, faits=[("On nomme cette ruine la Tour de Morvane", "tour")])
+        self.assertEqual(fuites(), [])
+
+    def test_heure_du_navigateur(self):
+        """Dans le navigateur, Python est à l'heure UTC : le journal ne doit pas paraître plus récent que les notes."""
+        with mock.patch.object(commun.sys, "platform", "wasi"), mock.patch.dict("os.environ", HEMJI_DECALAGE_MINUTES="60"):
+            tour.enregistrer(self.c, journal=["Un pas."], notes=["Fait."], faits=[("Il pleut", "pluie")])
+            pb = " ".join(memoire.controler(self.c))
+        self.assertNotIn("Notes en retard", pb)
+        self.assertNotIn("Aucun fait inscrit", pb)
+
     def test_alertes_malgre_une_sortie_coupee(self):
         """Ce que temps.py et le contrôle signalent revient au message suivant, puis tant que ce n'est pas traité."""
         self.c.jeu.manifeste["rappels_temps"] = [{"jours": 1, "texte": "une nuit : guérison."}]

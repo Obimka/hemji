@@ -33,11 +33,19 @@ def maintenant():
 
     Dans le navigateur (meneur intégré au site), Python ne connaît que l'heure UTC : la page lui donne son
     décalage en minutes dans HEMJI_DECALAGE_MINUTES."""
-    d = datetime.now()
-    decalage = os.environ.get("HEMJI_DECALAGE_MINUTES", "")
-    if sys.platform == "wasi" and decalage.lstrip("-").isdigit():
-        d += timedelta(minutes=int(decalage))
-    return d
+    return datetime.now() + _decalage()
+
+
+def _decalage():
+    minutes = os.environ.get("HEMJI_DECALAGE_MINUTES", "")
+    return timedelta(minutes=int(minutes) if sys.platform == "wasi" and minutes.lstrip("-").isdigit() else 0)
+
+
+def instant_reel(date):
+    """L'inverse de maintenant() : une date enregistrée, comparable à celle d'un fichier (st_mtime)."""
+    return (datetime.fromisoformat(date) - _decalage()).timestamp()
+
+
 JEUX = Path(os.environ.get("JDR_JEUX", RACINE / "jeux"))
 DONNEES = Path(os.environ.get("JDR_DONNEES", RACINE / "donnees"))
 SECRETS = Path(os.environ.get("JDR_SECRETS", RACINE / "secrets"))

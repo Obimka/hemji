@@ -185,6 +185,7 @@ def principal():
     elif a.cmd == "avancer":
         for m in avancer(c, a.duree):
             print(">>", m)
+        print("Il est maintenant :", presenter(c)["texte"])
         if a.texte:
             from fiche import noter
             noter(c, c.scenario(), a.texte)

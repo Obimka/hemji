@@ -113,7 +113,7 @@ def principal(argv=None):
     c = Campagne("active")
     for m in enregistrer(c, a.scene, a.journal, a.fait, a.fait_cache, a.note, a.objectif, a.presents, a.temps, a.objet, a.etat_objet, a.lieu):
         print(">>", m)
-    print("Enregistré.")
+    print("Enregistré.", f"Il est maintenant : {temps.presenter(c)['texte']}." if a.temps else "")
     # Un combat ouvert est normal en cours de partie.
     for x in memoire.controler(c):
         if not x.startswith("Combat encore ouvert"):

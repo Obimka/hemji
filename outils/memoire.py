@@ -24,14 +24,13 @@ import re
 import sys
 import tempfile
 import unicodedata
-from datetime import datetime
 from pathlib import Path
 
 import combat
 import fiche
 import regles
 import temps
-from commun import Campagne, Erreur, ecrire_json, lire_json, maintenant
+from commun import Campagne, Erreur, ecrire_json, instant_reel, lire_json, maintenant
 
 LIGNES_MAX = 40
 
@@ -183,10 +182,19 @@ def notes_du_chapitre(c, dossier, s):
 
 
 def enjeu(c, dossier):
-    """La ligne « Enjeu : … » de la préparation du scénario."""
+    """L'enjeu de la préparation du scénario : ligne « Enjeu : … », ou paragraphe sous un titre « ## Enjeu »."""
     f = c.secrets / "scenarios" / dossier.name / "scenario.md"
     lignes = f.read_text(encoding="utf-8").splitlines() if f.is_file() else []
-    return next((x.strip().replace("*", "")[:300] for x in lignes if re.match(r"[\s*#-]*enjeu\b", x, re.I)), "")
+    for i, ligne in enumerate(lignes):
+        if not re.match(r"[\s*#-]*enjeu\b", ligne, re.I):
+            continue
+        texte = ligne.partition(":")[2].replace("*", "").strip()
+        if not texte:
+            suite = "\n".join(lignes[i + 1:]).strip().split("\n\n")[0]
+            texte = "" if suite.startswith("#") else " ".join(suite.replace("*", "").split())
+        if texte:
+            return f"Enjeu : {texte[:300]}"
+    return ""
 
 
 def reprise(c):
@@ -282,6 +290,20 @@ def noms_secrets(c):
                 yield d["nom"]
 
 
+def noms_ignores(c, scenario):
+    """[(nom, champ)] : noms affichés comme lieu ou scène, que seuls des faits ignorés du PJ emploient."""
+    faits = lire_faits(c)
+    caches = {simplifier(m) for f in faits if f.get("connu") is not True
+              for m in re.findall(r"(?<![.!?:] )(?<!^)\b[A-ZÀ-Ý][\w-]{2,}", f["texte"])}
+    publics = [f["texte"] for f in faits if f.get("connu") is True]
+    publics += [str(scenario.get(k) or "") for k in ("titre", "journal", "resume", "precedemment")]
+    publics += [f.read_text(encoding="utf-8") for f in c.donnees.rglob("*")
+                if f.suffix in (".json", ".md") and f.name not in ("scenario.json", "notes.md", "faits.json")]
+    caches -= set(re.findall(r"[\w-]+", simplifier("\n".join(publics)))) if caches else set()
+    return [(m, k) for k in ("lieu", "scene") for m in dict.fromkeys(re.findall(r"\b[A-ZÀ-Ý][\w-]{2,}", str(scenario.get(k) or "")))
+            if simplifier(m) in caches]
+
+
 def controler(c):
     """Ce qui mérite l'attention du MJ avant de passer à la scène suivante."""
     pb = []
@@ -312,6 +334,8 @@ def controler(c):
         return pb
     dossier = c.scenario()
     s = lire_json(dossier / "scenario.json")
+    pb += [f"FUITE possible : « {nom} » figure dans « {champ} » sur le site, mais aucun fait connu du PJ ne donne ce nom. "
+           "S'il le connaît, inscrire le fait avec --connu ; sinon, écrire ce qu'il voit." for nom, champ in noms_ignores(c, s)]
     buts = s.get("objectifs") or []
     if buts and all((o.get("etat") or "en cours") != "en cours" for o in buts):
         pb.append(REGLES_FIN)
@@ -322,12 +346,12 @@ def controler(c):
     if (dossier / "combat.json").exists():
         pb.append(f"Combat encore ouvert : {combat.Combat(c).d['titre']}.")
     # Dernière chose jouée, d'après le journal et les jets.
-    joue = [datetime.fromisoformat(j["date"]).timestamp() for j in s.get("journal", [])]
+    joue = [instant_reel(j["date"]) for j in s.get("journal", [])]
     joue += [x.stat().st_mtime for x in (dossier / "jets.jsonl",) if x.exists()]
     notes = notes_du_chapitre(c, dossier, s)
     if joue and (not notes.exists() or notes.stat().st_mtime < max(joue)):
         pb.append(f"Notes en retard sur la partie : compléter notes/{notes.name}.")
-    faits = [datetime.fromisoformat(f["date"]).timestamp() for f in lire_faits(c)]
+    faits = [instant_reel(f["date"]) for f in lire_faits(c)]
     if joue and max(faits, default=0) < max(joue):
         pb.append("Aucun fait inscrit depuis la dernière action : nom, promesse, prix, lien ou lieu nouveau à retenir ?")
     return pb
