@@ -1534,12 +1534,6 @@ function presenterPretire(j, p, fermer) {
     el("div", { class: "actions" }, jouer, autre));
 }
 
-/** Les couleurs d'un jeu, dans ce cadre seulement. Pas d'attribut style : la CSP le bloque. */
-function teindre(cadre, theme) {
-  for (const [nom, couleur] of Object.entries(theme || {})) cadre.style.setProperty(`--${nom}`, couleur);
-  if (theme) cadre.style.setProperty("--images", theme.noir_et_blanc ? "grayscale(1)" : "none");
-  return cadre;
-}
 /** Une liste qui se déplie, ouverte au départ. */
 const depliant = (titre, liste) => el("details", { class: "depliant", open: "" }, el("summary", {}, el("h3", {}, titre)), liste);
 
@@ -1576,7 +1570,7 @@ async function accueil() {
   const liste = el("div", { class: "jeux" });
   for (const j of jeux) {
     // Même « name » : ouvrir un jeu referme l'autre.
-    const carte = teindre(el("details", { class: "jeu", name: "jeux" }, el("summary", {}, el("h4", {}, j.nom)),
+    const carte = teindreCadre(el("details", { class: "jeu", name: "jeux" }, el("summary", {}, el("h4", {}, j.nom)),
       j.description ? el("p", {}, j.description) : null), j.theme);
     const bouton = el("button", { type: "button", class: "jouer" }, `Jouer à ${j.nom}`);
     bouton.onclick = () => {
@@ -1696,7 +1690,7 @@ function carteArchive(a) {
   bouton.onclick = () => affichee ? afficherConversation() : reprendre(a);
   const oter = el("button", { type: "button", class: "oter", title: "Supprimer cette conversation",
     "aria-label": `Supprimer la conversation « ${a.titre} »${a.jeu ? ` (${a.jeu})` : ""}, ${DATE.format(a.fin)}` }, "Supprimer");
-  const carte = teindre(el("li", {}, bouton, oter), a.theme);
+  const carte = teindreCadre(el("li", {}, bouton, oter), a.theme);
   oter.onclick = () => {
     const non = el("button", { type: "button" }, "Annuler"), oui = el("button", { type: "button", class: "danger" }, "Supprimer");
     const question = el("div", { class: "question", role: "group", "aria-label": "Confirmer la suppression" },

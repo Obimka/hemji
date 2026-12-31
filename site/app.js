@@ -64,8 +64,8 @@ function vueCampagnes(etat) {
   const tri = [...etat.campagnes].sort((a, b) => (b.id === etat.active) - (a.id === etat.active));
   return h("div", {}, h("h1", {}, "Mes campagnes"), h("div", { class: "campagnes" }, tri.map(c => {
     const s = c.scenarios.find(x => x.etat === "en cours");
-    // Les couleurs du jeu ne valent que dans ce cadre. Pas d'attribut style : la CSP le bloque.
-    return teindre(h("a", { href: lien(c.id) }, portrait(c.personnage || { nom: c.titre }),
+    // Les couleurs du jeu ne valent que dans ce cadre (compte.js).
+    return teindreCadre(h("a", { href: lien(c.id) }, portrait(c.personnage || { nom: c.titre }),
       h("div", {}, h("h2", {}, c.titre),
         h("p", { class: "discret" }, enchainer(c.jeu, c.personnage?.nom, `${c.scenarios.length} scénario${c.scenarios.length > 1 ? "s" : ""}`)),
         c.resume && h("p", {}, c.resume),

@@ -11,6 +11,21 @@
     return r;
   };
 
+  /** Les couleurs d'un jeu, dans un cadre seulement (listes de app.js et agent.js). Pas d'attribut style : la CSP le bloque.
+      Un jeu clair sur une page sombre, ou l'inverse, jurerait : il n'y apporte que son accent, rapproché du texte pour rester lisible. */
+  const estClair = couleur => {
+    const [r, v, b] = (/^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec((couleur || "").trim()) || []).slice(1).map(x => parseInt(x, 16));
+    return .3 * r + .59 * v + .11 * b > 128;
+  };
+  window.teindreCadre = (cadre, theme) => {
+    if (!theme) return cadre;
+    const page = getComputedStyle(document.documentElement), pose = (nom, valeur) => cadre.style.setProperty(`--${nom}`, valeur);
+    if (estClair(theme.fond) === estClair(page.getPropertyValue("--fond"))) for (const [nom, couleur] of Object.entries(theme)) pose(nom, couleur);
+    else pose("accent", `color-mix(in srgb, ${theme.accent} 60%, ${page.getPropertyValue("--texte")})`);
+    pose("images", theme.noir_et_blanc ? "grayscale(1)" : "none");
+    return cadre;
+  };
+
   const el = (nom, attributs = {}, ...enfants) => {
     const e = document.createElement(nom);
     for (const [k, v] of Object.entries(attributs)) {
