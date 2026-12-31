@@ -450,7 +450,7 @@ const echecsAction = new Map();  // modèle -> échecs de suite : un modèle tro
 let consigneAction = "";
 async function reconnaitre(texte, signal) {
   const modele = choixModele.value, echecs = echecsAction.get(modele) || 0;
-  if (!enJeu() || parleHorsJeu() || texte.trim().length < 12 || echecs >= ESSAIS_ACTION) return "";
+  if (!enJeu() || horsJeu(texte) !== null || texte.trim().length < 12 || echecs >= ESSAIS_ACTION) return "";
   try {
     const actions = JSON.parse(await shell.readFile(`${ACCUEIL}/outils/actions.json`));
     consigneAction ||= "Un joueur de jeu de rôle écrit à son maître de jeu. Dis quelle action tente son personnage, dans cette liste :\n" +
