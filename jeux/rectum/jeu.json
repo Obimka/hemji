@@ -120,89 +120,89 @@
     }
   ],
   "theme": {
-    "fond": "#f1ede4",
-    "panneau": "#fbf9f4",
-    "trait": "#c9c2b5",
-    "texte": "#1d1b19",
-    "discret": "#5f5a53",
-    "accent": "#b3121d",
-    "perte": "#d9b3ac",
-    "succes": "#2f6b3a",
-    "echec": "#b3121d",
+    "fond": "#141413",
+    "panneau": "#1e1e1c",
+    "trait": "#3d3c39",
+    "texte": "#ece9e2",
+    "discret": "#aaa69d",
+    "accent": "#e0454d",
+    "perte": "#5a2326",
+    "succes": "#6fbf7f",
+    "echec": "#ff7a72",
     "noir_et_blanc": true
   },
   "plan": {
     "mode": "zones",
     "style": {
       "sol": "beton",
-      "papier": "#f1ede4",
-      "hachure": "#c4bdb0",
-      "encre": "#1d1b19",
-      "mur": "#1d1b19",
-      "joint": "#1d1b19",
-      "lisere": "#fbf9f4",
-      "cartouche": "#fbf9f4",
-      "texte": "#1d1b19",
-      "case": "#7d8a93",
+      "papier": "#141413",
+      "hachure": "#45443f",
+      "encre": "#0c0c0b",
+      "mur": "#0c0c0b",
+      "joint": "#0c0c0b",
+      "lisere": "#d6d2c8",
+      "cartouche": "#1e1e1c",
+      "texte": "#ece9e2",
+      "case": "#8fa3b0",
       "porte": "#8d877c",
-      "montant": "#1d1b19",
-      "bois": "#cfc8bb",
-      "bois_clair": "#e9e5dc",
-      "pierre": "#bdb7ab",
-      "pierre_claire": "#dedad0",
-      "tissu": "#b9aeb0",
+      "montant": "#ece9e2",
+      "bois": "#8a867d",
+      "bois_clair": "#b5b1a7",
+      "pierre": "#7d7a73",
+      "pierre_claire": "#d6d2c8",
+      "tissu": "#6a676a",
       "metal": "#a9a69f",
-      "feuille": "#aab09c",
-      "feuille_claire": "#ced3c2",
-      "eau": "#a3a8a6",
+      "feuille": "#71766a",
+      "feuille_claire": "#9aa08f",
+      "eau": "#5f6a6d",
       "sols": {
         "dalles": [
-          "#d9d4ca",
-          "#e4e0d7",
-          "#cdc7bc",
-          "#8d877c"
+          "#4a4945",
+          "#53524d",
+          "#42413d",
+          "#2c2b28"
         ],
         "parquet": [
-          "#ddd5c7",
-          "#e6dfd2",
-          "#d2c9ba",
-          "#968d7f"
+          "#4d4a44",
+          "#56534c",
+          "#45423d",
+          "#2e2c28"
         ],
         "carrelage": [
-          "#efece5",
-          "#d3cfc6",
-          "#efece5",
-          "#a39e94"
+          "#5a5954",
+          "#403f3b",
+          "#5a5954",
+          "#2e2d2a"
         ],
         "terre": [
-          "#d3cabb",
-          "#d3cabb",
-          "#d3cabb",
-          "#968d7f"
+          "#474440",
+          "#474440",
+          "#474440",
+          "#302e2a"
         ],
         "herbe": [
-          "#d2d5c6",
-          "#d2d5c6",
-          "#d2d5c6",
-          "#8f957f"
+          "#474a42",
+          "#474a42",
+          "#474a42",
+          "#2f322b"
         ],
         "eau": [
-          "#c3c7c5",
-          "#c3c7c5",
-          "#c3c7c5",
-          "#868c8a"
+          "#3a4143",
+          "#3a4143",
+          "#3a4143",
+          "#252b2d"
         ],
         "beton": [
-          "#dfdbd2",
-          "#dfdbd2",
-          "#dfdbd2",
-          "#9a958b"
+          "#484743",
+          "#504f4a",
+          "#403f3c",
+          "#2c2b28"
         ],
         "tapis": [
-          "#cbc6bf",
-          "#cbc6bf",
-          "#cbc6bf",
-          "#8d877c"
+          "#3d3b3d",
+          "#3d3b3d",
+          "#3d3b3d",
+          "#272627"
         ]
       }
     }
