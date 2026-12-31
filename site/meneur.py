@@ -206,8 +206,9 @@ def _image(args, _stdin):
     p.add_argument("--jeu", required=True)
     p.add_argument("--style", required=True, choices=["portrait", "lieu", "carte"])
     p.add_argument("--description", required=True)
+    p.add_argument("--selon", action="append", default=[])
     a = p.parse_args(args)
-    _extension, octets = images.generer(Jeu(verifier_id(a.jeu)), f"style_{a.style}", a.description)
+    _extension, octets = images.generer(Jeu(verifier_id(a.jeu)), f"style_{a.style}", a.description, a.selon)
     return octets, b"", 0
 
 
@@ -224,7 +225,8 @@ def _wiki(args, _stdin):
 
 COMMANDES = {
     "image": (_image, "Génère une image dans le style du jeu et l'écrit sur la sortie : "
-                      "image --jeu JEU --style portrait|lieu|carte --description \"…\" > fichier"),
+                      "image --jeu JEU --style portrait|lieu|carte --description \"…\" "
+                      "[--selon \"peuple du personnage\", exigé pour les portraits de certains jeux] > fichier"),
     "wiki": (_wiki, "Consulte le wiki d'un jeu : wiki --jeu JEU ARGUMENTS (ceux de jeux/JEU/wiki.py)"),
 }
 

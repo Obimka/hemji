@@ -76,7 +76,7 @@ image --jeu pathfinder --style portrait --description "a lithe young woman…" >
 HEMJI_IMAGE_FICHIER=.images/derniere python3 outils/portrait.py pj "a lithe young woman…"
 ```
 
-Le style vaut `portrait`, `lieu` ou `carte`. Les descriptions restent en anglais, sans indication de style : le jeu ajoute la sienne. Une génération prend de dix à soixante secondes. Tu ne peux pas ouvrir l'image pour la regarder : fie-toi à la description.
+Le style vaut `portrait`, `lieu` ou `carte`. Certains jeux exigent, pour un portrait, ce que dit la fiche : `--selon "Homme-Oiseau"` (à répéter s'il y a deux valeurs). La commande le réclame si tu l'oublies. Les descriptions restent en anglais, sans indication de style : le jeu ajoute la sienne. Une génération prend de dix à soixante secondes. Tu ne peux pas ouvrir l'image pour la regarder : fie-toi à la description.
 
 ## Ce que tu n'as pas
 

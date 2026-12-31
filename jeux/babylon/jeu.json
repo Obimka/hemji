@@ -7,6 +7,23 @@
     "description"
   ],
   "style_portrait": "Waist-up character portrait of an adult, subject centered, dark mythic fantasy. Painterly digital illustration with fine detail, warm torchlight and low sunset gold against deep teal shadow, ancient carved stonework behind, worn leather, cloth and bronze, rich texture. No text, no letters, no logo, no frame.",
+  "portrait_selon": {
+    "champs": [
+      "race",
+      "race_copiee"
+    ],
+    "textes": {
+      "Humain|Humaine": "A human being.",
+      "Homme-Rat|Femme-Rat|Femme-Rate": "An anthropomorphic rat person: the head of a rat with a long whiskered muzzle, round ears and incisors, wiry body, short fur covering the whole face, neck and hands instead of human skin.",
+      "Homme-Chat|Femme-Chat|Femme-Chatte": "An anthropomorphic cat person: the head of a cat with feline muzzle, whiskers, pointed ears and slit pupils, slender body, short fur covering the whole face, neck and hands instead of human skin.",
+      "Homme-Loup|Femme-Loup|Femme-Louve": "An anthropomorphic wolf person: the head of a wolf with long muzzle, fangs and pointed ears, massive body, thick fur covering the whole face, neck and hands instead of human skin.",
+      "Homme-Cornu|Homme-Cornus|Femme-Cornue|Femme-Cornu": "A horned beast-person: the head of a horned animal such as a bull, ram or buffalo, with muzzle, animal ears and very large horns, hulking muscular body, thick hide instead of human skin.",
+      "Homme-Oiseau|Femme-Oiseau|Femme-Oiselle": "An anthropomorphic bird person: the head of a bird with a large prominent beak instead of nose and mouth, round golden eyes, wings of long feathers along the arms, light body, plumage covering the whole face, neck and hands instead of human skin.",
+      "Homme-Brumeux|Femme-Brumeuse": "An ethereal mist person: slender, fine unearthly features, pale moonlit skin dissolving into fog at the edges, dark eyes full of tiny stars.",
+      "Homme-Dragon|Femme-Dragon|Femme-Dragonne": "An anthropomorphic dragon person: the head of a dragon with a scaled reptilian snout, horns and slit eyes, massive body, clawed hands, heavy tail, stone-hard scales covering the whole face, neck and hands instead of human skin.",
+      "Extérieur|Extérieure": "An uncanny artificial copy of a creature: slightly wrong, too symmetrical proportions, empty cold eyes, one large glowing stone embedded in the middle of the forehead."
+    }
+  },
   "style_lieu": "Wide establishing shot of a place, main subject in the middle band of the image, tiny figures at most, dark mythic fantasy on the flank of a colossal stone tower above the void. Painterly digital illustration with fine detail, warm torchlight and low sunset gold against deep teal shadow, carved ancient stonework. No text, no letters, no logo, no frame.",
   "style_carte": "Fantasy map painted on aged dark parchment, seen straight from above, warm ochre relief, teal shadows, thin gold lines. No text, no letters, no labels, no frame.",
   "carte": {

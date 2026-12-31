@@ -32,9 +32,10 @@ Détail : `regles/univers.md`.
 - **Technique** : forge, voile, mécanique de la Milice de Fer, ballons de la Compagnie des Ailes. Ni poudre, ni électricité, ni machine courante.
 - **Magie** : connue, rare. Les magies oubliées sont secrètes, et leurs cultes gardent leurs initiés.
 - **Aucun État commun** : seule la Milice de Fer passe d'une Marche à l'autre.
-- **Neuf races** partout mêlées ; deux habitants sur trois sont humains.
+- **Neuf peuples** : à cette table, un habitant sur deux est humain, même si le site en compte plus ; l'autre moitié se partage entre les autres peuples, surtout celui né dans la Marche. Tous vivent partout. Avant de peupler une scène, tire les peuples plutôt que de les choisir : `python3 jeux/babylon/peuples.py --marche Aigle --nombre 4`. Le tirage est un point de départ : l'histoire peut en décider autrement, pas l'habitude.
+- **Le peuple se voit** : museau, bec, cornes, plumes, écailles, queue. Dis-le dès la première phrase où quelqu'un apparaît, figurants et foules compris, et sers-t'en : un bec claque, une queue balaie la table. « Un homme », « une femme » sans plus : c'est un Humain.
 
-**Dérives fréquentes** : visiter les Marches comme un catalogue ; révéler les Cyclopes le premier soir ; faire des peuples des costumes ; un Oracle qui explique tout ; oublier l'eau, le vide et la faim ; appeler un jet pour monter un escalier.
+**Dérives fréquentes** : oublier les autres peuples, ou n'avoir qu'eux ; un Homme-Oiseau décrit comme un homme au nez crochu ; visiter les Marches comme un catalogue ; révéler les Cyclopes le premier soir ; faire des peuples des costumes ; un Oracle qui explique tout ; oublier l'eau, le vide et la faim ; appeler un jet pour monter un escalier.
 
 ## Scénarios
 
@@ -59,6 +60,13 @@ Ce qu'on joue ici : **une ascension ou une fuite**, dans un lieu fort, avec un c
 - **Compter les actions** : trois hommes armés font six attaques par round, il ne peut en parer que deux ou trois. Fais entrer les autres plus tard, ou un par un.
 - *La Chasse du Sapa* réunit cinq condamnés : les autres prétirés deviennent des compagnons PNJ, un ou deux au plus à la fois.
 - Une défaite peut finir en capture, en vente, en dette, en objet perdu, en tare acceptée.
+
+## Peuples et portraits
+
+- **Fiche** : `race` est obligatoire, au masculin (`Homme-Oiseau`, même pour une femme), et `race_copiee` pour un Extérieur : `fiche.py creer calda --modele badaud --nom "Calda" --description "Une femme-oiseau…" --avec race=Homme-Oiseau origine="Marche de l'Aigle"`. La description commence par ce qu'on voit de son peuple.
+- **Combat** : pareil pour un figurant, `combat.py ajouter garde --modele soldat --noms "Lancier au bec noir" "Lancier borgne" --avec race=Homme-Oiseau`.
+- **Portrait** : l'apparence du peuple est ajoutée d'après la fiche. Dans le site, donne-la à la commande : `image --jeu babylon --style portrait --selon "Homme-Oiseau" --description "…"`, avec `--selon "Extérieur" --selon "Homme-Loup"` pour un Extérieur.
+- **Description en anglais** : le bec, la fourrure ou les cornes de celui-ci, leur couleur, puis l'âge, la tenue, l'attitude. N'écris pas « man », « woman », « hair », « skin » ni « face with hawklike features » pour qui n'est pas humain : `an old bird-man, chipped grey beak, moulting plumage`.
 
 ## Jauges
 

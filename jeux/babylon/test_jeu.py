@@ -229,6 +229,30 @@ class Fiches(unittest.TestCase):
             self.assertTrue(bonus in jeu.CARAC or "par jour" in bonus or bonus.startswith("PM"), bonus)
 
 
+class Peuples(unittest.TestCase):
+    def test_proportions(self):
+        """Tout le dé : 10 Humains, 5 du pays, 4 d'ailleurs, 1 Extérieur."""
+        import peuples
+        self.assertEqual({*peuples.PEUPLES.values(), "Humain"}, set(jeu.RACES))
+        for marche, natif in peuples.PEUPLES.items():
+            tires = []
+            for d in range(1, 21):
+                with patch.object(peuples, "de", lambda faces, d=d: d if faces == 20 else faces):
+                    tires.append(peuples.tirer(marche)[0])
+            self.assertEqual((tires.count(natif), tires.count("Humain"), tires.count("Extérieur")), (5, 10, 1))
+
+    def test_portrait_du_peuple(self):
+        """Chaque peuple a son apparence, au masculin comme au féminin ; sans peuple, pas de portrait."""
+        import images
+        essai = Jeu(ICI.name)
+        for nom in [*jeu.RACES, "Extérieur"]:
+            self.assertTrue(images.apparence(essai, [nom]))
+        self.assertIn("beak", images.apparence(essai, ["femme-oiseau", None]))
+        self.assertIn("wolf", images.apparence(essai, ["Extérieur", "Homme-Loup"]))
+        for valeurs in ([], [None], ["Homme-Poisson"]):
+            self.assertRaises(Erreur, images.apparence, essai, valeurs)
+
+
 class Manifeste(unittest.TestCase):
     def test_reperes(self):
         """Chaque repère de jeu.json désigne une ligne de regles/."""

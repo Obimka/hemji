@@ -18,6 +18,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from commun import Erreur, ecrire_json
+from tactique import plat
 
 class SansGenerateur(Erreur):
     """Aucun générateur d'images n'est installé sur cet ordinateur."""
@@ -27,7 +28,24 @@ class SansGenerateur(Erreur):
 GENERATEUR = Path(os.environ.get("HEMJI_IMAGES", Path.home() / ".claude/skills/cf-image-bridge/scripts/generate.py"))
 
 
-def generer(jeu, style, description):
+def apparence(jeu, valeurs):
+    """Ce que le jeu impose de montrer dans un portrait selon la fiche (jeu.json, « portrait_selon ») : le peuple, par exemple.
+
+    `valeurs` : celles des champs cités, dans l'ordre. Le premier est obligatoire : sans lui, le générateur dessine un humain.
+    """
+    regle = jeu.manifeste.get("portrait_selon")
+    if not regle:
+        return ""
+    textes = {plat(nom): texte for noms, texte in regle["textes"].items() for nom in noms.split("|")}
+    valeurs, champ = [v for v in valeurs if v], regle["champs"][0]
+    inconnues = [v for v in valeurs if plat(v) not in textes]
+    if not valeurs or inconnues:
+        raise Erreur(f"Portrait : « {champ} » {'inconnu : ' + ', '.join(inconnues) if inconnues else 'manquant'}. "
+                     f"Valeurs : {', '.join(noms.split('|')[0] for noms in regle['textes'])}.")
+    return " ".join(textes[plat(v)] for v in valeurs) + " "
+
+
+def generer(jeu, style, description, selon=()):
     """Renvoie (extension, octets). `style` est une clé du manifeste du jeu.
 
     L'appel dure plusieurs secondes : relire la fiche ensuite, avant d'y noter l'image,
@@ -35,6 +53,8 @@ def generer(jeu, style, description):
     """
     if not jeu.manifeste.get(style):
         raise Erreur(f"Le jeu ne définit pas « {style} » dans jeu.json.")
+    if style == "style_portrait":
+        description = apparence(jeu, selon) + description
     if os.environ.get("HEMJI_IMAGE_FICHIER"):
         return image_fournie(Path(os.environ["HEMJI_IMAGE_FICHIER"]))
     if sys.platform == "wasi":

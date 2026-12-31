@@ -6,6 +6,7 @@
 
 Décrire en anglais le physique, la tenue et l'attitude. Le style est ajouté automatiquement
 (jeux/JEU/jeu.json, « style_portrait »), pour que tous les portraits d'un jeu se ressemblent.
+Certains jeux y ajoutent d'eux-mêmes ce que dit la fiche, comme le peuple du personnage (« portrait_selon »).
 La description part vers le générateur d'images : n'y mettre que de la fiction.
 Sans générateur sur cet ordinateur, un portrait d'attente (initiales aux couleurs du jeu) est créé ;
 il sera remplacé sans --refaire quand un générateur sera installé.
@@ -14,7 +15,7 @@ import argparse
 import sys
 
 from commun import Campagne, Erreur
-from images import SansGenerateur, attacher, generer, remplacant
+from images import SansGenerateur, apparence, attacher, generer, remplacant
 
 
 def principal():
@@ -34,8 +35,10 @@ def principal():
     attente = (actuel or "").endswith(".svg")
     if actuel and (dossier / actuel).exists() and not (a.refaire or attente):
         raise Erreur(f"{fiche['nom']} a déjà un portrait ({actuel}). Ajouter --refaire pour le changer.")
+    selon = [fiche.get(champ) for champ in (c.jeu.manifeste.get("portrait_selon") or {}).get("champs", [])]
+    apparence(c.jeu, selon)     # refuse tout de suite une fiche où il manque ce champ, même si l'image est déjà faite
     try:
-        image = generer(c.jeu, "style_portrait", a.description)
+        image = generer(c.jeu, "style_portrait", a.description, selon)
     except SansGenerateur:
         if attente and (dossier / actuel).exists():
             raise Erreur(f"{fiche['nom']} a déjà un portrait d'attente, et aucun générateur n'est installé.")

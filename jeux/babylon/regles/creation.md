@@ -27,7 +27,7 @@ Toutes vivent dans toutes les Marches.
 | Homme-Oiseau | Essence +2 | Force -2 | Vol : Course de Fond +5 | plumes, os creux, plane sans voler longtemps |
 | Homme-Brumeux | Présence +1, Intelligence +1 | Constitution -2 | Rêveur : Onirique +5 | traits fins, contours flous, vit des siècles |
 | Homme-Dragon | Créativité +1, Volonté +1 | Agilité -1, Rapidité -1 | Force Intérieure : Volonté de Fer +5 | écailles, queue, longue mémoire |
-| Humain | - | - | Destin : +5 à un jet physique, 5 fois par jour | deux habitants sur trois |
+| Humain | - | - | Destin : +5 à un jet physique, 5 fois par jour | un habitant sur deux à cette table |
 | Extérieur | ceux de la race copiée | ceux de la race copiée | CopyCat : celle de la race copiée | copie d'une autre race, pierre au front |
 
 ## Origines
