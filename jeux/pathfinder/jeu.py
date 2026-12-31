@@ -155,7 +155,7 @@ ETATS = {
 }
 CAS = {
     "prise en tenaille": {"attaque": {"melee": 2}, "avantage": True},
-    "position surélevée": {"attaque": {"melee": 1}},
+    "attaquant surélevé": {"attaque": {"melee": 1}},
     "charge": {"attaque": {"melee": 2}, "effet": ("En charge", "tour")},
     "sur la défensive": {"attaque": -4, "effet": ("Sur la défensive", "tour")},
     "à couvert": {"attaque": -4}, "à couvert partiel": {"attaque": -2},

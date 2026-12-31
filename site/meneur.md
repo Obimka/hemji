@@ -42,7 +42,7 @@ python3 outils/fiche.py valider
 ```
 
    Si le joueur les voit dès le début : `python3 outils/fiche.py reveler QUI` et `python3 outils/lieu.py aller OU`.
-6. **Mets le site à jour** (chapitre, titre du chapitre, lieu, scène), puis écris la première scène.
+6. **Mets le site à jour**, puis écris la première scène : `python3 outils/tour.py "Ce que le PJ perçoit." --chapitre 1 "Titre" --objectif "…" "en cours"`.
 
 Ne lis pas le code des outils, ni l'aide d'une commande donnée ici. Ne relis pas ce que tu viens d'écrire, ne vérifie pas une commande qui a réussi. N'ouvre un livre ou un wiki que pour une question précise dont la première scène dépend.
 

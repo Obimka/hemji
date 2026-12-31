@@ -7,6 +7,8 @@
   combat.py ajouter garde --figurant "Garde" --vie 9 --nombre 3 [--camp ennemi|allié|neutre]
   combat.py ajouter garde --modele garde --nombre 3  adversaires d'un modèle : vie, défense, armes
                                                      (liste : fiche.py modeles ; --avec ca.totale=16 pour adapter)
+      --noms "Garde balafré" "Garde roux" "Garde trapu"   un nom reconnaissable chacun, au lieu de « Garde 1, 2, 3 »
+  combat.py nommer garde-1 "Garde balafré"           change le nom montré au joueur
   combat.py round pj=8 garde-1=5 …                   nouveau round, avec les initiatives de base
   combat.py jouer [garde-1=Lance garde-2=Arc@tobie garde-3=rien]
                                                      les adversaires, l'un après l'autre, jusqu'au tour du PJ : approche,
@@ -17,7 +19,7 @@
   combat.py toucher QUI N        combat.py soigner QUI N
   combat.py effet QUI "Étourdi" [--rounds 1]         1 = jusqu'à la fin du round ; sans --rounds : durable
   combat.py effet QUI "Étourdi" --retirer            les états du jeu s'appliquent tout seuls aux jets
-  combat.py sortir QUI                               fuite, reddition, inconscience
+  combat.py sortir QUI…                              fuite, reddition, inconscience
   combat.py                                          état complet, pour le MJ
   combat.py fin ["Résumé pour le journal"]
 
@@ -81,7 +83,7 @@ class Combat:
         f = self.fiche(x)[1]
         return lire_champ(f, self.jauge["valeur"]), lire_champ(f, self.jauge["max"])
 
-    def ajouter(self, ident, nom=None, camp=None, figurant=None, vie=None, nombre=1, piece=None, vitesse=None, modele=None, avec=()):
+    def ajouter(self, ident, nom=None, camp=None, figurant=None, vie=None, nombre=1, piece=None, vitesse=None, modele=None, avec=(), noms=()):
         ici = (self.vu or {}).get("ici")
         if self.d.get("plan") and not piece and not (ident == "pj" and ici in self.vues):
             # Sinon, le joueur le verrait avant qu'on ne le cache dans une pièce non découverte.
@@ -93,12 +95,14 @@ class Combat:
         if figurant:
             if not vie or vie < 1 or not 1 <= nombre <= 20:
                 raise Erreur("Un figurant demande --vie, et --nombre entre 1 et 20.")
+            if noms and (len(noms) != nombre or len({n.strip().lower() for n in noms} - {""}) != nombre):
+                raise Erreur(f"--noms : donner {nombre} noms différents, un par combattant (--nombre {nombre}).")
             verifier_id(ident)
             if ident == "pj" or self.c.fiche_connue(ident).exists() or (self.c.secrets / "pnj" / f"{ident}.json").exists():
                 raise Erreur(f"« {ident} » a déjà une fiche : l'ajouter sans --figurant ni --modele.")
             nouveaux = []
             for i in range(1, nombre + 1):
-                n = figurant if nombre == 1 else f"{figurant} {i}"
+                n = noms[i - 1].strip() if noms else figurant if nombre == 1 else f"{figurant} {i}"
                 f = instancier(self.jeu, modele, n, avec, modeles(self.c)) if modele else {"nom": n}
                 if not modele:
                     for champ, valeur in avec:   # --avec ca.totale=13 : ce que le jeu lira sur lui
@@ -108,6 +112,8 @@ class Combat:
                 nouveaux.append({"id": ident if nombre == 1 else f"{ident}-{i}", "nom": f["nom"],
                                  "camp": camp or "ennemi", "fiche": f})
         else:
+            if noms:
+                raise Erreur("--noms va avec --modele ou --figurant. Pour un personnage qui a une fiche : --nom.")
             f = self.c.charger_fiche(ident)[1]
             connu = self.c.fiche_connue(ident).exists()
             if not connu and not nom:
@@ -125,6 +131,20 @@ class Combat:
         if piece or self.d.get("plan"):
             for x in nouveaux:
                 self.placer(x["id"], piece or ici)
+
+    def nommer(self, ident, nom):
+        x, nom = self.trouver(ident), nom.strip()
+        if not nom or any(y["nom"].lower() == nom.lower() for y in self.d["combattants"] if y is not x):
+            raise Erreur("Il faut un nom, différent de celui des autres combattants.")
+        x["nom"] = nom
+        if "fiche" in x:
+            x["fiche"]["nom"] = nom
+        else:
+            x["masque"] = True   # ce que voit le joueur, pas forcément le nom de sa fiche
+
+    def confondables(self):
+        """Debout, et distingués par un simple numéro : le récit et l'outil finissent par ne plus parler du même."""
+        return [x["id"] for x in self.d["combattants"] if not x["sorti"] and "fiche" in x and re.search(r" \d+$", x["nom"])]
 
     # ---------- Déroulement ----------
     def initiative(self, x):
@@ -727,6 +747,11 @@ class Combat:
             print(f"Initiative jamais donnée (comptée 0) : {', '.join(oublies)}. La donner au prochain round : combat.py round {oublies[0]}=N")
         for geste in self.d.get("gestes", [])[-3:]:
             print(f"Déplacé par le joueur, sur la carte : {geste['texte']}")
+        if len(numeros := self.confondables()) > 1:
+            print(f"À nommer d'après ce qui les distingue à l'œil, puis n'employer que ces noms : combat.py nommer {numeros[0]} \"…\" (aussi : {', '.join(numeros[1:])}).")
+        ennemis = [x for x in self.d["combattants"] if x["camp"] == "ennemi"]
+        if ennemis and all(x["sorti"] for x in ennemis):
+            print("Plus aucun adversaire debout : si c'est fini, combat.py fin \"Résumé\".")
         if self.d["round"] and not self.d["tour"]:
             print("Round terminé : annoncer les actions, puis « combat.py round QUI=N … ».")
 
@@ -818,6 +843,7 @@ def principal():
     s.add_argument("--avec", nargs="+", default=[], metavar="CHAMP=VALEUR", help="adapter le modèle")
     s.add_argument("--vie", type=int)
     s.add_argument("--nombre", type=int, default=1)
+    s.add_argument("--noms", nargs="+", default=[], metavar="NOM", help="un nom reconnaissable par combattant")
     s.add_argument("--piece", help="où il est, si le combat a un plan")
     s.add_argument("--vitesse", help="déplacement par round, pour un jeu en cases")
     sp.add_parser("round").add_argument("initiatives", nargs="*", metavar="QUI=N")
@@ -831,12 +857,15 @@ def principal():
     s.add_argument("texte")
     s.add_argument("--rounds", type=lambda t: t if t == "tour" else int(t), help="nombre, ou « tour » : jusqu'à son prochain tour")
     s.add_argument("--retirer", action="store_true")
-    sp.add_parser("sortir").add_argument("qui")
+    sp.add_parser("sortir").add_argument("qui", nargs="+")
+    s = sp.add_parser("nommer")
+    s.add_argument("qui")
+    s.add_argument("nom")
     sp.add_parser("fin").add_argument("resume", nargs="?")
     a = p.parse_args()
     k = Combat(Campagne("active"), nouveau=a.titre if a.cmd == "debut" else None)
     if a.cmd == "ajouter":
-        k.ajouter(a.qui, a.nom, a.camp, a.figurant, a.vie, a.nombre, a.piece, a.vitesse, a.modele, paires(a.avec))
+        k.ajouter(a.qui, a.nom, a.camp, a.figurant, a.vie, a.nombre, a.piece, a.vitesse, a.modele, paires(a.avec), a.noms)
     elif a.cmd == "debut" and a.plan:
         k.lier(a.plan)
     elif a.cmd == "plan":
@@ -875,7 +904,10 @@ def principal():
             print(f"{a.texte} : {tactique.expliquer(regle)}. L'outil l'applique." if regle else
                   f"« {a.texte} » : l'outil ne l'applique pas, en tenir compte avec --mod. États appliqués : {', '.join(connus)}.")
     elif a.cmd == "sortir":
-        k.trouver(a.qui)["sorti"] = True
+        for x in [k.trouver(q) for q in a.qui]:
+            x["sorti"] = True
+    elif a.cmd == "nommer":
+        k.nommer(a.qui, a.nom)
     elif a.cmd == "fin":
         k.fin(a.resume)
         print("Combat terminé.")

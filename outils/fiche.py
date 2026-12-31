@@ -67,6 +67,10 @@ def paires(textes):
     return [x.split("=", 1) for x in textes]
 
 
+# Champs de tout PNJ, dans tous les jeux, et une valeur qui en donne le type.
+SUIVI = {"cercle": "", "importance": 1, "relation": "", "lieu": ""}
+
+
 def instancier(jeu, modele, nom=None, changements=(), connus=None):
     """Fiche neuve tirée d'un modèle du jeu, jauges pleines. changements : [("ca.totale", "16")]."""
     connus = jeu.modeles if connus is None else connus
@@ -76,6 +80,8 @@ def instancier(jeu, modele, nom=None, changements=(), connus=None):
     f = {"nom": nom or m["nom"], **copy.deepcopy(m["fiche"])}
     for chemin, valeur in changements:
         avant = lire_champ(f, chemin)
+        if avant is None and chemin in SUIVI:   # son lien avec le PJ : aucun modèle ne le donne
+            avant = SUIVI[chemin]
         if avant is None and chemin in jeu.manifeste.get("requis", []):
             avant = ""   # exigé par le jeu, mais que le modèle ne peut pas deviner
         if avant is None or isinstance(avant, (dict, list)):
@@ -102,6 +108,8 @@ def creer(c, ident, modele, nom, description=None, changements=()):
     f = {"type": "pnj", **instancier(c.jeu, modele, nom, changements, modeles(c))}
     if description:
         f["description"] = description
+    if f.get("cercle") not in (None, *CERCLES) or f.get("importance") not in (None, 1, 2, 3, 4, 5):
+        raise Erreur(f"cercle : {', '.join(CERCLES)} ; importance : de 1 à 5.")
     ecrire_json(chemin, f)
     return f
 

@@ -62,7 +62,7 @@ def telecharger(page, wiki="Pathfinder-RPG"):
             return None
         raise Erreur(f"Le site a répondu {e.code}. Ne pas insister ; jouer avec regles/.")
     except OSError as e:
-        raise Erreur(f"Site injoignable : {e}. Jouer avec regles/.")
+        raise Erreur(f"Site injoignable : {e}. Dans le navigateur, la commande est : wiki --jeu pathfinder \"…\". Sinon, jouer avec regles/.")
     if "PageContentDiv" not in texte or "PageNotFound" in adresse:
         return None
     CACHE.mkdir(exist_ok=True)

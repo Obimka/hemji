@@ -71,7 +71,7 @@ Un round dure 6 secondes. À son tour : une action **simple** et une de **mouvem
 | Situation | Effet |
 |---|---|
 | Prise en tenaille (allié à l'opposé) | +2 pour toucher |
-| Position surélevée | +1 au corps à corps |
+| Attaquant plus haut que sa cible | +1 au corps à corps |
 | Charge (ligne droite, 3 m au moins) | +2 pour toucher, -2 CA jusqu'au prochain tour |
 | Attaquant à terre | -4 au corps à corps |
 | Cible à terre | -4 CA au corps à corps, +4 à distance |

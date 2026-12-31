@@ -246,7 +246,7 @@ async function suivreDes() {
   try {
     await shell.flush();  // mode serveur : que le jet soit arrivé sur le serveur avant de relire
     const r = await window.fetch("/api/campagnes/active");
-    if (r.ok) Des.arrivee(await r.json());
+    if (r.ok) { const camp = await r.json(); Des.arrivee(camp); return camp; }
   } catch { /* pas de campagne active, ou site injoignable : rien à animer */ }
 }
 
@@ -501,6 +501,37 @@ function pourEnvoi(tous, jeu) {
   }, []);
 }
 
+// Le joueur doit lire tous les jets publics du tour. Ceux que Hemji n'a pas dits sont ajoutés sous son récit ; il les
+// relit ensuite dans sa propre réponse, ce qui lui en redonne l'habitude.
+let jetsAvant = { campagne: undefined, cles: new Set() };
+const jetsDe = camp => (camp?.scenarios || []).flatMap(s => (s.jets || []).map(j => ({ ...j, cle: `${camp.id}/${s.id}/${j.n}` })));
+const SANS_RECIT = new Set(["initiative", "secret", "tirage"]);
+/** Jets dont ni les dés ni le total ne figurent dans une ligne de jet du récit. Un même nombre ne sert qu'une fois. */
+function jetsOublies(jets, recit) {
+  const lignes = recit.split("\n").filter(l => /^\s*>.*\bjet/i.test(l) || estJet(l.replace(/^\s*>\s?/, "")));
+  const dits = lignes.flatMap(l => [...l.replace(/\*/g, "")
+    .replace(/(?:contre|\bCA|\bDD|\bMR|seuil|difficulté|écart)(?:\s+(?:de|CA|DD))?\s*[+−–-]?\s*\d+|[+−–-]\s*\d+|\d*d\d+/giu, " ").matchAll(/\d+/g)].map(m => m[0]));
+  return jets.filter(j => {
+    if (SANS_RECIT.has(j.type)) return false;
+    const siens = [...j.texte.matchAll(/(?:\bd\d+ = |total )(\d+)/gi)].map(m => m[1]);
+    const trouve = siens.filter(n => dits.includes(n));
+    for (const n of trouve) dits.splice(dits.indexOf(n), 1);
+    return siens.length && !trouve.length;
+  });
+}
+const ligneJet = j => `> **Jet** : ${[j.raison, ...j.texte.split("\n").map(l => l.replace(/^\s*(?:=>|Attaque -)\s*/, "").trim())].filter(Boolean).join(" ; ").replace(/[*\n]/g, " ")}`;
+async function completerJets(contenu, messages) {
+  const camp = await suivreDes();
+  const tour = messages.slice(messages.findLastIndex(m => m.role === "user") + 1), dit = role => tour.filter(m => m.role === role).map(m => m.content);
+  // Campagne ouverte pendant ce tour (ou site muet au départ) : seuls comptent les jets vus dans les sorties d'outils.
+  const connue = camp?.id === jetsAvant.campagne, sorties = dit("tool").join("\n");
+  const neufs = jetsDe(camp).filter(j => connue ? !jetsAvant.cles.has(j.cle) : sorties.includes(j.texte.split("\n")[0]));
+  const oublies = jetsOublies(neufs, [...dit("assistant"), contenu].join("\n"));
+  if (!oublies.length) return contenu;
+  const fin = SUGGESTION.exec(contenu)?.[0].trim();
+  return [sansSuggestion(contenu), ...oublies.map(ligneJet), fin].filter(Boolean).join("\n\n");
+}
+
 async function boucle(invite, fil, outils, signal, profondeur = 0, acteur = "Hemji") {
   const reflexion = enJeu();  // pendant la mise en place, réfléchir avant chaque commande prend des minutes
   for (let tour = 0; tour < MAX_TOURS; tour++) {
@@ -521,6 +552,7 @@ async function boucle(invite, fil, outils, signal, profondeur = 0, acteur = "Hem
       try { if (!JSON.parse(args) || typeof JSON.parse(args) !== "object") throw 0; } catch { illisibles.add(a.id); args = "{}"; }
       return { ...a, function: { ...a.function, name: nomOutil(a.function.name), arguments: args } };
     });
+    if (!profondeur && !message.tool_calls && message.content.trim()) message.content = await completerJets(message.content, fil);
     fil.push(message);
     if (!profondeur) garder();  // à chaque étape : la page peut être fermée avant la fin
     montrer(message, profondeur);
@@ -855,7 +887,9 @@ async function envoyer(texte) {
     const tout = [rattrapage, suite, rappel].filter(Boolean).join("\n\n");
     if (tout) question.rappel = [question.rappel, tout].filter(Boolean).join("\n\n");
     if (tout) montrerRappel(tout);
-    await suivreDes();  // retient les jets déjà faits, pour n'animer que ceux de ce tour
+    // Les jets déjà faits, pour n'animer et ne vérifier que ceux de ce tour.
+    const avant = await suivreDes();
+    jetsAvant = { campagne: avant?.id, cles: new Set(jetsDe(avant).map(j => j.cle)) };
     const derniere = await shell.readFile(`${ACCUEIL}/site/meneur-suggestion.md`).catch(() => "");
     const fin = [await cadreDuJeu(enCours.signal), derniere].filter(Boolean).join("\n\n---\n\n");
     const invite = await systeme(consignes, fin);
@@ -1453,7 +1487,7 @@ function montrer(message, profondeur = 0) {
     const details = appels.get(message.tool_call_id);
     if (details) {
       details.append(el("pre", { class: "sortie" }, message.content.slice(0, 6000)));
-      if (/\bdes\.py\b/.test(details.textContent)) {
+      if (/\b(?:des|combat)\.py\b/.test(details.textContent)) {
         const repere = el("div", { class: "jets-du-fil" });
         fil.append(repere);
         attentes.push({ repere, sortie: message.content });

@@ -344,5 +344,68 @@ class Regles(VraisJeux):
                     self.assertTrue(tactique.expliquer(regle))
 
 
+class Suivi(Base):
+    """Des adversaires qu'on ne confond pas, une reddition enregistrée, des commandes qui passent du premier coup."""
+    def setUp(self):
+        super().setUp()
+        self.partie("pathfinder", "ruska")
+
+    def lancer(self, module, *argv):
+        with contextlib.redirect_stdout(io.StringIO()) as s, mock.patch.object(sys, "argv", ["x", *argv]):
+            module.principal()
+        return s.getvalue()
+
+    def test_noms_distincts(self):
+        s = self.lancer(combat, "ajouter", "gobelin", "--modele", "gobelin", "--nombre", "2", "--noms", "Gobelin balafré", "Gobelin trapu")
+        self.assertIn("Gobelin trapu [gobelin-2]", s)
+        self.assertNotIn("À nommer", s)
+        for noms in (["Seul"], ["Pareil", "pareil"]):
+            with self.assertRaises(Erreur):
+                self.lancer(combat, "ajouter", "autre", "--modele", "gobelin", "--nombre", "2", "--noms", *noms)
+
+    def test_numeros_signales_puis_nommes(self):
+        s = self.lancer(combat, "ajouter", "gobelin", "--modele", "gobelin", "--nombre", "2")
+        self.assertIn("À nommer", s)
+        self.assertNotIn("À nommer", self.lancer(combat, "nommer", "gobelin-1", "Gobelin balafré"))
+        with self.assertRaises(Erreur):
+            self.lancer(combat, "nommer", "gobelin-2", "gobelin balafré")
+        self.assertIn("Gobelin balafré", self.lancer(combat))
+
+    def test_reddition(self):
+        self.lancer(combat, "ajouter", "gobelin", "--modele", "gobelin", "--nombre", "2", "--noms", "A", "B")
+        self.assertIn("combat.py sortir QUI", self.lancer_tour("Le dernier gobelin lâche son épée et se rend."))
+        self.assertNotIn("sortir QUI", self.lancer_tour("Le gobelin recule vers les ronces."))
+        self.assertIn("Plus aucun adversaire", self.lancer(combat, "sortir", "gobelin-1", "gobelin-2"))
+        self.assertNotIn("sortir QUI", self.lancer_tour("Ils se rendent."))
+
+    def lancer_tour(self, *argv):
+        import tour
+        with contextlib.redirect_stdout(io.StringIO()) as s:
+            tour.principal(list(argv))
+        return s.getvalue()
+
+    def test_chapitre_et_connu(self):
+        self.lancer_tour("Une clairière.", "--chapitre", "1", "La clairière", "--fait", "Trois gobelins rôdent", "gobelins", "--connu")
+        self.assertEqual(lire_json(self.c.scenario() / "scenario.json")["chapitre"], {"numero": 1, "titre": "La clairière"})
+        for mauvais in (["--chapitre", "un", "Titre"], ["--chapitre", "0", "Titre"]):
+            with self.assertRaises(Erreur):
+                self.lancer_tour(*mauvais)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            self.lancer_tour("--connu")
+
+    def test_pnj_classe_des_sa_creation(self):
+        f = fiche.creer(self.c, "nilo", "garde", "Nilo", None, [("cercle", "connaissance"), ("importance", "2"), ("relation", "Un berger")])
+        self.assertEqual((f["cercle"], f["importance"], f["relation"]), ("connaissance", 2, "Un berger"))
+        for faux in (("cercle", "copain"), ("importance", "9")):
+            with self.assertRaises(Erreur):
+                fiche.creer(self.c, "autre", "garde", "Autre", None, [faux])
+
+    def test_hauteur_de_l_attaquant(self):
+        self.assertIn("attaquant surélevé", self.jeu_cas())
+
+    def jeu_cas(self):
+        return tactique.constante(self.c.jeu, "CAS", {})
+
+
 if __name__ == "__main__":
     unittest.main()

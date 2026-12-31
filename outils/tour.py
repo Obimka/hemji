@@ -9,6 +9,7 @@
           --etat-objet "Le disque" "fendu en deux"                 ce qui arrive à un objet déjà décrit ; remplace son état (répétable)
           --note "Discrétion 17 contre 6. Il ne s'est pas réveillé."   notes du chapitre, réservées au MJ (répétable)
           --objectif "Trouver la clef" "en cours"                  ajoute un objectif ou change son état : en cours, atteint, perdu
+          --chapitre 2 "Le gué"                                     ouvre ce chapitre sur le site, ou corrige son titre
           --lieu "Le ruisseau"                                      où l'on est, si le lieu n'a pas de fiche (sinon : lieu.py aller)
           --presents tobie,anselme                                 PNJ dans la scène ; "" si le PJ est seul
           --temps 10min                                            temps écoulé (10min, 3h, 1j6h) ; inutile en combat
@@ -20,6 +21,7 @@ import re
 import sys
 from pathlib import Path
 
+import combat
 import memoire
 import temps
 from commun import Campagne, Erreur, lire_json
@@ -27,6 +29,8 @@ from fiche import noter
 
 sys.path.append(str(Path(__file__).resolve().parent.parent / "site"))
 ETATS = ("en cours", "atteint", "perdu")
+REDDITION = re.compile(r"\b(se rend(ent)?|s'est rendue?|reddition|capitul\w+|(s')?enfui\w*|prend la fuite|prennent la fuite"
+                       r"|(lâche|jette|dépose|laisse tomber) (son|sa|ses|les) (arme|épée|lame|lance|arc)s?)\b", re.I)
 CHIFFRES = re.compile(r"\bd\d+\b|\d+ contre\b|\d+/\d+")   # jets et jauges : pour --note
 
 
@@ -34,7 +38,7 @@ def sujets(texte):
     return [x.strip() for x in texte.split(",") if x.strip()]
 
 
-def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), objectifs=(), presents=None, duree=None, objets=(), etats=(), lieu=None):
+def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), objectifs=(), presents=None, duree=None, objets=(), etats=(), lieu=None, chapitre=None):
     """Vérifie tout avant d'écrire : une erreur ne laisse pas un tour à moitié enregistré."""
     dossier = c.scenario()
     s = lire_json(dossier / "scenario.json")
@@ -56,6 +60,10 @@ def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), object
         corps["scene"] = scene
     if lieu:
         corps["lieu"] = lieu
+    if chapitre:
+        if not chapitre[0].isdigit() or int(chapitre[0]) < 1 or not chapitre[1].strip():
+            raise Erreur('--chapitre demande un numéro et un titre : --chapitre 2 "Le gué".')
+        corps["chapitre"] = {"numero": int(chapitre[0]), "titre": chapitre[1].strip()}
     if presents is not None:
         corps["presents"] = sujets(presents)
     if objectifs:
@@ -96,6 +104,17 @@ def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), object
     return alertes
 
 
+def rendus(c, texte):
+    """Adversaires encore dans le combat alors que le texte parle d'une reddition ou d'une fuite."""
+    if not REDDITION.search(texte):
+        return []
+    try:
+        k = combat.Combat(c)
+    except Erreur:
+        return []
+    return [x["id"] for x in k.d["combattants"] if x["camp"] == "ennemi" and not x["sorti"]]
+
+
 def principal(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("scene", nargs="?")
@@ -106,18 +125,23 @@ def principal(argv=None):
     p.add_argument("--etat-objet", nargs=2, action="append", default=[], metavar=("NOM", "ETAT"))
     p.add_argument("--note", action="append", default=[])
     p.add_argument("--objectif", nargs=2, action="append", default=[], metavar=("TEXTE", "ETAT"))
+    p.add_argument("--chapitre", nargs=2, metavar=("N", "TITRE"))
+    p.add_argument("--connu", action="store_true", help=argparse.SUPPRESS)   # habitude de memoire.py : --fait est déjà connu du PJ
     p.add_argument("--lieu")
     p.add_argument("--presents")
     p.add_argument("--temps")
     a = p.parse_args(argv)
-    if not any(v is not None and v != [] for v in vars(a).values()):
+    if not any(v is not None and v != [] for cle, v in vars(a).items() if cle != "connu"):
         p.error("rien à enregistrer.")
     c = Campagne("active")
-    for m in enregistrer(c, a.scene, a.journal, a.fait, a.fait_cache, a.note, a.objectif, a.presents, a.temps, a.objet, a.etat_objet, a.lieu):
+    for m in enregistrer(c, a.scene, a.journal, a.fait, a.fait_cache, a.note, a.objectif, a.presents, a.temps, a.objet, a.etat_objet, a.lieu, a.chapitre):
         print(">>", m)
     print("Enregistré.", f"Il est maintenant : {temps.presenter(c)['texte']}." if a.temps else "")
     if any(CHIFFRES.search(x) for x in (a.scene or "", *a.journal, *(t for t, _ in a.fait))):
         print("- Des chiffres de règles sont affichés au joueur (scène, journal ou fait) : écrire ce que le PJ perçoit, et les chiffres dans --note.")
+    if a.scene or a.journal or a.note:
+        if debout := rendus(c, " ".join([a.scene or "", *a.journal, *a.note])):
+            print(f"- Quelqu'un se rend ou s'enfuit ? Le combat le compte encore : combat.py sortir QUI (debout : {', '.join(debout)}).")
     # Un combat ouvert est normal en cours de partie.
     for x in memoire.controler(c):
         if not x.startswith("Combat encore ouvert"):
