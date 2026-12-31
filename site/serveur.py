@@ -392,7 +392,7 @@ def jeux():
                              "identite": presentation(j.manifeste, f), "histoire": f.get("histoire"),
                              "portrait": f"/jeux/{ident}/pretires/{d.parent.name}/portrait" if portrait.is_file() else None})
         sortie.append({"id": ident, "nom": j.manifeste.get("nom", ident), "description": j.manifeste.get("description"),
-                       "accent": (j.manifeste.get("theme") or {}).get("accent"), "pretires": pretires})
+                       "theme": j.manifeste.get("theme"), "pretires": pretires})
     return {"jeux": sortie}
 
 

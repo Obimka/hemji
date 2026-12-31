@@ -436,7 +436,7 @@ async function systemeSubagent(consignes) {
 
 /* ---------- Rappel : ce qui est établi sur ce que le joueur évoque (outils/memoire.py rappel) ---------- */
 // Gardé à part du message : le joueur ne le voit pas, sauf avec « Coulisses », et le modèle le relit au même endroit.
-function pourModele({ rappel, point, pointRate, session, depassee, archivee, campagne, titre, panne, alerte, mesure, ...m }) {
+function pourModele({ rappel, point, pointRate, session, depassee, archivee, campagne, titre, panne, alerte, mesure, propositions, ...m }) {
   if (rappel || point) return { ...m, content: [point && `<point>\n${point}\n</point>`, m.content, rappel && `<rappel>\n${rappel}\n</rappel>`].filter(Boolean).join("\n\n") };
   // Le modèle imite ses réponses passées : une seule réplique sans « [Nom] » et il cesse d'écrire qui parle.
   if (m.role === "assistant" && m.content) return { ...m, content: m.content.replace(/^[ \t]*«[ \u00a0\u202f]*([^»\n]+?)[ \u00a0\u202f]*»(.*)$/gm, "— $1$2")
@@ -528,7 +528,7 @@ async function completerJets(contenu, messages) {
   const neufs = jetsDe(camp).filter(j => connue ? !jetsAvant.cles.has(j.cle) : sorties.includes(j.texte.split("\n")[0]));
   const oublies = jetsOublies(neufs, [...dit("assistant"), contenu].join("\n"));
   if (!oublies.length) return contenu;
-  // À la suite des jets déjà dits, sinon après le récit, avant la suggestion.
+  // À la suite des jets déjà dits, sinon après le récit, avant les suggestions.
   const fin = SUGGESTION.exec(contenu)?.[0].trim(), blocs = sansSuggestion(contenu).split(/\n\s*\n/);
   const place = blocs.findLastIndex(b => /^\s*>.*\bjet/i.test(b.split("\n")[0]));
   blocs.splice(place < 0 ? blocs.length : place + 1, 0, ...oublies.map(ligneJet));
@@ -576,41 +576,49 @@ async function boucle(invite, fil, outils, signal, profondeur = 0, acteur = "Hem
   return "J'ai atteint le nombre maximal d'étapes pour une seule réponse.";
 }
 
-/* ---------- Action proposée ---------- */
-// Hemji termine sa réponse par « Suggestion : … » : retirée du récit, elle attend dans le champ de saisie.
-const SUGGESTION = /(?:^|\n)[ \t>*_]*Suggestion[*_]*[ \t\u00a0]*:[ \t\u00a0*_]*([^\n]*\S)\s*$/i;
-const nettoyer = t => t.replace(/^[\s*_«"“\u00a0]+|[\s*_»"”\u00a0]+$/g, "");
-const suggestion = texte => nettoyer(SUGGESTION.exec(texte || "")?.[1] || "");
+/* ---------- Actions proposées ---------- */
+// Hemji termine sa réponse par « Suggestions : … | … | … » (ou une liste) : retirées du récit, elles deviennent des boutons.
+const SUGGESTION = /(?:^|\n)[ \t>*_]*Suggestions?[*_]*[ \t\u00a0]*:[ \t\u00a0*_]*([^\n]*(?:\n\s*(?:[-–—*•]|\d+[.)])[ \t]+[^\n]+)*)\s*$/i;
+const MAX_PROPOSITIONS = 3;
+const nettoyer = t => t.replace(/^[\s*_\u00a0]+|[\s*_\u00a0]+$/g, "").replace(/^[«"“][\s\u00a0]*([^«»"“”]*?)[\s\u00a0]*[»"”]$/, "$1");
+const decouper = texte => [...new Set(texte.split(/\n|\s\|\s/).map(t => nettoyer(t.replace(/^\s*(?:[-–—*•|]|\d+[.)])\s+/, ""))).filter(Boolean))]
+  .slice(0, MAX_PROPOSITIONS);
+const suggestions = texte => decouper(SUGGESTION.exec(texte || "")?.[1] || "");
 const sansSuggestion = texte => (texte || "").replace(SUGGESTION, "").trimEnd();
 
-const SOUFFLEUR = "Tu souffles au joueur d'une partie de jeu de rôle sa prochaine réplique à Hemji, le maître de jeu. " +
-  "Écris ce que le joueur pourrait répondre maintenant : à la première personne, en une phrase de moins de vingt mots. " +
+const SOUFFLEUR = "Tu souffles au joueur d'une partie de jeu de rôle ses prochaines répliques possibles à Hemji, le maître de jeu. " +
+  "Écris trois choses différentes que le joueur pourrait répondre maintenant : chacune à la première personne, en une phrase de moins de vingt mots. " +
   "En jeu, c'est ce que fait ou dit son personnage, d'après ce qu'il sait et ce qu'il cherche, sans solution qu'il ignore. " +
-  "Si Hemji vient de poser une question, c'est une réponse simple à cette question. " +
-  "Réponds seulement par cette phrase, sans guillemets ni commentaire.";
-// Le modèle a oublié la suggestion : un court appel à part, sur la fin de la conversation, sans outils.
+  "Si Hemji vient de poser une question, ce sont des réponses simples à cette question. " +
+  "Réponds seulement par ces trois phrases, une par ligne, sans numéro, guillemets ni commentaire.";
+// Le modèle a oublié les suggestions : un court appel à part, sur la fin de la conversation, sans outils.
 async function suggerer(signal) {
   const visibles = enClair(conversation).slice(-6).join("\n\n");
   try {
     const r = compterJetons(await json("/api/ia/chat", {
-      model: choixModele.value, max_tokens: 200, reflexion: false,
+      model: choixModele.value, max_tokens: 300, reflexion: false,
       messages: [
         { role: "system", content: SOUFFLEUR },
-        { role: "user", content: `Fin de la conversation :\n\n${visibles}\n\nRéplique du joueur :` },
+        { role: "user", content: `Fin de la conversation :\n\n${visibles}\n\nRépliques possibles du joueur :` },
       ],
     }, signal));
-    const texte = r.choices?.[0]?.message?.content || "";
-    return suggestion(texte) || nettoyer(texte.split("\n").find(l => l.trim()) || "");
+    const texte = r.choices?.[0]?.message?.content || "", dites = suggestions(texte);
+    return dites.length ? dites : decouper(texte);
   } catch {
-    return "";
+    return [];
   }
 }
 
-function proposer(texte) {
-  if (!texte || (saisie.value.trim() && !saisie.classList.contains("suggestion"))) return;
-  saisie.value = texte;
-  saisie.classList.add("suggestion");
-  if (document.activeElement === saisie) saisie.select();
+const retirerPropositions = () => fil.querySelectorAll(":scope > .propositions").forEach(p => p.remove());
+/** Sous la dernière réponse, des actions à cliquer. Un clic envoie ; ce que le joueur écrivait reste dans la saisie. */
+function proposer(textes) {
+  retirerPropositions();
+  if (!textes.length) return;
+  fil.append(el("ul", { class: "propositions", "aria-label": "Propositions d'actions" }, ...textes.map(texte => {
+    const choix = el("button", { type: "button" }, texte);
+    choix.onclick = () => envoyer(texte);
+    return el("li", {}, choix);
+  })));
 }
 
 /* ---------- Conversation ---------- */
@@ -728,15 +736,17 @@ async function archives(seulement = "") {
   await pret;
   await rangement;
   const r = await executer(`for f in secrets/*/${seulement || "*"}/.conversations/*.b64; do [ -f "$f" ] && echo "$f"; done; true`);
-  const effacees = new Map();
+  const effacees = new Map(), manifestes = new Map();
   const lues = await Promise.all(r.stdout.split("\n").filter(Boolean).map(async f => {
     try {
-      const campagne = f.split("/")[2];
+      const [, jeu, campagne] = f.split("/");
       const fiche = JSON.parse(await shell.readFile(`${ACCUEIL}/${f.split("/").slice(0, 3).join("/").replace("secrets", "donnees")}/campagne.json`));
       const dossier = `${ACCUEIL}/${f.slice(0, f.lastIndexOf("/"))}`;
       if (!effacees.has(campagne)) effacees.set(campagne, shell.readFile(`${dossier}/.supprimee`).then(Number, () => 0));
       await effacees.get(campagne);
-      return { ...JSON.parse(await decompresser(await shell.readFile(`${ACCUEIL}/${f}`))), campagne, titre: fiche.titre, dossier };
+      if (!manifestes.has(jeu)) manifestes.set(jeu, shell.readFile(`${ACCUEIL}/jeux/${jeu}/jeu.json`).then(JSON.parse).catch(() => ({})));
+      const { nom, theme } = await manifestes.get(jeu);
+      return { ...JSON.parse(await decompresser(await shell.readFile(`${ACCUEIL}/${f}`))), campagne, titre: fiche.titre, dossier, jeu: nom || jeu, theme };
     } catch { return null; }  // illisible : les autres restent proposées
   }));
   const triees = lues.filter(a => a?.messages?.length).sort((a, b) => b.fin - a.fin), vues = new Set();
@@ -853,6 +863,7 @@ async function envoyer(texte) {
   if (accorder() && texte === null) return afficherConversation();
   if (texte === null && !sansReponse()) return;
   fil.querySelectorAll(":scope > .avis").forEach(a => a.remove());
+  retirerPropositions();
   statut("");
   enCours = new AbortController();
   mesure = { appels: 0, lus: 0, ecrits: 0 };
@@ -898,7 +909,11 @@ async function envoyer(texte) {
     const invite = await systeme(consignes, fin);
     await faireLePoint(invite, enCours.signal);
     const reponse = await boucle(invite, conversation, OUTILS, enCours.signal);
-    if (!parleHorsJeu()) proposer(suggestion(reponse) || await suggerer(enCours.signal));
+    if (!parleHorsJeu()) {
+      const dites = suggestions(reponse), autres = dites.length > 1 ? [] : await suggerer(enCours.signal);
+      if (autres.length) conversation.at(-1).propositions = autres;  // absentes du texte : gardées pour la réouverture
+      proposer(autres.length ? autres : dites);
+    }
   } catch (e) {
     panne = enCours.signal.aborted ? "" : e.message;
   } finally {
@@ -1292,8 +1307,6 @@ boutonHorsJeu.onclick = () => {
   const actif = !parleHorsJeu();
   boutonHorsJeu.setAttribute("aria-checked", String(actif));
   formulaire.classList.toggle("hors-jeu-actif", actif);
-  // La suggestion est une action du personnage : elle n'a rien à faire hors jeu.
-  if (actif && saisie.classList.contains("suggestion")) { saisie.value = ""; saisie.classList.remove("suggestion"); }
   inviter();
   donnerFocus();
 };
@@ -1507,7 +1520,6 @@ function presenterPretire(j, p, fermer) {
   jouer.onclick = () => {
     if (enCours) return;
     saisie.value = "";
-    saisie.classList.remove("suggestion");
     fil.replaceChildren();
     envoyer(`Je veux commencer une nouvelle partie de ${j.nom} avec ${p.nom}, le personnage prêt à jouer.`);
   };
@@ -1522,14 +1534,14 @@ function presenterPretire(j, p, fermer) {
     el("div", { class: "actions" }, jouer, autre));
 }
 
-// Conversation vide : les jeux disponibles et leurs personnages prêts à jouer. Un clic prépare la demande.
-function choisir(texte) {
-  saisie.value = "";
-  saisie.classList.remove("suggestion");
-  proposer(texte);
-  donnerFocus();
-  if (souris.matches) saisie.select();
+/** Les couleurs d'un jeu, dans ce cadre seulement. Pas d'attribut style : la CSP le bloque. */
+function teindre(cadre, theme) {
+  for (const [nom, couleur] of Object.entries(theme || {})) cadre.style.setProperty(`--${nom}`, couleur);
+  return cadre;
 }
+/** Une liste qui se déplie, ouverte au départ. */
+const depliant = (titre, liste) => el("details", { class: "depliant", open: "" }, el("summary", {}, el("h3", {}, titre)), liste);
+
 /** Conversation vide sur la page d'une campagne : en ouvrir une neuve, ou en reprendre une. */
 async function accueilCampagne(id) {
   const la = () => !conversation.length && !listeOuverte && campagneOuverte() === id;
@@ -1547,10 +1559,11 @@ async function accueilCampagne(id) {
     titre.textContent = nom;
     const cartes = (await archives(id)).map(carteArchive);
     if (!la()) return;
-    if (cartes.length) attente.replaceWith(el("h3", {}, "Ou reprendre une conversation"), el("ul", { class: "conversations" }, ...cartes));
+    if (cartes.length) attente.replaceWith(depliant("Ou reprendre une conversation", el("ul", { class: "conversations" }, ...cartes)));
     else attente.remove();
   } catch { attente.remove(); }
 }
+// Conversation vide : les conversations gardées, puis les jeux disponibles et leurs personnages prêts à jouer.
 async function accueil() {
   if (campagneOuverte()) return accueilCampagne(campagneOuverte());
   const intro = el("p", { class: "discret" },
@@ -1561,11 +1574,15 @@ async function accueil() {
   if (conversation.length || listeOuverte || campagneOuverte() || !jeux.length) return;
   const liste = el("div", { class: "jeux" });
   for (const j of jeux) {
-    const carte = el("section", { class: "jeu" },
-      el("h3", {}, j.nom), j.description ? el("p", {}, j.description) : null);
-    if (j.accent) carte.style.setProperty("--accent-jeu", j.accent);  // pas d'attribut style : la CSP le bloque
+    // Même « name » : ouvrir un jeu referme l'autre.
+    const carte = teindre(el("details", { class: "jeu", name: "jeux" }, el("summary", {}, el("h4", {}, j.nom)),
+      j.description ? el("p", {}, j.description) : null), j.theme);
     const bouton = el("button", { type: "button", class: "jouer" }, `Jouer à ${j.nom}`);
-    bouton.onclick = () => choisir(`Je veux commencer une nouvelle partie de ${j.nom}.`);
+    bouton.onclick = () => {
+      if (enCours) return;
+      fil.replaceChildren();
+      envoyer(`Je veux commencer une nouvelle partie de ${j.nom}.`);
+    };
     if (j.pretires.length) {
       const pretires = el("ul", { class: "pretires", "aria-label": "Personnages prêts à jouer" });
       for (const p of j.pretires) {
@@ -1590,10 +1607,10 @@ async function accueil() {
     liste.append(carte);
   }
   suivre = false;  // la liste des jeux se lit depuis le haut
-  fil.append(liste);
+  fil.append(depliant("Commencer une partie", liste));
   fil.scrollTop = 0;
   const gardees = await listeArchives().catch(() => null);
-  if (gardees && intro.isConnected) intro.replaceWith(el("h3", {}, "Reprendre une conversation"), gardees, el("h3", {}, "Ou commencer une partie"));
+  if (gardees && intro.isConnected) intro.replaceWith(depliant("Reprendre une conversation", gardees));
 }
 
 formulaire.onsubmit = e => {
@@ -1602,16 +1619,12 @@ formulaire.onsubmit = e => {
   const texte = saisie.value.trim();
   if (!texte) return;
   saisie.value = "";
-  saisie.classList.remove("suggestion");
   if (listeOuverte) afficherConversation();
   if (!conversation.length) fil.replaceChildren();
   if (!souris.matches) saisie.blur();   // le clavier se range, pour lire la réponse
   suivre = true;
   envoyer(parleHorsJeu() ? enHorsJeu(texte) : texte);
 };
-// Taper remplace la suggestion d'un coup ; la modifier est possible après un clic dedans.
-saisie.addEventListener("focus", () => { if (saisie.classList.contains("suggestion")) saisie.select(); });
-saisie.addEventListener("input", () => saisie.classList.remove("suggestion"));
 saisie.onkeydown = e => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); formulaire.requestSubmit(); }
 };
@@ -1631,7 +1644,6 @@ function afficherConversation() {
   oublierJets();
   coulisses = null;
   suivre = true;
-  if (saisie.classList.contains("suggestion")) { saisie.value = ""; saisie.classList.remove("suggestion"); }
   if (!conversation.length) return accueil();
   toutMontrer();
   enBas();
@@ -1641,7 +1653,7 @@ function toutMontrer() {
   fil.replaceChildren(...(conversation[0].titre ? [el("p", { class: "discret" }, `Campagne : ${conversation[0].titre}`)] : []));
   conversation.forEach(m => { montrer(m); if (m.mesure) montrerMesure(m.mesure); });
   const dernier = conversation.at(-1);
-  if (dernier.role === "assistant" && !dernier.tool_calls && !parleHorsJeu()) proposer(suggestion(dernier.content));
+  if (dernier.role === "assistant" && !dernier.tool_calls && !parleHorsJeu()) proposer(dernier.propositions || suggestions(dernier.content));
   if (!enCours) proposerReprise();
 }
 addEventListener("hashchange", () => {
@@ -1676,14 +1688,14 @@ function carteArchive(a) {
   const dits = a.messages.filter(m => m.role === "user");
   const chapitre = a.messages.flatMap(m => m.role === "assistant" ? [...(m.content || "").matchAll(/^##\s+(.+)$/gm)] : []).at(-1)?.[1];
   const bouton = el("button", { type: "button", class: "conversation" },
-    el("strong", {}, a.titre), affichee ? el("span", {}, "Conversation affichée") : null,
+    el("strong", {}, a.jeu ? `${a.jeu} : ${a.titre}` : a.titre), affichee ? el("span", {}, "Conversation affichée") : null,
     el("span", { class: "discret" }, `${DATE.format(a.fin)}, ${dits.length} message${dits.length > 1 ? "s" : ""}`),
     chapitre ? el("span", {}, chapitre.replace(/[*_]/g, "")) : null,
     el("span", { class: "discret" }, `Ton dernier message : « ${extrait(dits.at(-1)?.content.replace(/\s+/g, " ") || "", 110)} »`));
   bouton.onclick = () => affichee ? afficherConversation() : reprendre(a);
   const oter = el("button", { type: "button", class: "oter", title: "Supprimer cette conversation",
-    "aria-label": `Supprimer la conversation « ${a.titre} », ${DATE.format(a.fin)}` }, "Supprimer");
-  const carte = el("li", {}, bouton, oter);
+    "aria-label": `Supprimer la conversation « ${a.titre} »${a.jeu ? ` (${a.jeu})` : ""}, ${DATE.format(a.fin)}` }, "Supprimer");
+  const carte = teindre(el("li", {}, bouton, oter), a.theme);
   oter.onclick = () => {
     const non = el("button", { type: "button" }, "Annuler"), oui = el("button", { type: "button", class: "danger" }, "Supprimer");
     const question = el("div", { class: "question", role: "group", "aria-label": "Confirmer la suppression" },
@@ -1724,10 +1736,13 @@ async function ouvrirListe() {
   const retour = el("button", { type: "button" }, conversation.length ? "Revenir à la conversation" : "Retour");
   retour.onclick = afficherConversation;
   const attente = el("p", { class: "discret" }, "Recherche des conversations…");
-  fil.replaceChildren(el("h3", {}, "Reprendre une conversation"), attente, retour);
+  const titre = el("h3", {}, "Reprendre une conversation");
+  fil.replaceChildren(titre, attente, retour);
   fil.scrollTop = 0;
   const liste = await listeArchives().catch(() => null);
-  if (listeOuverte) attente.replaceWith(liste || el("p", { class: "discret" }, "Aucune conversation gardée. Elles le sont dès qu'une campagne est commencée."));
+  if (!listeOuverte || !attente.isConnected) return;
+  if (liste) { titre.remove(); attente.replaceWith(depliant(titre.textContent, liste)); }
+  else attente.replaceWith(el("p", { class: "discret" }, "Aucune conversation gardée. Elles le sont dès qu'une campagne est commencée."));
 }
 voirErreurs.onclick = async () => {
   if (enCours) return;

@@ -57,9 +57,16 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
 
 /* Accueil : les jeux disponibles. */
 #meneur .jeux { display: flex; flex-direction: column; gap: .8rem; }
-#meneur .jeu { border: 1px solid var(--trait); border-left: 3px solid var(--accent-jeu, var(--accent)); border-radius: 6px;
+#meneur .jeu { border: 1px solid var(--trait); border-left: 3px solid var(--accent); border-radius: 6px;
   padding: .8rem .9rem; background: var(--fond); }
-#meneur .jeu h3 { font-size: 1.1rem; margin-bottom: .3rem; }
+#meneur .jeu { color: var(--texte); }
+#meneur .jeu h4 { display: inline; margin: 0; font: 600 1.1rem var(--recit); }
+#meneur .jeu > summary { cursor: pointer; margin: -.8rem -.9rem; padding: .7rem .9rem; }
+#meneur .jeu[open] > summary { margin-bottom: 0; }
+#meneur :is(.jeu, .depliant) > summary::marker { color: var(--accent); }
+#meneur .depliant > summary { cursor: pointer; }
+#meneur .depliant > summary h3 { display: inline; }
+#meneur .depliant[open] > summary { margin-bottom: .6rem; }
 #meneur .jeu p { font-size: .9rem; margin-bottom: .6rem; }
 #meneur .pretires { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-bottom: .7rem; }
 #meneur .pretires button { display: flex; flex-direction: column; align-items: center; gap: .25rem; width: 100%; height: 100%;
@@ -67,7 +74,7 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
 @media (max-width: 420px) { #meneur .pretires { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #meneur .pretires img { width: 3.6rem; height: 3.6rem; border-radius: 50%; object-fit: cover; }
 #meneur .pretires span { font-size: .78rem; line-height: 1.2; text-align: center; }
-#meneur .pretires button[aria-expanded=true] { border-color: var(--accent-jeu, var(--accent)); }
+#meneur .pretires button[aria-expanded=true] { border-color: var(--accent); }
 #meneur .jeu .jouer { width: 100%; }
 #meneur .presentation { display: grid; grid-template-columns: 6.5rem 1fr; gap: .7rem .9rem; margin-bottom: .8rem; padding: .8rem;
   border: 1px solid var(--trait); border-radius: 6px; background: var(--panneau); outline: 0; }
@@ -78,10 +85,13 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
 #meneur .presentation summary { cursor: pointer; font-size: .9rem; }
 #meneur .presentation details p { margin-top: .5rem; }
 #meneur .presentation .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-#meneur .presentation .jouer { flex: 1 1 10rem; width: auto; background: var(--accent-jeu, var(--accent)); color: var(--fond); font-weight: 600; }
+#meneur .presentation .jouer { flex: 1 1 10rem; width: auto; background: var(--accent); color: var(--fond); font-weight: 600; }
 #meneur .conversations { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
 #meneur .conversations button { margin: 0; }
-#meneur .conversation { width: 100%; display: flex; flex-direction: column; gap: .15rem; text-align: left; padding: .6rem .8rem; }
+#meneur .conversation { width: 100%; display: flex; flex-direction: column; gap: .15rem; text-align: left; padding: .6rem .8rem;
+  border-color: var(--accent); border-left-width: 3px; }
+#meneur .conversation:hover { background: var(--panneau); }
+#meneur .conversation strong { color: var(--accent); }
 #meneur .conversations li { display: flex; flex-direction: column; align-items: flex-end; gap: .25rem; }
 #meneur .conversations .oter { padding: .1rem .5rem; font-size: .8rem; color: var(--discret); background: none; border-color: transparent; text-decoration: underline; }
 #meneur .conversations .oter:hover { color: var(--echec); }
@@ -90,6 +100,12 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
 #meneur .conversations .question .actions { display: flex; gap: .5rem; }
 #meneur .conversations .danger { background: var(--echec); border-color: var(--echec); color: #1a0806; font-weight: 600; }
 #meneur .conversation strong { font: 600 1rem var(--recit); }
+/* Actions proposées sous la dernière réponse. Ce sont celles du personnage : cachées hors jeu. */
+#meneur .propositions { display: flex; flex-direction: column; gap: .4rem; }
+#meneur .propositions button { width: 100%; margin: 0; padding: .55rem .8rem; text-align: left; font-size: .92rem; line-height: 1.4;
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--trait)); border-radius: 8px; }
+#meneur .propositions button:hover { background: color-mix(in srgb, var(--accent) 13%, var(--fond)); }
+#meneur:has(.hors-jeu-actif) .propositions { display: none; }
 #meneur .avis { padding: .6rem .8rem; border: 1px solid var(--trait); border-left: 3px solid var(--accent); border-radius: 4px; font-size: .9rem; }
 #meneur .avis p { margin: 0 0 .4rem; overflow-wrap: anywhere; }
 #meneur .avis .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -169,7 +185,6 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
 #meneur form { border-top: 1px solid var(--trait); padding: .6rem .8rem; display: flex; flex-direction: column; gap: .5rem; }
 #meneur textarea { font: inherit; color: var(--texte); background: var(--fond); border: 1px solid var(--trait);
   border-radius: 4px; padding: .5rem; resize: vertical; }
-#meneur textarea.suggestion { color: var(--discret); font-style: italic; }
 #meneur textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 #meneur .actions { display: flex; gap: .5rem; }
 #meneur .actions select { flex: 1; min-width: 0; }
