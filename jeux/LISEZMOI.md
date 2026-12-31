@@ -15,7 +15,8 @@ Un jeu est un dossier `jeux/identifiant/`. Hemji, les outils et le site s'y adap
 ## `jeu.json`
 
 - `nom`, `style_portrait`, `style_lieu`, `style_carte` (en anglais, ajoutés à chaque description d'image), `requis` (champs exigés dans une fiche, en plus de `nom`).
-- `jauges` : `{"sante": {"nom": "Santé", "valeur": "pv.actuels", "max": "pv.max"}}`. `valeur` et `max` sont des chemins dans la fiche. Options : `perte_bornee` (une perte trop grande s'arrête à zéro au lieu d'être refusée), `debordement` (chemin où compter la perte au-delà de zéro, pour des points de vie négatifs), `cumul` (chemin du total gagné), `points` (`rond` ou `losange` : dessine la jauge en tête de fiche, si elle a un `max`).
+- `clemence` : `{"defaut": "équilibré", "note": "…"}`. Ce que coûte une défaite (`clément`, `équilibré`, `rude`, textes dans `outils/commun.py`) si la campagne ne le dit pas, et ce que le jeu y ajoute.
+- `jauges` : `{"sante": {"nom": "Santé", "valeur": "pv.actuels", "max": "pv.max"}}`. `valeur` et `max` sont des chemins dans la fiche. Options : `perte_bornee` (une perte trop grande s'arrête à zéro au lieu d'être refusée), `debordement` (chemin où compter la perte au-delà de zéro, pour des points de vie négatifs), `stable` (chemin d'un oui ou non : un soin arrête la chute, une blessure la relance), `cumul` (chemin du total gagné), `points` (`rond` ou `losange` : dessine la jauge en tête de fiche, si elle a un `max`).
 - `jauge_astre` : la jauge de vie, avec un `max`. Elle sert au suivi des combats et fait pâlir le disque de l'en-tête.
 - `plan` : comment on se bat sur le plan d'un lieu (`combat.py plan`). Sans cette clé, le jeu est en `zones`.
   - `{"mode": "zones"}` : on est dans une pièce, sans mesure ; on passe d'une pièce à l'autre par une porte.
@@ -119,7 +120,8 @@ Fonctions toutes facultatives. Sans ce fichier, seule la commande `des.py libre 
   - `cible_affaiblie(contexte, regles)` : arguments à ajouter quand la cible se défend mal.
   - `genre(arme, distance)` : `melee` ou `distance`. `munitions(contexte)` : `(compteur, plein)` ou `None`. `adversaire(fiche, arme)` : arguments pour `combat.py jouer`.
   - `couts(arguments, resultat)` : `{jauge: points}` payés par celui qui agit. `consequences(contexte, fiche, resultat)` : écrit les suites sur la fiche de la cible, renvoie `(textes, [(état, rounds)])`.
-  - `ALLONGE` (distance du corps à corps), `ACTIONS` (rappel pour `combat.py actions`), `RISQUE` (`(règle, phrase)` si s'éloigner permet une riposte), `OPTIONS`, `MODS`, `COMMANDES_ATTAQUE`, `SURPRIS_AVANT_D_AGIR`.
+  - `ALLONGE` (distance du corps à corps), `ACTIONS` (rappel pour `combat.py actions`), `RISQUE` (`(règle, phrase)` si s'éloigner permet une riposte), `RECUL` (comment s'éloigner sans riposte), `OPTIONS`, `MODS`, `COMMANDES_ATTAQUE`, `SURPRIS_AVANT_D_AGIR`.
+- `agit(fiche)` : peut-il encore jouer son tour ? Par défaut, tant que sa jauge de vie n'est pas à zéro. `chute(fiche)` : phrases pour le MJ quand il tombe (ce qui lui reste, quoi lancer) ; « QUI » y devient son identifiant.
 - `presentation(fiche)` : `{"alerte": "texte", "reperes": {"jauge": {"5": "-2"}}}`.
 - `initiative(fiche)` : `(malus, départage)`, ajouté à l'initiative donnée par le MJ, puis valeur qui tranche les égalités.
 - `controler(fiche)` : liste des erreurs trouvées. Doit accepter une fiche de PNJ sans les champs réservés au PJ.

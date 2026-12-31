@@ -15,6 +15,7 @@
                                                      jet, dommages, ripostes, passage au suivant. Sans précision, chacun
                                                      attaque le PJ avec l'arme qui convient à la distance
   combat.py actions [QUI]                            ce qu'il peut faire à son tour, ses états, ses munitions, les risques
+  combat.py reculer [QUI] [--assume]                 s'éloigner sans plan : annonce les ripostes, puis les joue avec --assume
   combat.py suivant                                  au combattant suivant (des.py attaque y passe tout seul)
   combat.py toucher QUI N        combat.py soigner QUI N
   combat.py effet QUI "Étourdi" [--rounds 1]         1 = jusqu'à la fin du round ; sans --rounds : durable
@@ -190,7 +191,7 @@ class Combat:
         """Refuse de finir un round où le joueur n'a pas encore joué."""
         ordre, tour = self.d.get("ordre", []), self.d["tour"]
         pj = next((x for x in self.d["combattants"] if x["id"] == "pj"), None)
-        if (tour and pj and not pj["sorti"] and "pj" in ordre and self.vie(pj)[0] != 0
+        if (tour and pj and not pj["sorti"] and "pj" in ordre and self.agit(pj)
                 and ordre.index("pj") > ordre.index(tour)):
             raise Erreur(f"{pj['nom']} n'a pas encore joué le round {self.d['round']}. Demander au joueur ce qu'il fait ; "
                          "s'il n'attaque pas : « combat.py suivant » jusqu'à son tour, puis « combat.py round ».")
@@ -235,6 +236,51 @@ class Combat:
             if self.d["tour"] not in joue:
                 joue.append(self.d["tour"])
         self.commencer(next((i for i in reste if not self.trouver(i)["sorti"]), None))
+
+    def agit(self, x):
+        """Peut-il encore jouer son tour ? Certains jeux laissent agir à 0 point de vie."""
+        return bool(self.jeu.appeler("agit", self.fiche(x)[1], defaut=self.vie(x)[0] != 0))
+
+    def chute(self, x):
+        """Règles à dire au moment où il tombe."""
+        f = self.fiche(x)[1]
+        return [ligne.replace("QUI", x["id"]) for ligne in self.jeu.appeler("chute", f, defaut=[]) or []]
+
+    def au_corps(self, x):
+        """Ennemis qui peuvent frapper x s'il s'éloigne : d'après le plan, sinon les corps à corps du round ou du précédent."""
+        ctx = tactique.Contexte(self.jeu, self)
+        if self.d.get("plan") and self.reglage.cases:
+            qui = ctx.menacants(x)
+        else:
+            recent = lambda a, b: (a.get("melee") or {}).get(b["id"], -9) >= self.d["round"] - 1
+            qui = [y["id"] for y in ctx.contre_moi(x) if (recent(x, y) or recent(y, x)) and ctx.menace(y)]
+        return [i for i in qui if self.trouver(i).get("riposte") != self.d["round"]]
+
+    def reculer(self, ident, assume=False):
+        """Sans plan : quitter le corps à corps. Les ripostes d'abord, annoncées au joueur avant d'être jouées."""
+        import des
+        x = self.trouver(ident)
+        if self.d.get("plan") and self.reglage.cases:
+            raise Erreur(f"Ce combat a un plan : combat.py deplacer {ident} …, qui annonce les ripostes.")
+        if not self.agit(x):
+            raise Erreur(f"{x['nom']} n'est plus en état d'agir.")
+        risque = tactique.constante(self.jeu, "RISQUE", None)
+        qui = self.au_corps(x) if risque else []
+        if qui:
+            noms = ", ".join(self.trouver(i)["nom"] for i in qui)
+            if ident == "pj" and not assume:
+                raise Erreur(f"Pas encore fait. S'éloigner provoque une riposte ({risque[0]}) de : {noms}. Le dire au joueur avant tout jet, même si "
+                             f"l'idée vient de toi. {tactique.constante(self.jeu, 'RECUL', '')} S'il maintient : combat.py reculer {ident} --assume.")
+            ctx = tactique.Contexte(self.jeu, self)
+            ctx.acteur_id, ctx.assume, ctx.risque = ident, True, (risque[0], qui)
+            if not des.riposter(ctx):
+                return Combat(self.c)
+        k = Combat(self.c)
+        for y in k.d["combattants"]:
+            (y.get("melee") or {}).pop(ident, None)
+        k.trouver(ident).pop("melee", None)
+        print(f"{x['nom']} s'éloigne du corps à corps.")
+        return k
 
     def modifier_vie(self, ident, delta):
         x = self.trouver(ident)
@@ -309,6 +355,9 @@ class Combat:
         if not y:
             print(f"{x['nom']} n'a plus personne à attaquer.")
             return True
+        if y["id"] == "pj" and not cible and not self.agit(y):
+            print(f"{x['nom']} n'attaque pas {y['nom']}, à terre. S'il a une raison de l'achever : combat.py jouer {x['id']}=ARME@pj.")
+            return True
         armes = {a["nom"]: a for a in f.get("armes", []) if a.get("nom")}
         if not armes:
             print(f"{x['nom']} n'a pas d'arme sur sa fiche : le jouer à la main avec des.py attaque, puis « combat.py jouer ».")
@@ -342,7 +391,7 @@ class Combat:
         f, ctx = self.fiche(x)[1], tactique.Contexte(self.jeu, self)
         ctx.x, ctx.acteur, ctx.acteur_id = x, f, ident
         print(f"{x['nom']}" + (" : c'est son tour." if ident == self.d["tour"] else " : a déjà joué ce round." if ctx.joue(x) else "."))
-        for ligne in tactique.constante(self.jeu, "ACTIONS", ()):
+        for ligne in self.chute(x) or tactique.constante(self.jeu, "ACTIONS", ()):
             print(f"  {ligne}")
         etats = self.etats(x)
         for nom, r in etats:
@@ -366,8 +415,8 @@ class Combat:
             print(f"  Bonus {b['nom']}" + (f" : à demander avec --cas \"{b['nom']}\"" if si.get("au_choix") else " : ajouté tout seul"))
         for nom, c in f.get("compteurs", {}).items():
             print(f"  {nom} : {c['reste']}/{c['max']}")
-        if (risque := tactique.constante(self.jeu, "RISQUE", None)) and (qui := ctx.menacants(x)):
-            print(f"  {risque[1]} : {', '.join(self.trouver(i)['nom'] for i in qui)}.")
+        if (risque := tactique.constante(self.jeu, "RISQUE", None)) and (qui := self.au_corps(x)):
+            print(f"  {risque[1]} : {', '.join(self.trouver(i)['nom'] for i in qui)}. {tactique.constante(self.jeu, 'RECUL', '')}")
         if cas := tactique.constante(self.jeu, "CAS", {}):
             print(f"  Situations (--cas) : {', '.join(cas)}")
 
@@ -769,7 +818,7 @@ def jouer(k, choix):
     if not k.d["round"]:
         raise Erreur("Commencer par « combat.py round QUI=N … ».")
     if k.d["tour"] == "pj":
-        if "pj" not in k.d.get("joue", []) and k.vie(k.trouver("pj"))[0] != 0:
+        if "pj" not in k.d.get("joue", []) and k.agit(k.trouver("pj")):
             raise Erreur("C'est le tour du personnage du joueur : lui demander ce qu'il fait. S'il n'attaque pas : « combat.py suivant », puis « combat.py jouer ».")
         k.suivant()
         k.enregistrer()
@@ -777,6 +826,10 @@ def jouer(k, choix):
         print("Le round est fini : « combat.py round QUI=N … ».")
         return k
     vues = k.vues
+    def sante():
+        pj = next((y for y in k.d["combattants"] if y["id"] == "pj"), None)
+        return pj and (k.vie(pj)[0], k.jeu.appeler("presentation", k.fiche(pj)[1], defaut={}).get("alerte"))
+    avant = sante()
     while k.d["tour"]:
         x = k.trouver(k.d["tour"])
         if x["id"] == "pj" or (x["camp"] != "ennemi" and x["id"] not in voulus):
@@ -792,7 +845,7 @@ def jouer(k, choix):
         if k.d["tour"] == x["id"]:
             k.suivant()
         k.enregistrer()
-        if pj and k.vie(pj)[0] == 0:
+        if pj and k.vie(pj)[0] == 0 and sante() != avant:
             print(f"{pj['nom']} est hors de combat : s'arrêter là et raconter.")
             break
     return k
@@ -834,6 +887,9 @@ def principal():
     s.add_argument("--au-mieux", action="store_true", help="si c'est trop loin, s'en approcher")
     sp.add_parser("jouer").add_argument("choix", nargs="*", metavar="QUI=ARME[@CIBLE]")
     sp.add_parser("actions").add_argument("qui", nargs="?")
+    s = sp.add_parser("reculer")
+    s.add_argument("qui", nargs="?", default="pj")
+    s.add_argument("--assume", action="store_true", help="le joueur connaît le risque et maintient")
     s = sp.add_parser("ajouter")
     s.add_argument("qui")
     s.add_argument("--nom")
@@ -880,6 +936,8 @@ def principal():
             print(k.dire_menaces(a.qui))
     elif a.cmd == "actions":
         return k.actions(a.qui)
+    elif a.cmd == "reculer":
+        k = k.reculer(a.qui, a.assume)
     elif a.cmd == "jouer":
         k = jouer(k, a.choix)
     elif a.cmd == "round":
@@ -897,6 +955,8 @@ def principal():
         if a.nombre < 0:
             raise Erreur("Nombre positif attendu.")
         k.modifier_vie(a.qui, -a.nombre if a.cmd == "toucher" else a.nombre)
+        if a.cmd == "toucher":
+            print(*k.chute(k.trouver(a.qui)), sep="\n")
     elif a.cmd == "effet":
         k.effet(a.qui, a.texte, a.rounds, a.retirer)
         if not a.retirer and (connus := tactique.constante(k.jeu, "ETATS", {})):

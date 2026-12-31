@@ -519,7 +519,7 @@ function jetsOublies(jets, recit) {
     return siens.length && !trouve.length;
   });
 }
-const ligneJet = j => `> **Jet** : ${[j.raison, ...j.texte.split("\n").map(l => l.replace(/^\s*(?:=>|Attaque -)\s*/, "").trim())].filter(Boolean).join(" ; ").replace(/[*\n]/g, " ")}`;
+const ligneJet = j => `> **Jet** : ${j.qui && !(j.raison || "").includes(j.qui) && !j.texte.startsWith(j.qui) ? `${j.qui}, ` : ""}${[j.raison, ...j.texte.split("\n").map(l => l.replace(/^\s*(?:=>|Attaque -)\s*/, "").trim())].filter(Boolean).join(" ; ").replace(/[*\n]/g, " ")}`;
 async function completerJets(contenu, messages) {
   const camp = await suivreDes();
   const tour = messages.slice(messages.findLastIndex(m => m.role === "user") + 1), dit = role => tour.filter(m => m.role === role).map(m => m.content);
@@ -528,8 +528,11 @@ async function completerJets(contenu, messages) {
   const neufs = jetsDe(camp).filter(j => connue ? !jetsAvant.cles.has(j.cle) : sorties.includes(j.texte.split("\n")[0]));
   const oublies = jetsOublies(neufs, [...dit("assistant"), contenu].join("\n"));
   if (!oublies.length) return contenu;
-  const fin = SUGGESTION.exec(contenu)?.[0].trim();
-  return [sansSuggestion(contenu), ...oublies.map(ligneJet), fin].filter(Boolean).join("\n\n");
+  // À la suite des jets déjà dits, sinon après le récit, avant la suggestion.
+  const fin = SUGGESTION.exec(contenu)?.[0].trim(), blocs = sansSuggestion(contenu).split(/\n\s*\n/);
+  const place = blocs.findLastIndex(b => /^\s*>.*\bjet/i.test(b.split("\n")[0]));
+  blocs.splice(place < 0 ? blocs.length : place + 1, 0, ...oublies.map(ligneJet));
+  return [...blocs, fin].filter(Boolean).join("\n\n");
 }
 
 async function boucle(invite, fil, outils, signal, profondeur = 0, acteur = "Hemji") {

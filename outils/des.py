@@ -168,6 +168,8 @@ def attaquant(argv, combattants):
 def riposter(ctx):
     """Joue les ripostes que l'action provoque, avant elle. Renvoie faux si celui qui agit n'est plus en état de le faire."""
     import combat
+    def alerte(k, x):
+        return ctx.jeu.appeler("presentation", k.fiche(x)[1], defaut={}).get("alerte")
     regle, qui = ctx.risque
     noms = ", ".join(ctx.combattant(i)["nom"] for i in qui)
     if ctx.acteur_id == "pj" and not ctx.assume:
@@ -175,7 +177,8 @@ def riposter(ctx):
                      "relancer la même commande avec --assume : l'outil jouera la riposte d'abord.")
     for ident in qui:
         k = combat.Combat(Campagne("active"))
-        x = k.trouver(ident)
+        x, moi = k.trouver(ident), k.trouver(ctx.acteur_id)
+        avant = (k.vie(moi)[0], alerte(k, moi))
         a = tactique.arme_de(ctx.jeu, k.fiche(x)[1], "melee")
         commande = ["attaque", "--arme", f"{ident}/{a['nom']}", "--contre", ctx.acteur_id, "--hors-tour", regle, "--raison", regle[0].upper() + regle[1:]]
         if ident == "pj":
@@ -190,8 +193,9 @@ def riposter(ctx):
         k.trouver(ident)["riposte"] = k.d["round"]
         k.enregistrer()
         moi = k.trouver(ctx.acteur_id)
-        if moi["sorti"] or k.vie(moi)[0] == 0:
-            print(f"{moi['nom']} est hors de combat : son action n'a pas lieu.")
+        apres = (k.vie(moi)[0], alerte(k, moi))
+        if moi["sorti"] or not k.agit(moi) or apres[0] == 0 and apres != avant:
+            print(f"{moi['nom']} est hors de combat : son action n'a pas lieu." + (" Il peut encore agir : redemander au joueur ce qu'il fait." if k.agit(moi) and not moi["sorti"] else ""))
             return False
     return True
 
@@ -209,6 +213,8 @@ def reporter(ctx, c, a, resultat, cible):
             lignes.append("Décompté : " + ", ".join(ctx.ecrire(c, ctx.acteur_id, payer)) + ". Ne pas le refaire.")
     if ctx.x and a.commande == "attaque":
         ctx.x["arme_genre"] = ctx.genre
+        if ctx.y and ctx.genre == "melee":   # au corps à corps : s'éloigner s'expose à une riposte
+            ctx.x.setdefault("melee", {})[ctx.cible_id] = ctx.k.d["round"]
         if not a.hors_tour:
             avant = ctx.x.get("attaques") or {}
             n = avant.get("n", 0) + 1 if avant.get("round") == ctx.k.d["round"] else 1
@@ -375,6 +381,8 @@ def principal(argv=None, riposte=True):
             combat_en_cours.enregistrer()
             vie, maxi = combat_en_cours.vie(combat_en_cours.trouver(qui))
             suite = f"Reporté : {qui} perd {perte}, reste {vie}/{maxi}. Ne pas le refaire avec « toucher »."
+            if vie == 0:
+                suite = "\n".join([suite, *combat_en_cours.chute(combat_en_cours.trouver(qui))])
         else:
             suite = f"Rien à retirer à {qui}."
     suites = [suite, *(reporter(ctx, Campagne("active"), a, resultat, cible) if ctx and id_active() else [])]

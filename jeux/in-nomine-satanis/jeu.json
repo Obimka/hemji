@@ -78,6 +78,7 @@
     }
   }},
   "jauge_astre": "pf",
+  "clemence": {"defaut": "équilibré", "note": "La sanction vient surtout de la hiérarchie : blâme, dette, mission humiliante. Perdre son corps renvoie chez le supérieur, qui le fait payer ; c'est une suite, pas une fin."},
   "jauges": {
     "pf": {
       "nom": "Fatigue",

@@ -8,6 +8,7 @@
   "reperes": [
     {"mots": ["attaqu*", "frappe", "frapper", "cogne", "cogner", "poignard*", "tire sur", "tirer sur", "tire dessus", "tire une balle", "ouvre le feu", "fais feu", "coup de poing", "coup de pied", "coup d'épée"], "regles": ["Attaque : 1d20", "Critique : si le dé", "Attaque d'opportunité"]},
     {"mots": ["je charge", "charger", "fonce sur"], "regles": ["Charge (ligne droite"]},
+    {"mots": ["recule", "reculer", "m'enfuis", "m'enfuir", "je fuis", "prends la fuite", "bats en retraite", "battre en retraite", "m'éloigne", "tourne les talons"], "regles": ["Attaque d'opportunité"]},
     {"mots": ["embuscade", "par surprise"], "regles": ["Surprise : ceux"]},
     {"mots": ["désarme", "désarmer", "croc-en-jambe", "bouscule", "bousculer", "plaque au sol", "lutte", "agrippe", "agripper"], "regles": ["Manœuvres : 1d20"]},
     {"mots": ["me cache", "me cacher", "discrètement", "sans bruit", "sans me faire voir", "me faufile", "en filature"], "regles": ["Discrétion", "Test opposé"]},
@@ -39,8 +40,9 @@
   },
   "plan": {"mode": "cases", "case": 1.5, "unite": "m", "diagonales": "une-sur-deux", "vitesse": "vitesse", "vitesse_defaut": 9},
   "jauge_astre": "pv",
+  "clemence": {"defaut": "équilibré", "note": "Le jeu laisse le MJ libre : suis l'ambiance de la campagne. Au niveau 1, seul, un PJ tombe vite : un ou deux adversaires faibles à la fois, ou une fuite possible."},
   "jauges": {
-    "pv": {"nom": "Points de vie", "valeur": "pv.actuels", "max": "pv.max", "debordement": "pv.agonie", "perte_bornee": true},
+    "pv": {"nom": "Points de vie", "valeur": "pv.actuels", "max": "pv.max", "debordement": "pv.agonie", "stable": "pv.stable", "perte_bornee": true},
     "heros": {"nom": "Points héroïques", "valeur": "heros.actuels", "max": "heros.max", "points": "losange"},
     "nonletal": {"nom": "Dégâts non létaux", "valeur": "nonletal", "perte_bornee": true},
     "px": {"nom": "Expérience", "valeur": "px"},

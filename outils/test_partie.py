@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 TMP = tempfile.TemporaryDirectory()
 BASE = Path(TMP.name)
@@ -155,6 +156,28 @@ class Partie(unittest.TestCase):
             ecrire_json(self.c.donnees / "campagne.json", d)
             if avant is not None:
                 mj.write_bytes(avant)
+
+    def test_clemence(self):
+        """Celle de la campagne, sinon celle du jeu ; toujours avec ses garde-fous."""
+        d = self.c.lire()
+        self.addCleanup(ecrire_json, self.c.donnees / "campagne.json", d)
+        self.assertIn("Clémence : équilibré", memoire.cadre(self.c))
+        with mock.patch.dict(self.c.jeu.manifeste, {"clemence": {"defaut": "rude", "note": "Il fait froid."}}):
+            texte = memoire.cadre(self.c)
+            for attendu in ("Clémence : rude", "Il fait froid.", "Jamais d'échec sur échec"):
+                self.assertIn(attendu, texte)
+            ecrire_json(self.c.donnees / "campagne.json", {**d, "cadre": {"clemence": "clément"}})
+            self.assertIn("Clémence : clément", memoire.cadre(self.c))
+            ecrire_json(self.c.donnees / "campagne.json", {**d, "cadre": {"clemence": "inconnue"}})
+            self.assertIn("Clémence : rude", memoire.cadre(self.c))
+
+    def test_clemence_par_l_api(self):
+        d = self.c.lire()
+        self.addCleanup(ecrire_json, self.c.donnees / "campagne.json", d)
+        adresse = f"/api/campagnes/{self.c.id}"
+        self.assertEqual(serveur.appeler("PATCH", adresse, {"cadre": {"clemence": "sadique"}})[0], 400)
+        self.assertEqual(serveur.appeler("PATCH", adresse, {"cadre": {"clemence": "rude"}})[0], 200)
+        self.assertEqual(self.c.lire()["cadre"]["clemence"], "rude")
 
     def test_conversations_hors_de_la_memoire(self):
         gardee = self.c.secrets / ".conversations/123.json"

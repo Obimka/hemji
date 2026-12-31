@@ -1,7 +1,8 @@
 """Dés et contrôles de Pathfinder (première édition). Règles : regles/REGLES.md.
 
   test --bonus Discrétion:8 --dd 15 [--mod abri:2] [--faire 10|20]
-  test --bonus Constitution:3 --mod "pv négatifs:-4" --dd 10 --auto20      se stabiliser
+  stabiliser [QUI] [--aide "Marla:4"]                      un mourant (pj par défaut) : son test, ou les premiers secours
+                                                          de quelqu'un ; écrit la suite sur sa fiche
   sauvegarde --bonus Vigueur:6 --dd 14                    1 naturel : échec, 20 naturel : réussite
   oppose --a Perception:3 --b Discrétion:8 --nom-a X --nom-b Y    A doit DÉPASSER B
   attaque --bonus Rapière:4 --ca 15 --degats 1d6+2 [--critique 18-20x2] [--mod tenaille:2]
@@ -15,7 +16,7 @@
 import math
 import re
 
-from commun import Erreur, de, positif, score, trouver_nom
+from commun import Campagne, Erreur, de, ecrire_json, positif, score, trouver_nom
 from tactique import metres, plat
 
 CARACS = ["force", "dexterite", "constitution", "intelligence", "sagesse", "charisme"]
@@ -60,9 +61,44 @@ def presentation(f):
         return {"alerte": "Hors de combat"}
     if sous >= con:
         return {"alerte": "Mort"}
+    if sous and pv.get("stable"):
+        return {"alerte": f"Inconscient, stable : {-sous} point(s) de vie, mort à {-con}"}
     if sous:
         return {"alerte": f"Mourant : {-sous} point(s) de vie, mort à {-con}"}
     return {"alerte": "Hors de combat : une seule action par round"}
+
+
+def ferocite(f):
+    """Le compteur qui permet d'agir encore sous 0 point de vie, s'il en reste."""
+    return next((n for n, x in f.get("compteurs", {}).items() if "ferocite" in plat(n) and x["reste"] > 0), None)
+
+
+def agit(f):
+    """Peut-il encore agir ? À 0 juste, oui ; en dessous, seulement par férocité."""
+    pv, con = f.get("pv") or {}, f.get("caracs", {}).get("constitution")
+    if pv.get("actuels", 1) > 0:
+        return True
+    sous = pv.get("agonie", 0)
+    return bool(con) and f.get("type") in ("pj", "pnj") and sous < con and not (sous and pv.get("stable")) and (not sous or bool(ferocite(f)))
+
+
+def chute(f):
+    """Ce que le MJ doit savoir et dire quand un personnage est à 0 point de vie ou moins."""
+    pv, con = f.get("pv") or {}, f.get("caracs", {}).get("constitution")
+    if pv.get("actuels", 1) > 0 or not con or f.get("type") not in ("pj", "pnj"):
+        return []
+    sous, heros = pv.get("agonie", 0), (f.get("heros") or {}).get("actuels", 0)
+    if sous >= con:
+        return ["Mort." + (" Deux points héroïques permettent de tromper la mort : le proposer avant de raconter." if heros >= 2 else "")]
+    seule = "une seule action par round, simple (elle coûte ensuite 1 pv) ou de mouvement ; ni charge ni retraite. Reculer est cette action : inutile d'y dépenser un point héroïque."
+    if not sous:
+        return [f"À 0 point de vie, il agit encore : {seule}"]
+    if pv.get("stable"):
+        return ["Inconscient mais stable : il ne perd plus de points de vie. Une heure après, test de Constitution pour se réveiller."]
+    if nom := ferocite(f):
+        return [f"{nom} : il ne tombe pas encore. À annoncer au joueur maintenant, et lui demander ce qu'il fait : à son prochain tour, {seule} "
+                f"Ce tour joué : fiche.py compteur QUI \"{nom}\" -1, puis il s'écroule, mourant."]
+    return ["Mourant, inconscient : à chacun de ses tours, « des.py stabiliser QUI » ; si quelqu'un le soigne, « des.py stabiliser QUI --aide \"Nom:bonus\" ». L'outil écrit la fiche."]
 
 
 def initiative(f):
@@ -124,6 +160,7 @@ def arme(f, nom):
 
 # ---------- Règles appliquées d'elles-mêmes (outils/tactique.py) ----------
 RISQUE = ("attaque d'opportunité", "Tirer, lancer un sort, boire, ramasser, se relever ou s'éloigner provoque une attaque d'opportunité de")
+RECUL = "Sans riposte : un pas de 1,50 m s'il ne bouge pas autrement, ou la retraite (action complexe, impossible à 0 point de vie)."
 SURPRIS_AVANT_D_AGIR = True      # pris au dépourvu tant qu'il n'a pas joué au premier round
 ALLONGE = 1.5
 COMMANDES_ATTAQUE = ("manoeuvre",)
@@ -305,6 +342,33 @@ def faire_test(a):
     return j, texte_jet(j)
 
 
+def faire_stabiliser(a):
+    if a.secret:
+        raise Erreur("Ce jet se fait au grand jour : relancer sans --secret.")
+    c = Campagne("active")
+    chemin, f = c.charger_fiche(a.cible)
+    pv, con = f.get("pv") or {}, f.get("caracs", {}).get("constitution")
+    sous = pv.get("agonie", 0)
+    if not sous or not con or pv.get("stable") or sous >= con:
+        raise Erreur(f"{f['nom']} n'est pas mourant : {presentation(f).get('alerte', 'plus de 0 point de vie')}.")
+    if not a.qui:
+        if a.cible != "pj" and not c.fiche_connue(a.cible).exists():
+            raise Erreur("Le joueur ne connaît pas ce personnage : dire ce qu'il voit avec --qui \"…\".")
+        a.qui = a.aide[0] if a.aide else f["nom"]
+    a.raison = a.raison or (f"Premiers secours à {f['nom'] if a.qui != f['nom'] else 'soi-même'}" if a.aide else "Se stabiliser")
+    if a.aide:
+        j = jet(("Premiers secours", a.aide[1]), [], 15)
+    else:
+        j = jet(("Constitution", modificateur(con)), [("pv négatifs", -sous)], 10)
+        j["reussi"] = j["reussi"] or j["d"] == 20
+    if j["reussi"]:
+        pv["stable"] = True
+    elif not a.aide:
+        pv["agonie"] = sous + 1
+    ecrire_json(chemin, f)
+    return j, f"{texte_jet(j)}\n=> {presentation(f)['alerte']}"
+
+
 def faire_sauvegarde(a):
     j = jet(a.bonus, a.mod, a.dd, auto=True)
     return j, texte_jet(j) + {1: " - 1 naturel", 20: " - 20 naturel"}.get(j["d"], "")
@@ -393,10 +457,10 @@ def animation(commande, r):
             return "triomphe" if j["reussi"] else "desastre"
         return "reussite" if j["reussi"] else "echec"
 
-    if commande in ("test", "sauvegarde", "manoeuvre"):
+    if commande in ("test", "sauvegarde", "manoeuvre", "stabiliser"):
         verdict = str(r["total"]) if r["reussi"] is None else "Réussite" if r["reussi"] else "Échec"
         return {"groupes": [d20("", r, "DMD" if commande == "manoeuvre" else "DD")], "verdict": verdict,
-                "ton": ton(r, commande != "test")}
+                "ton": ton(r, commande in ("sauvegarde", "manoeuvre"))}
     if commande == "oppose":
         return {"groupes": [d20(n, r[c]) for n, c in zip(r["noms"], "ab")], "ton": "neutre", "gagnant": r["gagnant"],
                 "verdict": f"{r['gagnant']} l'emporte"}
@@ -441,6 +505,11 @@ def commandes(sp, commun):
     s.add_argument("--auto20", action="store_true", help="20 naturel : réussite (stabilisation)")
     jet_simple("sauvegarde", "Vigueur, Réflexes ou Volonté", faire_sauvegarde, "--dd")
     jet_simple("manoeuvre", "manœuvre offensive (BMO contre DMD)", faire_manoeuvre, "--dmd")
+
+    s = sp.add_parser("stabiliser", parents=[commun], help="un mourant : son test, ou les premiers secours d'un autre")
+    s.add_argument("cible", nargs="?", default="pj", metavar="QUI")
+    s.add_argument("--aide", type=score, metavar="NOM:BONUS", help="celui qui soigne, et son bonus de Premiers secours")
+    s.set_defaults(f=faire_stabiliser)
 
     s = sp.add_parser("oppose", parents=[commun], help="A doit dépasser B")
     for c in "ab":

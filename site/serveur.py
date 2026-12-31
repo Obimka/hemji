@@ -14,7 +14,7 @@ C = identifiant de campagne ou « active », S = scénario ou « actif », QUI =
   GET   /api/etat                                campagnes et scénarios
   GET   /api/jeux                                jeux disponibles et leurs personnages prêts à jouer
   GET   /api/campagnes/C                         tout ce que le joueur connaît de la campagne
-  PATCH /api/campagnes/C                         titre, resume, cadre {ton, eviter[]}
+  PATCH /api/campagnes/C                         titre, resume, cadre {ton, eviter[], clemence}
   PATCH /api/campagnes/C/scenarios/S             titre, lieu, chapitre, scene, presents, objectifs, resume, precedemment
   PUT   /api/campagnes/C/documents/ID           {titre, texte, type, provenance} : document trouvé par le PJ
   POST  /api/campagnes/C/scenarios/S/journal     {"texte": "..."}
@@ -47,7 +47,7 @@ from urllib.parse import unquote, urlsplit
 
 SITE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SITE.parent / "outils"))
-from commun import (Campagne, Erreur, Jeu, dossiers, ecrire_json, ecrire_texte, id_active, jeu_permis, lire_json,  # noqa: E402
+from commun import (CLEMENCES, Campagne, Erreur, Jeu, dossiers, ecrire_json, ecrire_texte, id_active, jeu_permis, lire_json,  # noqa: E402
                     liste_campagnes, liste_jeux, maintenant, verifier_id)
 from fiche import ajuster, controler, marquer_scenario, noter, valeurs  # noqa: E402
 import combat  # noqa: E402
@@ -140,6 +140,8 @@ def ecrire_campagne(c, corps):
     cadre = d.get("cadre", {})
     if not isinstance(cadre, dict) or not isinstance(cadre.get("eviter", []), list):
         raise Refus(400, "Attendu : cadre {ton, eviter: [\"…\"]}.")
+    if cadre.get("clemence") not in (None, *CLEMENCES):
+        raise Refus(400, f"cadre.clemence : {', '.join(CLEMENCES)}.")
     ecrire_json(c.fichier, d)
     return {"ok": True}
 

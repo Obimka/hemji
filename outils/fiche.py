@@ -131,6 +131,9 @@ def ajuster(jeu, f, cle, delta):
         # La perte en trop est comptée à part (points de vie négatifs) ; une guérison la résorbe d'abord.
         nouveau -= lire_champ(f, jauge["debordement"]) or 0
         ecrire_champ(f, jauge["debordement"], max(0, -nouveau))
+        if jauge.get("stable") and delta:
+            # Un soin arrête la chute ; une nouvelle blessure la relance.
+            ecrire_champ(f, jauge["stable"], delta > 0 and nouveau < 0)
         nouveau = max(0, nouveau)
     if nouveau < 0:
         # Une dépense impossible est refusée ; une perte subie s'arrête à zéro.

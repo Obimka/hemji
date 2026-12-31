@@ -344,6 +344,93 @@ class Regles(VraisJeux):
                     self.assertTrue(tactique.expliquer(regle))
 
 
+class Chute(Base):
+    """Un personnage qui tombe : ce qui lui reste, le risque de reculer, la stabilisation."""
+    def setUp(self):
+        super().setUp()
+        self.partie("pathfinder", "ruska", ("gob", "gobelin"))
+
+    def lancer(self, module, *argv, des_=None):
+        suite = iter(des_ or [])
+        jeu = self.c.jeu.module
+        with contextlib.redirect_stdout(io.StringIO()) as s, mock.patch.object(sys, "argv", ["x", *argv]), \
+                mock.patch.object(jeu, "de", lambda faces: next(suite)), mock.patch.object(commun, "de", lambda faces: next(suite)):
+            module.principal()
+        return s.getvalue()
+
+    def pv(self, actuels, agonie=0, ferocite=0):
+        f = lire_json(self.c.fiche_connue("pj"))
+        f["pv"].update(actuels=actuels, agonie=agonie)
+        f["compteurs"]["Férocité orque"]["reste"] = ferocite
+        ecrire_json(self.c.fiche_connue("pj"), f)
+
+    def lire(self):
+        return lire_json(self.c.fiche_connue("pj"))["pv"]
+
+    def au_contact(self):
+        k = combat.Combat(self.c)
+        k.trouver("gob")["melee"] = {"pj": 1}
+        k.d["joue"] = ["gob"]
+        k.enregistrer()
+
+    def test_a_zero_il_agit(self):
+        self.pv(0)
+        s = self.lancer(combat, "actions", "pj")
+        self.assertIn("inutile d'y dépenser un point héroïque", s)
+        self.assertNotIn("Complexe :", s)
+        with self.assertRaisesRegex(Erreur, "tour du personnage"):
+            self.lancer(combat, "jouer")
+
+    def test_ferocite_annoncee(self):
+        self.pv(1, ferocite=1)
+        s = self.lancer(combat, "toucher", "pj", "3")
+        self.assertIn("Férocité orque : il ne tombe pas encore", s)
+        self.assertIn("compteur pj", s)
+        self.pv(1)
+        self.assertIn("des.py stabiliser pj", self.lancer(combat, "toucher", "pj", "3"))
+
+    def test_reculer(self):
+        self.au_contact()
+        with self.assertRaisesRegex(Erreur, "riposte.*Gobelin"):
+            self.lancer(combat, "reculer")
+        with mock.patch("des.principal") as joue:
+            self.assertIn("s'éloigne", self.lancer(combat, "reculer", "--assume"))
+        self.assertIn("--hors-tour", joue.call_args[0][0])
+        self.assertIn("s'éloigne", self.lancer(combat, "reculer"))   # plus personne au contact
+
+    def test_reculer_sans_ennemi_proche(self):
+        self.assertIn("s'éloigne", self.lancer(combat, "reculer"))
+
+    def test_stabiliser(self):
+        self.pv(0, 3)
+        self.assertIn("ÉCHEC", self.lancer(des, "stabiliser", des_=[2]))
+        self.assertEqual(self.lire()["agonie"], 4)
+        s = self.lancer(des, "stabiliser", "pj", "--aide", "Marla:4", des_=[13])
+        self.assertIn("Inconscient, stable : -4", s)
+        with self.assertRaisesRegex(Erreur, "pas mourant"):
+            self.lancer(des, "stabiliser")
+        self.lancer(combat, "toucher", "pj", "1")
+        self.assertFalse(self.lire()["stable"])
+        self.lancer(combat, "soigner", "pj", "2")
+        self.assertEqual((self.lire()["agonie"], self.lire()["stable"]), (3, True))
+        self.lancer(combat, "soigner", "pj", "5")
+        self.assertEqual((self.lire()["actuels"], self.lire()["stable"]), (2, False))
+
+    def test_stabiliser_vingt_naturel_et_secret(self):
+        self.pv(0, 11)
+        with self.assertRaises(Erreur):
+            self.lancer(des, "stabiliser", "--secret")
+        self.assertIn("RÉUSSITE", self.lancer(des, "stabiliser", des_=[20]))
+
+    def test_mourant_epargne(self):
+        self.pv(0, 2)
+        k = combat.Combat(self.c)
+        k.commencer("gob")
+        k.d["ordre"], k.d["joue"] = ["gob", "pj"], []
+        k.enregistrer()
+        self.assertIn("n'attaque pas Ruska", self.lancer(combat, "jouer"))
+
+
 class Suivi(Base):
     """Des adversaires qu'on ne confond pas, une reddition enregistrée, des commandes qui passent du premier coup."""
     def setUp(self):

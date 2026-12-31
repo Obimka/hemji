@@ -381,6 +381,7 @@
     }
   },
   "jauge_astre": "endurance",
+  "clemence": {"defaut": "équilibré", "note": "Ici, ce sont les règles qui sont rudes, pas le gardien des rêves : blessures longues à guérir, fatigue, faim, maladie. Compte-les sans les alourdir. La chance et la destinée sont là pour s'en sortir : rappelle-les, mais ne donne un point de destinée qu'à une vraie étape du voyage. Mourir n'est pas la fin : le voyageur se réveille dans un autre rêve."},
   "jauges": {
     "endurance": {
       "nom": "Endurance",

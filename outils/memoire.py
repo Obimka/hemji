@@ -32,7 +32,7 @@ import combat
 import fiche
 import regles
 import temps
-from commun import Campagne, Erreur, ecrire_json, instant_reel, lire_json, maintenant
+from commun import CLEMENCES, SANS_SADISME, Campagne, Erreur, clemence, ecrire_json, instant_reel, lire_json, maintenant
 
 LIGNES_MAX = 40
 
@@ -207,6 +207,7 @@ def reprise(c):
         l.append(d["resume"])
     l.append(f"Ton : {cadre.get('ton') or 'à demander au joueur'}")
     l.append(f"À éviter : {', '.join(cadre.get('eviter') or []) or 'rien de précisé'}")
+    l.append(f"Clémence : {clemence(d, c.jeu)[0]}")
     passes = [f"- {s['titre']} ({s['etat']}) : {s.get('resume') or 'sans résumé'}" for s, x in c.scenarios() if x.name != d.get("scenario")]
     if passes:
         l += ["", "## Scénarios passés", *passes]
@@ -284,6 +285,8 @@ def cadre(c):
     voulu = d.get("cadre") or {}
     l += ["", "## Cette campagne", f"Ton : {voulu.get('ton') or 'celui du jeu'}",
           f"À éviter sans exception : {', '.join(voulu.get('eviter') or []) or 'rien de précisé'}"]
+    niveau, note = clemence(d, c.jeu)
+    l += ["", f"## Clémence : {niveau}", CLEMENCES[niveau], *([note] if note else []), SANS_SADISME]
     return "\n".join(l)
 
 

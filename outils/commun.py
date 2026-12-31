@@ -244,6 +244,27 @@ def liste_jeux():
 
 
 # ---------- Campagne ----------
+# Ce qui arrive quand ça tourne mal. Ne change ni les dés ni les règles, ni ce que le joueur doit savoir.
+CLEMENCES = {
+    "clément": "Une défaite coûte du temps, un objet, une dette, une humiliation ; rarement plus. Un adversaire préfère capturer, dépouiller ou "
+               "s'en aller. De l'aide plausible se trouve sans trop chercher. Le PJ ne meurt que d'un risque extrême, pris en connaissance de cause.",
+    "équilibré": "Une défaite a la suite que l'adversaire et le lieu rendent logique : fuite, capture, perte, blessure qui dure. On n'achève un "
+                 "personnage à terre que pour une bonne raison, qui se voyait déjà. L'aide vient de ce qui est déjà là. Le PJ peut mourir d'un danger annoncé.",
+    "rude": "Les conséquences tombent en entier et durent. Un adversaire féroce ou qui veut sa mort va au bout. Aucun secours de hasard : seulement ce que "
+            "le PJ a prévu, ou qui il a près de lui. Le PJ peut mourir de tout danger qu'il pouvait percevoir.",
+}
+# Vaut pour les trois niveaux : la rudesse n'est pas de l'acharnement.
+SANS_SADISME = ("À tous les niveaux : un danger se voit venir, et laisse au moins une issue. La peine est à la mesure de l'erreur ou du risque pris. Jamais d'échec "
+                "sur échec pour enfoncer un PJ déjà à la peine : après un coup dur, laisse-lui un répit et une prise. Ne cherche ni à le punir ni à le sauver.")
+
+
+def clemence(campagne, jeu):
+    """(niveau, précision du jeu) : choisi pour la campagne, sinon celui du jeu, sinon « équilibré »."""
+    propre = jeu.manifeste.get("clemence") or {}
+    voulu = (campagne.get("cadre") or {}).get("clemence")
+    return next(n for n in (voulu, propre.get("defaut"), "équilibré") if n in CLEMENCES), propre.get("note", "")
+
+
 class Campagne:
     def __init__(self, ident):
         if ident == "active":

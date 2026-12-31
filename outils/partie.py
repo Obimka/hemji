@@ -3,6 +3,7 @@
 
   partie.py                                      campagnes, scénario en cours, fichiers utiles
   partie.py campagne ID --titre T [--jeu JEU] [--ton "…"] [--eviter "sujet, sujet"]
+                    [--clemence clément|équilibré|rude]    ce que coûte une défaite ; sans précision : celle du jeu
                                                  crée une campagne et la choisit
   partie.py scenario ID --titre T                crée un scénario dans la campagne en cours
   partie.py reprendre CAMPAGNE [SCENARIO]        change de campagne ou de scénario
@@ -14,7 +15,7 @@ import argparse
 import shutil
 import sys
 
-from commun import (RACINE, RESERVES, Campagne, Erreur, Jeu, dossiers, ecrire_json, id_active,
+from commun import (CLEMENCES, RACINE, RESERVES, Campagne, Erreur, Jeu, dossiers, ecrire_json, id_active,
                     lire_json, liste_campagnes, liste_jeux, verifier_id)
 
 
@@ -24,7 +25,7 @@ def nouvel_id(ident):
     return ident
 
 
-def creer_campagne(ident, titre, jeu=None, ton="", eviter=""):
+def creer_campagne(ident, titre, jeu=None, ton="", eviter="", clemence=None):
     nouvel_id(ident)
     if ident in liste_campagnes():  # unique, tous jeux confondus
         raise Erreur(f"La campagne {ident} existe déjà.")
@@ -34,7 +35,8 @@ def creer_campagne(ident, titre, jeu=None, ton="", eviter=""):
     jeu = Jeu(jeu or jeux[0])
     donnees, secrets = dossiers()
     ecrire_json(donnees / jeu.id / ident / "campagne.json", {"titre": titre, "jeu": jeu.id, "scenario": None, "resume": "",
-                                                      "cadre": {"ton": ton, "eviter": [x.strip() for x in eviter.split(",") if x.strip()]}})
+                                                      "cadre": {"ton": ton, "eviter": [x.strip() for x in eviter.split(",") if x.strip()],
+                                                                **({"clemence": clemence} if clemence else {})}})
     (secrets / jeu.id / ident / "pnj").mkdir(parents=True, exist_ok=True)
     ecrire_json(donnees / "actif.json", {"campagne": ident})
     return Campagne(ident)
@@ -140,6 +142,7 @@ def principal():
     s.add_argument("--jeu")
     s.add_argument("--ton", default="")
     s.add_argument("--eviter", default="", help="sujets que le joueur ne veut pas voir")
+    s.add_argument("--clemence", choices=list(CLEMENCES), help="ce que coûte une défaite ; par défaut, celle du jeu")
     s = sp.add_parser("scenario")
     s.add_argument("id")
     s.add_argument("--titre", required=True)
@@ -152,7 +155,7 @@ def principal():
     sp.add_parser("pretire").add_argument("nom")
     a = p.parse_args()
     if a.cmd == "campagne":
-        creer_campagne(a.id, a.titre, a.jeu, a.ton, a.eviter)
+        creer_campagne(a.id, a.titre, a.jeu, a.ton, a.eviter, a.clemence)
     elif a.cmd == "scenario":
         creer_scenario(Campagne("active"), a.id, a.titre)
     elif a.cmd == "reprendre":

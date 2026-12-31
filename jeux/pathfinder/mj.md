@@ -80,7 +80,7 @@ python3 outils/des.py attaque --bonus Rapière:4 --mod tenaille:2 --ca 16 --dega
 python3 outils/des.py manoeuvre --bonus Croc-en-jambe:2 --dmd 12 --qui "Nom" --raison "Faire tomber le garde"
 python3 outils/des.py initiative --bonus 8 --qui "Nom"
 python3 outils/des.py libre 1d8+1 --qui "Nom" --raison "Soins légers"
-python3 outils/des.py test --bonus Constitution:3 --mod "pv négatifs:-4" --dd 10 --auto20 --qui "Nom" --raison "Se stabiliser"
+python3 outils/des.py stabiliser pj                      # mourant : son test ; --aide "Marla:4" pour les premiers secours
 ```
 
 - Avant un jet du PJ, annonce la compétence, son bonus, ce qui le compose et le DD, sauf si le connaître dévoilerait un secret.
@@ -88,7 +88,7 @@ python3 outils/des.py test --bonus Constitution:3 --mod "pv négatifs:-4" --dd 1
 - Perception passive, pièges, mensonges : `--secret`. La Discrétion du PJ contre la Perception d'un garde ou d'un chien : au grand jour.
 - `--contre QUI` : retire les dégâts dans le combat en cours. La CA vient de la fiche ; donne `--ca` pour un figurant sans modèle, ou pour la CA de contact. Dégâts non létaux : à reporter à la main.
 - **Bonus qui dépendent de la situation** (tir à bout portant, ennemi juré, attaque sournoise) : ils se rangent une fois sur la fiche, puis l'outil les ajoute seul. `fiche.py bonus pj "Ennemi juré" toucher=2 degats=2 --contre gobelin,hobgobelin` ; `fiche.py bonus pj "Attaque sournoise" --avantage --distance-max 9 --options "--sournoise 1d6"` ; un don à annoncer, comme l'attaque en puissance : `--au-choix`, puis `--cas "attaque en puissance"` au jet. Sinon l'outil refuse de lancer tant que tu n'as pas tranché avec `--mod` et `--mod-degats`, ou `--sans-note`.
-- **Comptés par l'outil** : états de la section 4 des règles, dépourvu avant d'avoir agi, portée, tir dans la mêlée, tenaille (sur un plan), attaque d'opportunité quand on tire au contact, munitions. Ne les remets pas. Restent à toi : combattre à deux armes, réduction de dégâts (`--reduction`), attaque d'opportunité contre un sort ou une potion, sauvegardes de Force ou de Dextérité d'un personnage fatigué.
+- **Comptés par l'outil** : états de la section 4 des règles, dépourvu avant d'avoir agi, portée, tir dans la mêlée, tenaille (sur un plan), attaque d'opportunité quand on tire au contact ou qu'on s'éloigne (`combat.py reculer`), munitions, stabilisation, férocité sous 0 point de vie. Ne les remets pas. Restent à toi : combattre à deux armes, réduction de dégâts (`--reduction`), attaque d'opportunité contre un sort ou une potion, sauvegardes de Force ou de Dextérité d'un personnage fatigué.
 - Attaque à outrance : une commande par attaque. Attaque d'opportunité : `--hors-tour "attaque d'opportunité"`. Tirer à l'arc au contact d'un ennemi en provoque une : rappelle-le au joueur avant qu'il ne tire.
 - `--rate 20` dans la pénombre, `--rate 50` contre une cible invisible. `--reduction` pour la RD de la cible.
 - Mécanismes à rappeler la première fois : DD, faire 10 et 20, actions du round, attaque d'opportunité, critique, prise en tenaille, sauvegardes, emplacements de sorts, mourant, points héroïques.
