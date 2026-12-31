@@ -1,6 +1,6 @@
 # Parties de jeu de rôle avec Hemji
 
-Un joueur, un maître de jeu IA nommé Hemji, en français. Jeux publiés : In Nomine Satanis, Pathfinder (première édition), Rêve de Dragon (deuxième édition, sans ses livres), Shadowrun (quatrième édition, sans ses livres) ; d'autres peuvent s'ajouter (`jeux/LISEZMOI.md`). Fading Suns, sous droits, reste en local, hors du dépôt.
+Un joueur, un maître de jeu IA nommé Hemji, en français. Jeux publiés : Babylon (textes et images de babylon.terium.org, avec autorisation), In Nomine Satanis, Pathfinder (première édition), Rêve de Dragon (deuxième édition, sans ses livres), Shadowrun (quatrième édition, sans ses livres) ; d'autres peuvent s'ajouter (`jeux/LISEZMOI.md`). Fading Suns, sous droits, reste en local, hors du dépôt.
 
 - **Jouer** : `/jouer`, ou `claude --agent hemji`. Rôles : `.claude/agents/hemji.md` et `.claude/agents/chroniqueur.md`.
 - **Campagnes et scénarios** : `python3 outils/partie.py`

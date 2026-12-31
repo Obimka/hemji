@@ -1,0 +1,115 @@
+{
+  "type": "pj",
+  "nom": "Wayra",
+  "portrait": "pj.jpg",
+  "portrait_description": "An adult ram-headed horned woman warrior with pale fleece, massive curled horns, green eyes, tribal arm tattoos, green sash, double-bladed axe, Inca stonework behind",
+  "race": "Homme-Cornu",
+  "origine": "Marche du Chat",
+  "age": 32,
+  "description": "Une femme bélier au pelage clair, cornes épaisses, tatouages sur les bras, yeux verts.",
+  "citation": "Mes morts marchent devant. Je les rattraperai.",
+  "metier": {
+    "nom": "Champion",
+    "niveau": 1,
+    "bonus": {
+      "Arme à 2 mains": 2
+    }
+  },
+  "caracs": {
+    "agilite": 5,
+    "constitution": 8,
+    "creativite": 1,
+    "empathie": 1,
+    "essence": 1,
+    "force": 11,
+    "intelligence": 3,
+    "perception": 7,
+    "presence": 2,
+    "rapidite": 8,
+    "volonte": 8
+  },
+  "competences": {
+    "Dur à Cuire": 5,
+    "Encaisse": 8,
+    "Survie": 5,
+    "Perception des Emotions": 5,
+    "Arme à 2 mains": 8,
+    "Athlétisme": 5,
+    "Charge": 5,
+    "Puissance": 10,
+    "Langage": 2,
+    "Pistage": 5,
+    "Intimidation": 7,
+    "Esquive / Parade": 5,
+    "Maître d'Armes": 7,
+    "Réflexe de Combat": 5,
+    "Auto-Guérison": 5,
+    "Berserker": 7,
+    "Volonté de Fer": 5
+  },
+  "specialisations": [
+    {
+      "nom": "Furie Bestiale",
+      "competence": "Berserker",
+      "niveau": 5,
+      "innee": true
+    },
+    {
+      "nom": "Equilibre",
+      "competence": "Acrobatie",
+      "niveau": 5,
+      "innee": true
+    },
+    {
+      "nom": "Furie",
+      "competence": "Berserker",
+      "niveau": 5
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Hache de guerre",
+      "competence": "Arme à 2 mains",
+      "degats": "4D6",
+      "degats_totaux": "4D6+20"
+    },
+    {
+      "nom": "Poings",
+      "competence": "Art Martial",
+      "degats": "1D6",
+      "degats_totaux": "1D6+10"
+    }
+  ],
+  "po": 20,
+  "equipement": [
+    "armure légère (CA 1), rangée : portée sans la compétence Armure, elle coûte 1 à tous les jets physiques",
+    "sac à dos",
+    "écharpe verte des siens"
+  ],
+  "pv": {
+    "actuels": 160,
+    "max": 160
+  },
+  "pm": {
+    "actuels": 2,
+    "max": 2
+  },
+  "foi": {
+    "actuels": 0,
+    "max": 0
+  },
+  "corruption_max": 6,
+  "derivees": {
+    "defense": 15,
+    "initiative": 13,
+    "actions": 4,
+    "degats": "+20"
+  },
+  "graves": 0,
+  "critiques": 0,
+  "corruption": 0,
+  "mort": 0,
+  "xp": 0,
+  "xp_total": 0,
+  "histoire": "Wayra menait un groupe de rebelles contre le prince Túpac, qu'elle accuse de corruption et de violence. La révolte a été écrasée, ses hommes tués, et elle a été prise vivante.\n\nElle ne regrette pas de s'être levée. Elle regrette ceux qui l'ont suivie.\n\nTrois ou quatre rebelles vivent encore, cachés dans les Falaises. Des prêtres du temple de la Lune l'ont soignée jadis et ne l'ont pas oubliée. Un ancien amant est officier dans la garde de Túpac : elle ne sait pas de quel côté tombera son épée."
+}

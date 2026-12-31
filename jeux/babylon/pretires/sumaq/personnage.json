@@ -1,0 +1,121 @@
+{
+  "type": "pj",
+  "nom": "Sumaq",
+  "portrait": "pj.jpg",
+  "portrait_description": "A tall lean duelist of thirty-five with long dark hair, feathered headband, light scale armour, curved sword, cold eyes, duelling scars, Inca terrace at sunset behind",
+  "race": "Homme-Chat",
+  "origine": "Marche du Chat",
+  "age": 35,
+  "description": "Un homme-chat au visage presque humain, grand, mince, cheveux longs sous un bandeau de plumes, cicatrices de duel, yeux froids.",
+  "citation": "Il avait tiré le premier. Personne ne l'a dit au juge.",
+  "metier": {
+    "nom": "Bretteur",
+    "niveau": 1,
+    "bonus": {
+      "Arme à 1 main": 2
+    }
+  },
+  "caracs": {
+    "agilite": 10,
+    "constitution": 6,
+    "creativite": 2,
+    "empathie": 3,
+    "essence": 1,
+    "force": 5,
+    "intelligence": 4,
+    "perception": 6,
+    "presence": 2,
+    "rapidite": 11,
+    "volonte": 5
+  },
+  "competences": {
+    "Acrobatie": 6,
+    "Arme à 1 main": 10,
+    "Feinte": 8,
+    "Encaisse": 5,
+    "Survie": 4,
+    "Perception des Emotions": 5,
+    "Arme à 2 mains": 6,
+    "Athlétisme": 5,
+    "Langage": 2,
+    "Vigilance": 5,
+    "Intimidation": 5,
+    "Esquive / Parade": 8,
+    "Maître d'Armes": 5,
+    "Réflexe de Combat": 7,
+    "Sprint": 5,
+    "Volonté de Fer": 5,
+    "Art Martial": 6
+  },
+  "specialisations": [
+    {
+      "nom": "Pattes de Velours",
+      "competence": "Furtivité",
+      "niveau": 5,
+      "innee": true
+    },
+    {
+      "nom": "Equilibre",
+      "competence": "Acrobatie",
+      "niveau": 5,
+      "innee": true
+    },
+    {
+      "nom": "Épée",
+      "competence": "Arme à 1 main",
+      "niveau": 6
+    },
+    {
+      "nom": "Équilibre",
+      "competence": "Acrobatie",
+      "niveau": 5
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Épée fine",
+      "competence": "Arme à 1 main",
+      "degats": "3D6",
+      "specialisation": "Épée",
+      "degats_totaux": "3D6+2"
+    },
+    {
+      "nom": "Poings",
+      "competence": "Art Martial",
+      "degats": "1D6",
+      "degats_totaux": "1D6+8"
+    }
+  ],
+  "po": 50,
+  "equipement": [
+    "armure légère (CA 1), rangée : portée sans la compétence Armure, elle coûte 1 à tous les jets physiques",
+    "sac à dos",
+    "pierre à aiguiser"
+  ],
+  "pv": {
+    "actuels": 110,
+    "max": 110
+  },
+  "pm": {
+    "actuels": 2,
+    "max": 2
+  },
+  "foi": {
+    "actuels": 0,
+    "max": 0
+  },
+  "corruption_max": 5,
+  "derivees": {
+    "defense": 27,
+    "initiative": 18,
+    "actions": 3,
+    "degats": "+2"
+  },
+  "graves": 0,
+  "critiques": 0,
+  "corruption": 0,
+  "mort": 0,
+  "xp": 0,
+  "xp_total": 0,
+  "histoire": "Sumaq était l'un des meilleurs duellistes de Qhapaq. Dans un duel qu'aucun maître n'avait autorisé, il a tué un noble, allié du prince Amaru. Le code d'honneur de la Marche du Chat ne pardonne pas cela, et Sumaq n'a rien dit pour se défendre.\n\nIl connaît tous les combattants du tournoi. Un ancien élève garde maintenant le prince Rumi : il l'aidera, ou voudra enfin se mesurer à lui. Au Temple du Combat, des moines guerriers prient encore pour son bras."
+}

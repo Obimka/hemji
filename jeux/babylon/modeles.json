@@ -1,0 +1,1066 @@
+{
+ "loup": {
+  "nom": "Loup des steppes",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Un grand loup gris, efflanqué, l'œil jaune.",
+   "pv": {
+    "max": 60
+   },
+   "defense": 10,
+   "initiative": 11,
+   "actions": 4,
+   "scores": {
+    "Volonté": 10,
+    "Vigilance": 14,
+    "Pistage": 16
+   },
+   "armes": [
+    {
+     "nom": "Crocs",
+     "attaque": 12,
+     "degats": "2D6+5"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 6
+   },
+   "peur": 3
+  }
+ },
+ "ecorcheur": {
+  "nom": "Écorcheur",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Une bête sans peau, tout en muscles et en griffes.",
+   "pv": {
+    "max": 120
+   },
+   "defense": 14,
+   "initiative": 16,
+   "actions": 6,
+   "scores": {
+    "Volonté": 14
+   },
+   "armes": [
+    {
+     "nom": "Griffes",
+     "attaque": 16,
+     "degats": "4D6+10"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 8
+   },
+   "peur": 15
+  }
+ },
+ "ombre": {
+  "nom": "Ombre",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Une silhouette noire qui ne correspond à aucun corps.",
+   "pv": {
+    "max": 80
+   },
+   "defense": 16,
+   "initiative": 14,
+   "actions": 6,
+   "scores": {
+    "Volonté": 16
+   },
+   "armes": [
+    {
+     "nom": "Toucher glacé",
+     "attaque": 12,
+     "degats": "2D6+6"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 4
+   },
+   "peur": 14,
+   "pm": {
+    "max": 25
+   }
+  }
+ },
+ "jaguar-celeste": {
+  "nom": "Jaguar Céleste",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Un jaguar au pelage de nuit piqué d'étoiles.",
+   "pv": {
+    "max": 180
+   },
+   "defense": 14,
+   "initiative": 14,
+   "actions": 6,
+   "scores": {
+    "Volonté": 14
+   },
+   "armes": [
+    {
+     "nom": "Griffes",
+     "attaque": 15,
+     "degats": "3D6+8"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 8
+   },
+   "peur": 10,
+   "pm": {
+    "max": 15
+   }
+  }
+ },
+ "lion-geant": {
+  "nom": "Lion Géant",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Un lion haut comme un cheval.",
+   "pv": {
+    "max": 200
+   },
+   "defense": 12,
+   "initiative": 12,
+   "actions": 2,
+   "scores": {
+    "Volonté": 12
+   },
+   "armes": [
+    {
+     "nom": "Griffes et crocs",
+     "attaque": 15,
+     "degats": "4D6+8"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 10
+   },
+   "peur": 10
+  }
+ },
+ "ver-tunnels": {
+  "nom": "Ver des Tunnels",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Un anneau de chair et de pierre, une gueule ronde.",
+   "pv": {
+    "max": 250
+   },
+   "defense": 10,
+   "initiative": 6,
+   "actions": 6,
+   "scores": {
+    "Volonté": 6
+   },
+   "armes": [
+    {
+     "nom": "Gueule",
+     "attaque": 16,
+     "degats": "4D6+10"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 18
+   },
+   "peur": 12
+  }
+ },
+ "hydre-limon": {
+  "nom": "Hydre du Limon",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Plusieurs cous gris sortis de la boue.",
+   "pv": {
+    "max": 350
+   },
+   "defense": 12,
+   "initiative": 8,
+   "actions": 7,
+   "scores": {
+    "Volonté": 8
+   },
+   "armes": [
+    {
+     "nom": "Gueules",
+     "attaque": 14,
+     "degats": "3D6+8"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 12
+   },
+   "peur": 14
+  }
+ },
+ "behemoth": {
+  "nom": "Béhémoth",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Une montagne de cuir et de cornes.",
+   "pv": {
+    "max": 500
+   },
+   "defense": 14,
+   "initiative": 4,
+   "actions": 4,
+   "scores": {
+    "Volonté": 10
+   },
+   "armes": [
+    {
+     "nom": "Charge",
+     "attaque": 18,
+     "degats": "6D6+14"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 18
+   },
+   "peur": 18
+  }
+ },
+ "mammouth": {
+  "nom": "Mammouth des Entrailles",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Un mammouth noir comme l'obsidienne, aux défenses fumantes.",
+   "pv": {
+    "max": 400
+   },
+   "defense": 18,
+   "initiative": 4,
+   "actions": 4,
+   "scores": {
+    "Volonté": 8
+   },
+   "armes": [
+    {
+     "nom": "Défenses",
+     "attaque": 16,
+     "degats": "5D6+12"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 20
+   },
+   "peur": 10
+  }
+ },
+ "sphinx": {
+  "nom": "Sphinx",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Un corps de lion, un visage qui vous a déjà jugé.",
+   "pv": {
+    "max": 250
+   },
+   "defense": 18,
+   "initiative": 10,
+   "actions": 4,
+   "scores": {
+    "Volonté": 18,
+    "Erudition": 18
+   },
+   "armes": [
+    {
+     "nom": "Griffes",
+     "attaque": 15,
+     "degats": "3D6+6"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 16
+   },
+   "peur": 12,
+   "pm": {
+    "max": 20
+   }
+  }
+ },
+ "chat-felin": {
+  "nom": "Chat félin de monte",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Un félin sellé, souple et boudeur.",
+   "pv": {
+    "max": 140
+   },
+   "defense": 16,
+   "initiative": 16,
+   "actions": 4,
+   "scores": {
+    "Volonté": 12
+   },
+   "armes": [
+    {
+     "nom": "Griffes et crocs",
+     "attaque": 12,
+     "degats": "2D6+8"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 6
+   },
+   "peur": 6
+  }
+ },
+ "iguane-guerre": {
+  "nom": "Iguane de guerre",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Un iguane bardé de cuir laqué.",
+   "pv": {
+    "max": 200
+   },
+   "defense": 12,
+   "initiative": 10,
+   "actions": 4,
+   "scores": {
+    "Volonté": 12
+   },
+   "armes": [
+    {
+     "nom": "Griffes et crocs",
+     "attaque": 14,
+     "degats": "3D6+9"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 10
+   },
+   "peur": 6
+  }
+ },
+ "lion-steppes": {
+  "nom": "Lion des steppes",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Un lion de monte à la crinière tressée.",
+   "pv": {
+    "max": 200
+   },
+   "defense": 12,
+   "initiative": 14,
+   "actions": 4,
+   "scores": {
+    "Volonté": 14
+   },
+   "armes": [
+    {
+     "nom": "Griffes et crocs",
+     "attaque": 16,
+     "degats": "4D6+12"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 8
+   },
+   "peur": 10
+  }
+ },
+ "lice": {
+  "nom": "Lice",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Une chienne de guerre géante, au collier de fer.",
+   "pv": {
+    "max": 240
+   },
+   "defense": 14,
+   "initiative": 10,
+   "actions": 4,
+   "scores": {
+    "Volonté": 14
+   },
+   "armes": [
+    {
+     "nom": "Crocs",
+     "attaque": 16,
+     "degats": "4D6+12"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 10
+   },
+   "peur": 8
+  }
+ },
+ "rhinoceros": {
+  "nom": "Rhinocéros de guerre",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Une masse grise caparaçonnée.",
+   "pv": {
+    "max": 300
+   },
+   "defense": 16,
+   "initiative": 6,
+   "actions": 2,
+   "scores": {
+    "Volonté": 12
+   },
+   "armes": [
+    {
+     "nom": "Corne",
+     "attaque": 14,
+     "degats": "4D6+10"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 14
+   },
+   "peur": 4
+  }
+ },
+ "condor": {
+  "nom": "Condor",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Un condor assez grand pour porter un homme.",
+   "pv": {
+    "max": 80
+   },
+   "defense": 10,
+   "initiative": 4,
+   "actions": 1,
+   "scores": {
+    "Volonté": 10
+   },
+   "armes": [
+    {
+     "nom": "Serres",
+     "attaque": 8,
+     "degats": "3D6"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 6
+   },
+   "peur": 6
+  }
+ },
+ "quetzal": {
+  "nom": "Quetzal",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Un serpent à plumes, vert et or.",
+   "pv": {
+    "max": 65
+   },
+   "defense": 12,
+   "initiative": 16,
+   "actions": 1,
+   "scores": {
+    "Volonté": 16
+   },
+   "armes": [
+    {
+     "nom": "Morsure",
+     "attaque": 14,
+     "degats": "5D6+4"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 7
+   },
+   "peur": 4
+  }
+ },
+ "faucon-acier": {
+  "nom": "Faucon d'acier",
+  "source": "Bestiaire du site",
+  "fiche": {
+   "description": "Un rapace aux plumes tranchantes.",
+   "pv": {
+    "max": 30
+   },
+   "defense": 4,
+   "initiative": 18,
+   "actions": 1,
+   "scores": {
+    "Volonté": 6
+   },
+   "armes": [
+    {
+     "nom": "Serres",
+     "attaque": 18,
+     "degats": "6D6+6"
+    }
+   ],
+   "armure": {
+    "nom": "Peau",
+    "ca": 2
+   },
+   "peur": 10
+  }
+ },
+ "badaud": {
+  "nom": "Badaud",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Quelqu'un du quartier, sans arme.",
+   "pv": {
+    "max": 50
+   },
+   "defense": 6,
+   "initiative": 6,
+   "actions": 1,
+   "scores": {
+    "Volonté": 7,
+    "Vigilance": 7,
+    "Athlétisme": 7
+   },
+   "armes": [
+    {
+     "nom": "Poings",
+     "attaque": 6,
+     "degats": "1D6"
+    }
+   ],
+   "armure": {
+    "nom": "Vêtements",
+    "ca": 0
+   }
+  }
+ },
+ "voyou": {
+  "nom": "Voyou",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Un maigre au couteau facile.",
+   "pv": {
+    "max": 60
+   },
+   "defense": 9,
+   "initiative": 8,
+   "actions": 2,
+   "scores": {
+    "Volonté": 7,
+    "Vigilance": 9,
+    "Furtivité": 11,
+    "Athlétisme": 9,
+    "Intimidation": 9
+   },
+   "armes": [
+    {
+     "nom": "Couteau",
+     "attaque": 10,
+     "degats": "1D6+3"
+    }
+   ],
+   "armure": {
+    "nom": "Cuir usé",
+    "ca": 1
+   }
+  }
+ },
+ "bandit": {
+  "nom": "Bandit",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Un pillard qui a déjà tué.",
+   "pv": {
+    "max": 80
+   },
+   "defense": 10,
+   "initiative": 9,
+   "actions": 2,
+   "scores": {
+    "Volonté": 8,
+    "Vigilance": 10,
+    "Furtivité": 10,
+    "Athlétisme": 10,
+    "Intimidation": 10
+   },
+   "armes": [
+    {
+     "nom": "Sabre",
+     "attaque": 12,
+     "degats": "3D6+3"
+    },
+    {
+     "nom": "Arc court",
+     "attaque": 11,
+     "degats": "2D6",
+     "genre": "distance",
+     "portee": 30,
+     "munitions": 15
+    }
+   ],
+   "armure": {
+    "nom": "Cuir",
+    "ca": 2
+   }
+  }
+ },
+ "soldat": {
+  "nom": "Soldat",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Un soldat en armure d'étoffe, lance au poing.",
+   "pv": {
+    "max": 80
+   },
+   "defense": 11,
+   "initiative": 10,
+   "actions": 2,
+   "scores": {
+    "Volonté": 9,
+    "Vigilance": 11,
+    "Athlétisme": 11,
+    "Recherche": 9
+   },
+   "armes": [
+    {
+     "nom": "Lance",
+     "attaque": 12,
+     "degats": "3D6+4"
+    },
+    {
+     "nom": "Couteau",
+     "attaque": 11,
+     "degats": "1D6+4"
+    }
+   ],
+   "armure": {
+    "nom": "Étoffe matelassée",
+    "ca": 3
+   }
+  }
+ },
+ "chasseur-leger": {
+  "nom": "Chasseur léger",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Un pisteur rapide, l'arc en travers du dos.",
+   "pv": {
+    "max": 70
+   },
+   "defense": 12,
+   "initiative": 13,
+   "actions": 2,
+   "scores": {
+    "Volonté": 9,
+    "Vigilance": 14,
+    "Pistage": 14,
+    "Furtivité": 13,
+    "Athlétisme": 13
+   },
+   "armes": [
+    {
+     "nom": "Arc court",
+     "attaque": 14,
+     "degats": "2D6+1",
+     "genre": "distance",
+     "portee": 30,
+     "munitions": 15
+    },
+    {
+     "nom": "Dague",
+     "attaque": 12,
+     "degats": "2D6+2"
+    }
+   ],
+   "armure": {
+    "nom": "Cuir souple",
+    "ca": 1
+   }
+  }
+ },
+ "garde-elite": {
+  "nom": "Garde d'élite",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Un vétéran silencieux, bien armé.",
+   "pv": {
+    "max": 110
+   },
+   "defense": 14,
+   "initiative": 13,
+   "actions": 3,
+   "scores": {
+    "Volonté": 12,
+    "Vigilance": 13,
+    "Athlétisme": 13,
+    "Force": 10
+   },
+   "armes": [
+    {
+     "nom": "Macuahuitl",
+     "attaque": 15,
+     "degats": "4D6+6"
+    }
+   ],
+   "armure": {
+    "nom": "Écailles",
+    "ca": 4
+   }
+  }
+ },
+ "commandant": {
+  "nom": "Commandant",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Un officier dont on obéit au regard.",
+   "pv": {
+    "max": 130
+   },
+   "defense": 15,
+   "initiative": 14,
+   "actions": 4,
+   "scores": {
+    "Volonté": 14,
+    "Vigilance": 14,
+    "Athlétisme": 12,
+    "Intimidation": 15,
+    "Meneur d'hommes": 15
+   },
+   "armes": [
+    {
+     "nom": "Épée",
+     "attaque": 16,
+     "degats": "3D6+7"
+    }
+   ],
+   "armure": {
+    "nom": "Écailles ouvragées",
+    "ca": 4
+   }
+  }
+ },
+ "samourai": {
+  "nom": "Samouraï",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Un guerrier en armure laquée, au salut parfait.",
+   "pv": {
+    "max": 120
+   },
+   "defense": 16,
+   "initiative": 17,
+   "actions": 4,
+   "scores": {
+    "Volonté": 15,
+    "Vigilance": 13,
+    "Athlétisme": 12
+   },
+   "armes": [
+    {
+     "nom": "Katana",
+     "attaque": 17,
+     "degats": "3D6+6",
+     "critique": 1
+    },
+    {
+     "nom": "Arc long",
+     "attaque": 14,
+     "degats": "3D6+3",
+     "genre": "distance",
+     "portee": 60,
+     "munitions": 15
+    }
+   ],
+   "armure": {
+    "nom": "Armure laquée",
+    "ca": 5
+   }
+  }
+ },
+ "legionnaire": {
+  "nom": "Légionnaire",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Un légionnaire de l'Aigle derrière son grand bouclier.",
+   "pv": {
+    "max": 100
+   },
+   "defense": 14,
+   "initiative": 10,
+   "actions": 3,
+   "scores": {
+    "Volonté": 11,
+    "Vigilance": 11,
+    "Athlétisme": 12
+   },
+   "armes": [
+    {
+     "nom": "Glaive",
+     "attaque": 13,
+     "degats": "2D6+5"
+    },
+    {
+     "nom": "Javelot",
+     "attaque": 12,
+     "degats": "3D6+3",
+     "genre": "distance",
+     "portee": 20,
+     "munitions": 15
+    }
+   ],
+   "armure": {
+    "nom": "Plaques",
+    "ca": 4
+   }
+  }
+ },
+ "barbare": {
+  "nom": "Guerrier des steppes",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Un colosse peint, la hache sur l'épaule.",
+   "pv": {
+    "max": 140
+   },
+   "defense": 11,
+   "initiative": 11,
+   "actions": 3,
+   "scores": {
+    "Volonté": 12,
+    "Vigilance": 10,
+    "Athlétisme": 14,
+    "Pistage": 12,
+    "Intimidation": 13
+   },
+   "armes": [
+    {
+     "nom": "Hache de guerre",
+     "attaque": 15,
+     "degats": "4D6+9"
+    }
+   ],
+   "armure": {
+    "nom": "Peaux",
+    "ca": 2
+   }
+  }
+ },
+ "milicien-fer": {
+  "nom": "Milicien de Fer",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Un œil de verre rouge, un bras qui grince.",
+   "pv": {
+    "max": 150
+   },
+   "defense": 13,
+   "initiative": 12,
+   "actions": 3,
+   "scores": {
+    "Volonté": 16,
+    "Vigilance": 17,
+    "Recherche": 14,
+    "Intimidation": 15,
+    "Athlétisme": 14
+   },
+   "armes": [
+    {
+     "nom": "Main de fer",
+     "attaque": 15,
+     "degats": "3D6+8"
+    },
+    {
+     "nom": "Masse",
+     "attaque": 15,
+     "degats": "3D6+8"
+    }
+   ],
+   "armure": {
+    "nom": "Plaques greffées",
+    "ca": 8
+   },
+   "peur": 5
+  }
+ },
+ "cultiste": {
+  "nom": "Cultiste de l'Œil Unique",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Une robe terne, une cicatrice en forme d'œil.",
+   "pv": {
+    "max": 60
+   },
+   "defense": 8,
+   "initiative": 8,
+   "actions": 2,
+   "scores": {
+    "Volonté": 13,
+    "Vigilance": 9,
+    "Sang": 14,
+    "Furtivité": 10,
+    "Athlétisme": 7
+   },
+   "armes": [
+    {
+     "nom": "Dague courbe",
+     "attaque": 10,
+     "degats": "2D6+2"
+    }
+   ],
+   "armure": {
+    "nom": "Robe",
+    "ca": 0
+   },
+   "pm": {
+    "max": 16
+   }
+  }
+ },
+ "pretre": {
+  "nom": "Prêtre",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Un officiant en habits brodés.",
+   "pv": {
+    "max": 70
+   },
+   "defense": 8,
+   "initiative": 7,
+   "actions": 1,
+   "scores": {
+    "Volonté": 14,
+    "Vigilance": 10,
+    "Foi": 15,
+    "Persuasion": 13,
+    "Erudition": 12,
+    "Athlétisme": 6
+   },
+   "armes": [
+    {
+     "nom": "Bâton",
+     "attaque": 8,
+     "degats": "2D6"
+    }
+   ],
+   "armure": {
+    "nom": "Robe",
+    "ca": 0
+   },
+   "foi": {
+    "max": 8
+   }
+  }
+ },
+ "sorcier": {
+  "nom": "Sorcier",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Un regard absent, des doigts tachés d'encre.",
+   "pv": {
+    "max": 70
+   },
+   "defense": 10,
+   "initiative": 10,
+   "actions": 1,
+   "scores": {
+    "Volonté": 13,
+    "Vigilance": 11,
+    "Mentale": 16,
+    "Elémentaire": 15,
+    "Erudition": 13,
+    "Athlétisme": 7
+   },
+   "armes": [
+    {
+     "nom": "Bâton",
+     "attaque": 8,
+     "degats": "2D6"
+    }
+   ],
+   "armure": {
+    "nom": "Manteau",
+    "ca": 1
+   },
+   "pm": {
+    "max": 27
+   }
+  }
+ },
+ "spadassin": {
+  "nom": "Spadassin",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Une cape, une lame fine, pas un bruit.",
+   "pv": {
+    "max": 90
+   },
+   "defense": 17,
+   "initiative": 16,
+   "actions": 4,
+   "scores": {
+    "Volonté": 12,
+    "Vigilance": 14,
+    "Furtivité": 17,
+    "Athlétisme": 13,
+    "Feinte": 14
+   },
+   "armes": [
+    {
+     "nom": "Lame fine",
+     "attaque": 17,
+     "degats": "3D6+3",
+     "critique": 1
+    }
+   ],
+   "armure": {
+    "nom": "Cuir noir",
+    "ca": 1
+   }
+  }
+ },
+ "arene": {
+  "nom": "Gladiateur",
+  "source": "modèle maison",
+  "fiche": {
+   "description": "Un corps couturé, un casque sans visage.",
+   "pv": {
+    "max": 150
+   },
+   "defense": 13,
+   "initiative": 12,
+   "actions": 3,
+   "scores": {
+    "Volonté": 13,
+    "Vigilance": 10,
+    "Athlétisme": 14,
+    "Force": 11
+   },
+   "armes": [
+    {
+     "nom": "Trident",
+     "attaque": 15,
+     "degats": "4D6+6"
+    },
+    {
+     "nom": "Glaive",
+     "attaque": 15,
+     "degats": "2D6+6"
+    }
+   ],
+   "armure": {
+    "nom": "Cuir et bronze",
+    "ca": 3
+   }
+  }
+ }
+}

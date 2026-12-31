@@ -1,0 +1,120 @@
+{
+  "type": "pj",
+  "nom": "Atoc",
+  "portrait": "pj.jpg",
+  "portrait_description": "An adult cat-man thief with grey tabby fur, golden slit eyes, scar on the left cheek, worn dark leather, dagger and coiled rope with grapnel, tiled roofs of an Inca city behind",
+  "race": "Homme-Chat",
+  "origine": "Marche du Chat",
+  "age": 28,
+  "description": "Un homme-chat gris tigré, nerveux, l'œil perçant, une cicatrice sur la joue gauche.",
+  "citation": "Je ne l'ai pas volé. Il est tombé dans ma main.",
+  "metier": {
+    "nom": "Escroc",
+    "niveau": 1,
+    "bonus": {
+      "Pickpocket / Crochetage": 2
+    }
+  },
+  "caracs": {
+    "agilite": 10,
+    "constitution": 5,
+    "creativite": 1,
+    "empathie": 6,
+    "essence": 1,
+    "force": 2,
+    "intelligence": 5,
+    "perception": 7,
+    "presence": 5,
+    "rapidite": 9,
+    "volonte": 4
+  },
+  "competences": {
+    "Acrobatie": 6,
+    "Arme à 1 main": 7,
+    "Deux Armes / Bouclier": 1,
+    "Feinte": 6,
+    "Furtivité": 8,
+    "Course de Fond": 5,
+    "Encaisse": 5,
+    "Survie": 5,
+    "Equitation": 5,
+    "Perception des Emotions": 8,
+    "Langage": 2,
+    "Recherche": 3,
+    "Vigilance": 5,
+    "Intimidation": 5,
+    "Esquive / Parade": 8,
+    "Maître d'Armes": 6,
+    "Pickpocket / Crochetage": 10,
+    "Réflexe de Combat": 5,
+    "Sprint": 5,
+    "Volonté de Fer": 5,
+    "Art Martial": 1
+  },
+  "specialisations": [
+    {
+      "nom": "Pattes de Velours",
+      "competence": "Furtivité",
+      "niveau": 5,
+      "innee": true
+    },
+    {
+      "nom": "Equilibre",
+      "competence": "Acrobatie",
+      "niveau": 5,
+      "innee": true
+    },
+    {
+      "nom": "Vol à la tire",
+      "competence": "Pickpocket / Crochetage",
+      "niveau": 1
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Dague",
+      "competence": "Arme à 1 main",
+      "degats": "2D6",
+      "degats_totaux": "2D6+1"
+    },
+    {
+      "nom": "Poings",
+      "competence": "Art Martial",
+      "degats": "1D6",
+      "degats_totaux": "1D6+2"
+    }
+  ],
+  "po": 15,
+  "equipement": [
+    "grappin",
+    "corde (15 m)",
+    "sac à dos",
+    "crochets"
+  ],
+  "pv": {
+    "actuels": 100,
+    "max": 100
+  },
+  "pm": {
+    "actuels": 2,
+    "max": 2
+  },
+  "foi": {
+    "actuels": 0,
+    "max": 0
+  },
+  "corruption_max": 4,
+  "derivees": {
+    "defense": 22,
+    "initiative": 14,
+    "actions": 4,
+    "degats": "+1"
+  },
+  "graves": 0,
+  "critiques": 0,
+  "corruption": 0,
+  "mort": 0,
+  "xp": 0,
+  "xp_total": 0,
+  "histoire": "Atoc est un fils des comptoirs du Marché d'Or, à Qhapaq, dans la Marche du Chat. Il connaît les passages des toits comme d'autres les psaumes du Temple.\n\nUne nuit, dans le Temple du Soleil, il a pris un collier de jade. Il ne savait pas que le collier appartenait au prince Túpac. On l'a arrêté dans une taverne, et condamné à mort en moins d'une journée.\n\nEn ville, il doit deux cents pièces d'or à Mama Chaska, qui aide toujours, à un prix. La Guilde des Voleurs lui a montré un passage dans les toits de la Cité des Artisans. Et un ancien complice travaille aujourd'hui pour le prince Rumi : il peut le sauver, ou le vendre."
+}

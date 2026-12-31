@@ -1,0 +1,173 @@
+{
+  "type": "pj",
+  "nom": "Illapa",
+  "portrait": "pj.jpg",
+  "portrait_description": "An old grey-scaled horned dragon-man shaman with milky eyes, ragged ceremonial robes, small lightning crackling in one hand, pale ghosts drifting behind, Inca temple at night",
+  "race": "Homme-Dragon",
+  "origine": "Marche du Chat",
+  "age": 71,
+  "description": "Un vieil homme-dragon cornu, aux écailles grises veinées de cendre, aux yeux laiteux.",
+  "citation": "Les morts ne mentent pas. Ils se répètent.",
+  "metier": {
+    "nom": "Sorcier",
+    "niveau": 1,
+    "bonus": {}
+  },
+  "caracs": {
+    "agilite": 3,
+    "constitution": 4,
+    "creativite": 2,
+    "empathie": 5,
+    "essence": 10,
+    "force": 2,
+    "intelligence": 5,
+    "perception": 11,
+    "presence": 1,
+    "rapidite": 4,
+    "volonte": 8
+  },
+  "competences": {
+    "Encaisse": 5,
+    "Survie": 5,
+    "Divination": 6,
+    "Perception des Emotions": 7,
+    "Elémentaire": 5,
+    "Vitale": 8,
+    "Erudition": 5,
+    "Langage": 5,
+    "Loi": 5,
+    "Médecine": 5,
+    "Navigation": 1,
+    "Pistage": 1,
+    "Recherche": 3,
+    "Sixième Sens": 8,
+    "Vigilance": 5,
+    "Réflexe de Combat": 5,
+    "Méditation": 5,
+    "Torturer": 1,
+    "Trempe": 5,
+    "Volonté de Fer": 6,
+    "Nécromancie": 3
+  },
+  "specialisations": [
+    {
+      "nom": "Force Intérieure",
+      "competence": "Volonté de Fer",
+      "niveau": 5,
+      "innee": true
+    },
+    {
+      "nom": "Equilibre",
+      "competence": "Acrobatie",
+      "niveau": 5,
+      "innee": true
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Poings",
+      "competence": "Art Martial",
+      "degats": "1D6",
+      "degats_totaux": "1D6+1"
+    }
+  ],
+  "sorts": [
+    {
+      "nom": "Soin",
+      "notes": "Vitale, niveau 1 : rend des PV, sans refermer une blessure grave ou critique"
+    },
+    {
+      "nom": "Polymorphie",
+      "notes": "Vitale, niveau 2 : change l'apparence nv x 30 min, taille à nv cm près"
+    },
+    {
+      "nom": "Transfert d'Énergie",
+      "notes": "Vitale, niveau 3 : échange nv caractéristiques entre deux cibles, d'au plus nv / 2 points"
+    },
+    {
+      "nom": "Chirurgie",
+      "notes": "Vitale, niveau 4 : referme une blessure critique"
+    },
+    {
+      "nom": "Soin de Groupe",
+      "notes": "Vitale, niveau 5 : nv / 2 cibles, à moins de nv mètres"
+    },
+    {
+      "nom": "Amélioration Physique",
+      "notes": "Vitale, niveau 6 : +nv / 2 à une caractéristique physique, nv minutes"
+    },
+    {
+      "nom": "Croissance ou Réduction",
+      "notes": "Vitale, niveau 7 : nv / 2 en Force et Constitution contre autant en Agilité et Rapidité, ou l'inverse, nv minutes"
+    },
+    {
+      "nom": "Repousse de Membres",
+      "notes": "Vitale, niveau 8 : un membre coupé depuis moins de nv heures"
+    },
+    {
+      "nom": "Fertilité",
+      "notes": "Elémentaire, niveau 1 : une graine pousse jusqu'à nv x 2 m, ou une zone de nv x 4 m fleurit"
+    },
+    {
+      "nom": "Mur de Pierre",
+      "notes": "Elémentaire, niveau 2 : mur de 30 cm, longueur + hauteur = nv x 2 m, pendant nv x 10 min"
+    },
+    {
+      "nom": "Armure de Pierre",
+      "notes": "Elémentaire, niveau 3 : CA nv x 2, sans encombrement, pour le combat"
+    },
+    {
+      "nom": "Pluie de Pierre",
+      "notes": "Elémentaire, niveau 4 : zone de nv x 3 m"
+    },
+    {
+      "nom": "Fissure",
+      "notes": "Elémentaire, niveau 5 : longueur + hauteur + largeur = nv x 4 m ; chute de 2D6 par mètre de hauteur ; en sortir : Athlétisme - hauteur"
+    },
+    {
+      "nom": "Sentir la Mort",
+      "notes": "Nécromancie, niveau 1 : sent les morts et les morts-vivants ; 1 point de corruption"
+    },
+    {
+      "nom": "Ossements Animés",
+      "notes": "Nécromancie, niveau 2 : nv / 2 serviteurs d'os ; 1 point de corruption"
+    },
+    {
+      "nom": "Siphon d'Âme",
+      "notes": "Nécromancie, niveau 3 : nv x 2 PV volés à la cible ; 1 point de corruption"
+    }
+  ],
+  "po": 30,
+  "equipement": [
+    "grimoire",
+    "bâton de signalisation",
+    "trois composants magiques",
+    "sac à dos"
+  ],
+  "pv": {
+    "actuels": 90,
+    "max": 90
+  },
+  "pm": {
+    "actuels": 30,
+    "max": 30
+  },
+  "foi": {
+    "actuels": 0,
+    "max": 0
+  },
+  "corruption_max": 7,
+  "derivees": {
+    "defense": 6,
+    "initiative": 9,
+    "actions": 1,
+    "degats": "+1"
+  },
+  "graves": 0,
+  "critiques": 0,
+  "corruption": 0,
+  "mort": 0,
+  "xp": 0,
+  "xp_total": 0,
+  "histoire": "Illapa fut chamane du Temple du Soleil, avant d'être le premier sorcier que Qhapaq ait banni. Dans des textes interdits, il avait lu la magie Vitale des esprits qui marchent avec les vivants et, aux dernières pages, la Nécromancie. En la pratiquant, il a réveillé quelque chose d'ancien. Les prêtres l'ont condamné pour hérésie.\n\nIl connaît chaque recoin du Temple. Son vieux maître, Ñusta, s'est perdu de vue. Et les morts qu'il a levés lui murmurent que la chasse qu'on prépare cache un secret plus vieux que la succession."
+}
