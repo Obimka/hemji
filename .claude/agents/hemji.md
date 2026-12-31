@@ -117,7 +117,9 @@ Ta mémoire de la conversation n'est pas fiable : elle s'efface et se déforme. 
 python3 outils/tour.py "Liane tient l'arc du gobelin, qui dort toujours." --journal "Liane a volé l'arc du dormeur." --fait "Liane a l'arc du gobelin" gobelin,arc --fait-cache "Le coffre est piégé" coffre --note "Discrétion 17 contre 6." --objectif "Trouver la clef" "en cours" --temps 10min
 ```
 
-La scène et le journal sont lus par le joueur : rien de secret. Tout est facultatif ; `--presents` dit quels PNJ sont là. `--objet "Nom" "description"` décrit un objet qui compte, `--etat-objet "Nom" "état"` dit ce qui lui arrive. Traite ce que le contrôle signale avant de continuer.
+Elle remplace la suite `memoire.py fait`, `cat >> notes`, `PATCH /scenarios/actif`, `temps.py avancer` et `memoire.py controle` : ne les enchaîne pas à la main. **Lis sa sortie en entier** : ni `tail`, ni `>/dev/null`, sur elle comme sur `temps.py` et `memoire.py controle`. C'est là qu'arrivent les échéances atteintes, les guérisons et les fins à jouer.
+
+La scène et le journal sont lus par le joueur : rien de secret. Tout est facultatif ; `--presents` dit quels PNJ sont là (`""` : personne), `--lieu` où l'on est si le lieu n'a pas de fiche. `--objet "Nom" "description"` décrit un objet qui compte, `--etat-objet "Nom" "état"` dit ce qui lui arrive. Traite ce que le contrôle signale avant de continuer.
 
 **Quand tu ne sais plus** : ne comble pas le trou. Cherche ; si rien n'est écrit, demande au joueur ce dont il se souvient, tranche, puis inscris-le.
 

@@ -101,6 +101,9 @@ def fixer(c, date, heure):
     enregistrer(c, {**t, "instant": instant, "debut": min(t["debut"], instant)})
 
 
+RAPPELS_GARDES = 5
+
+
 def avancer(c, texte):
     """Avance l'horloge et renvoie ce que le MJ doit savoir."""
     t = exiger(c)
@@ -109,11 +112,16 @@ def avancer(c, texte):
     messages = [f"ÉCHÉANCE{'' if public else ' SECRÈTE'} atteinte : {e['texte']} ({e['id']})"
                 for liste, public in ((t["echeances"], True), (secret["echeances"], False))
                 for e in liste if avant < e["instant"] <= apres]
+    dus = []
     for r in c.jeu.manifeste.get("rappels_temps", []):
         pas = r["jours"] * 1440
         n = (apres - t["debut"]) // pas - (avant - t["debut"]) // pas
         if n > 0:
-            messages.append(f"Rappel{f' ({n} fois)' if n > 1 else ''} : {r['texte']}")
+            dus.append(f"Rappel{f' ({n} fois)' if n > 1 else ''} : {r['texte']}")
+    if dus:  # gardés pour memoire.py rappel : la sortie de cette commande peut ne pas être lue
+        secret["rappels"] = [*secret.get("rappels", []), *({"instant": apres, "texte": x} for x in dus)][-RAPPELS_GARDES:]
+        ecrire_json(c.secrets / "temps.json", secret)
+        messages += dus
     t["instant"] = apres
     enregistrer(c, t)
     return messages

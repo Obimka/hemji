@@ -206,6 +206,23 @@ class Tour(Base):
 
 class Fil(Base):
     """Objets décrits une fois, fins marquées."""
+    def test_alertes_malgre_une_sortie_coupee(self):
+        """Ce que temps.py et le contrôle signalent revient au message suivant, puis tant que ce n'est pas traité."""
+        self.c.jeu.manifeste["rappels_temps"] = [{"jours": 1, "texte": "une nuit : guérison."}]
+        temps.fixer(self.c, "2000-01-01", "08:00")
+        etat = {}
+        temps.avancer(self.c, "1j")
+        memoire.rappeler(self.c, "Bonjour", etat, 1)
+        self.assertNotIn("guérison", memoire.rappeler(self.c, "J'attends.", etat, 2))   # d'avant cette conversation
+        temps.poser(self.c, "garde", "1h", "La garde arrive", False)
+        tour.enregistrer(self.c, lieu="Le ruisseau", duree="1j")
+        self.assertEqual(lire_json(self.c.scenario() / "scenario.json")["lieu"], "Le ruisseau")
+        vus = {n: memoire.rappeler(self.c, "J'attends.", etat, n) for n in range(3, 9)}
+        self.assertEqual([n for n, x in vus.items() if "guérison" in x], [3])
+        self.assertEqual([n for n, x in vus.items() if "La garde arrive" in x], [3, 8])
+        temps.oublier(self.c, "garde")
+        self.assertNotIn("La garde arrive", memoire.rappeler(self.c, "J'attends.", etat, 13))
+
     def test_objet(self):
         tour.enregistrer(self.c, objets=[("Le disque", "vinyle noir, sans étiquette")])
         for n in range(35):

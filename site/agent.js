@@ -472,7 +472,8 @@ const enJeu = () => conversation.some(m => m.role === "assistant" && !m.tool_cal
 const LONGUEUR = "Longueur : 100 à 180 mots, 250 pour une ouverture de chapitre, un lieu nouveau, un moment fort ou une révélation. " +
   "Paroles des PNJ, en tout : 50 mots au plus, même si le joueur les interroge. Deux exceptions : un PNJ connu pour être bavard (100 mots), " +
   "et celui qui livre enfin beaucoup d'important au PJ (150 mots). Un taciturne ou un méfiant : dix mots. " +
-  "Si le PJ pose une question, le PNJ y répond de vive voix, sans tout dire.";
+  "Si le PJ pose une question, le PNJ y répond de vive voix, sans tout dire. " +
+  "Après un jet public : une ligne « > **Jet** : … » avec le détail et le résultat, puis le récit, sans chiffres.";
 // Les vieilles sorties d'outils sont raccourcies pour le modèle, qui peut relancer l'outil ; la conversation gardée reste
 // entière. La limite avance par pas : la changer à chaque message ferait relire toute la conversation au prix fort.
 const ECHANGES_ENTIERS = 3, PAS = 4, SORTIE_ANCIENNE = 1200;

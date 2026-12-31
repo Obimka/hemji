@@ -340,6 +340,7 @@ FICHES_MAX = 4         # par message
 FAITS_MAX = 6
 REGLES_MAX = 4         # lignes de règles par message, en plus du reste
 REVOIR_APRES = 12      # messages avant de redonner la même fiche
+ALERTER_ENCORE = 5     # messages avant de répéter une alerte grave, tant qu'elle n'est pas traitée
 NOTER_APRES = 8        # messages sans note ni fait avant de le signaler
 NOTER_ENCORE = 4       # puis tous les N messages
 CAP_TOUS_LES = 5       # messages entre deux rappels de la façon de mener
@@ -442,6 +443,10 @@ def rappeler(c, message, etat, echange):
     if etat.get("empreinte") != empreinte:
         etat.update(empreinte=empreinte, note=echange)
     gestes = gestes_du_joueur(c, dits, echange)
+    # Guérison et autres rappels du temps qui passe : ceux d'avant cette conversation ont eu leur chance.
+    passes = [r for r in (lire_json(c.secrets / "temps.json") or {}).get("rappels", []) if f"temps/{r['instant']}/{r['texte']}" not in dits]
+    if echange <= 1:
+        dits.update({f"temps/{r['instant']}/{r['texte']}": echange for r in passes})
     if echange <= 1:  # la séance s'ouvre par « reprise », qui dit déjà tout
         return "\n".join(gestes)
 
@@ -467,14 +472,16 @@ def rappeler(c, message, etat, echange):
         taille += len(ligne)
         dits[cle] = echange
 
-    # Contrôles : jamais pendant un combat, et le plus grave une seule fois par conversation.
+    # Contrôles : jamais pendant un combat, et le plus grave seulement, répété tant qu'il n'est pas traité.
     if not (dossier / "combat.json").exists():
         alertes = controler(c)
         # L'état est écrit hors de secrets/ : une alerte n'y figure que par son empreinte.
-        graves = {hashlib.sha256(x.encode()).hexdigest()[:16]: x for x in alertes if x.startswith(("FUITE", "Échéance passée", "Tous les objectifs"))}
-        graves = dict([(h, x) for h, x in graves.items() if h not in dits][:3])
+        graves = {hashlib.sha256(x.encode()).hexdigest()[:16]: x for x in alertes if x.startswith(("FUITE", "Échéance passée", "Tous les objectifs", "Chapitre "))}
+        graves = dict([(h, x) for h, x in graves.items() if h not in dits or echange - dits[h] >= ALERTER_ENCORE][:3])
         dits.update({h: echange for h in graves})
         lignes += [f"- À traiter : {x}" for x in graves.values()]
+        lignes += [f"- {r['texte']} À appliquer si ce n'est pas déjà fait." for r in passes]
+        dits.update({f"temps/{r['instant']}/{r['texte']}": echange for r in passes})
         retard = echange - etat["note"]
         if retard >= NOTER_APRES and (retard - NOTER_APRES) % NOTER_ENCORE == 0:
             lignes.append(f"- {retard} messages sans note ni fait inscrit. Si du nouveau a été établi (nom, promesse, prix, lien, "

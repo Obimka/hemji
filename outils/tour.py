@@ -9,6 +9,7 @@
           --etat-objet "Le disque" "fendu en deux"                 ce qui arrive à un objet déjà décrit ; remplace son état (répétable)
           --note "Discrétion 17 contre 6. Il ne s'est pas réveillé."   notes du chapitre, réservées au MJ (répétable)
           --objectif "Trouver la clef" "en cours"                  ajoute un objectif ou change son état : en cours, atteint, perdu
+          --lieu "Le ruisseau"                                      où l'on est, si le lieu n'a pas de fiche (sinon : lieu.py aller)
           --presents tobie,anselme                                 PNJ dans la scène ; "" si le PJ est seul
           --temps 10min                                            temps écoulé (10min, 3h, 1j6h)
 
@@ -31,7 +32,7 @@ def sujets(texte):
     return [x.strip() for x in texte.split(",") if x.strip()]
 
 
-def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), objectifs=(), presents=None, duree=None, objets=(), etats=()):
+def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), objectifs=(), presents=None, duree=None, objets=(), etats=(), lieu=None):
     """Vérifie tout avant d'écrire : une erreur ne laisse pas un tour à moitié enregistré."""
     dossier = c.scenario()
     s = lire_json(dossier / "scenario.json")
@@ -51,6 +52,8 @@ def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), object
     corps = {}
     if scene:
         corps["scene"] = scene
+    if lieu:
+        corps["lieu"] = lieu
     if presents is not None:
         corps["presents"] = sujets(presents)
     if objectifs:
@@ -101,13 +104,14 @@ def principal(argv=None):
     p.add_argument("--etat-objet", nargs=2, action="append", default=[], metavar=("NOM", "ETAT"))
     p.add_argument("--note", action="append", default=[])
     p.add_argument("--objectif", nargs=2, action="append", default=[], metavar=("TEXTE", "ETAT"))
+    p.add_argument("--lieu")
     p.add_argument("--presents")
     p.add_argument("--temps")
     a = p.parse_args(argv)
     if not any(v is not None and v != [] for v in vars(a).values()):
         p.error("rien à enregistrer.")
     c = Campagne("active")
-    for m in enregistrer(c, a.scene, a.journal, a.fait, a.fait_cache, a.note, a.objectif, a.presents, a.temps, a.objet, a.etat_objet):
+    for m in enregistrer(c, a.scene, a.journal, a.fait, a.fait_cache, a.note, a.objectif, a.presents, a.temps, a.objet, a.etat_objet, a.lieu):
         print(">>", m)
     print("Enregistré.")
     # Un combat ouvert est normal en cours de partie.
