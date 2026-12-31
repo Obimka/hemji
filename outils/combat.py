@@ -455,6 +455,15 @@ class Combat:
         vues = self.vues
         return ", ".join(i + ("" if i in vues else " (cachée)") for i in (self.pieces if idents is None else idents)) or "aucune"
 
+    def rappel_plan(self):
+        """Pour le MJ, quand un combat commence sans plan."""
+        ident = lire_json(self.c.scenario() / "scenario.json").get("lieu_id")
+        if ident and chemins_plan(self.c, ident)[0].exists():
+            return f"Ce lieu a un plan. L'utiliser, avant d'ajouter les combattants : combat.py plan {ident}"
+        faire = f"lieu.py plan {ident} FICHIER.json" if ident else "lieu.py creer, aller, puis plan ID FICHIER.json"
+        return ("Combat sans plan. Plusieurs adversaires, plusieurs pièces ou un abri : le dessiner maintenant, "
+                f"{faire} (modèle : lieu.py --help), puis combat.py plan. Un simple duel s'en passe.")
+
     def lier(self, ident=None):
         if not ident:
             ident = lire_json(self.c.scenario() / "scenario.json").get("lieu_id")
@@ -922,8 +931,11 @@ def principal():
     k = Combat(Campagne("active"), nouveau=a.titre if a.cmd == "debut" else None)
     if a.cmd == "ajouter":
         k.ajouter(a.qui, a.nom, a.camp, a.figurant, a.vie, a.nombre, a.piece, a.vitesse, a.modele, paires(a.avec), a.noms)
-    elif a.cmd == "debut" and a.plan:
-        k.lier(a.plan)
+    elif a.cmd == "debut":
+        if a.plan:
+            k.lier(a.plan)
+        else:
+            print(k.rappel_plan())
     elif a.cmd == "plan":
         k.lier(a.lieu)
     elif a.cmd == "placer":

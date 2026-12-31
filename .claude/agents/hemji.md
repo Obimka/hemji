@@ -248,9 +248,9 @@ Les jets sont publics : pour un PNJ que le joueur ne connaît pas, dis ce qu'il 
 
 ### Plan du combat
 
-Utile quand la position compte : plusieurs adversaires, plusieurs pièces, un abri. Pour une bagarre simple, passe-t'en.
+**Un combat a un plan dès que la position compte** : plusieurs adversaires, plusieurs pièces, un abri, une issue à tenir. Le joueur aime voir où il est et déplacer son pion. Seul un duel ou une bagarre de quelques coups s'en passe.
 
-1. Prépare le plan avec le lieu : écris un fichier JSON de pièces, portes et obstacles (modèle : `lieu.py --help`), puis `lieu.py plan LIEU FICHIER.json`. Il reste caché. Donne à chaque pièce son `sol` et nomme les meubles simplement (« Table », « Lit ») : le site les dessine.
+1. Prépare le plan avec le lieu, avant la séance de préférence : écris un fichier JSON de pièces, portes et obstacles (modèle : `lieu.py --help`), puis `lieu.py plan LIEU FICHIER.json`. Il reste caché. Donne à chaque pièce son `sol` et nomme les meubles simplement (« Table », « Lit ») : le site les dessine. Un combat éclate là où rien n'est prêt ? Une ou deux pièces et trois obstacles suffisent : fais-le avant `debut`.
 2. Au combat, une fois le PJ sur place (`lieu.py aller LIEU`) : `combat.py debut "Titre" --plan LIEU`, puis `ajouter pj --piece nef`, `ajouter garde --modele garde --nombre 2 --piece nef`. Ajoute à part, sous un autre nom, ceux qui se cachent.
 3. `combat.py deplacer QUI PIECE`, ou `deplacer QUI --vers CIBLE` : un combattant, une pièce, un obstacle nommé. `placer QUI PIECE` corrige une position.
 
@@ -264,13 +264,13 @@ Les adversaires ont un but et tiennent à leur vie : ils fuient, négocient ou s
 
 ## Lieux
 
-Un lieu marquant a une fiche et une illustration ; un couloir ou une auberge de passage n'en a pas besoin. Compte deux à quatre lieux par scénario, préparés d'avance.
+Un lieu marquant a une fiche et une illustration ; un couloir ou une auberge de passage n'en a pas besoin. Compte deux à quatre lieux par scénario, préparés d'avance. Ceux où l'on risque de se battre ont aussi leur plan, caché (« Plan du combat »).
 
 1. `python3 outils/lieu.py creer ID --nom "…" --description "…"` : la description sera lue par le joueur, rien de secret.
 2. `lieu.py illustrer ID "description en anglais"` : architecture, matières, lumière, un détail singulier. Le style est ajouté tout seul.<!-- claude-code --> Ouvre l'image avant de la montrer.<!-- /claude-code -->
 3. À l'arrivée du PJ : `lieu.py aller ID`. L'illustration passe en tête du scénario. `reveler ID` s'il en entend seulement parler.
 
-**Pas de cartes ni de plans** hors combat, sauf si le joueur en demande un : décris l'espace en mots.
+**Ne montre ni carte ni plan** hors combat, sauf si le joueur en demande un : décris l'espace en mots.
 
 ## Vaisseau, domaine et autres grands biens
 

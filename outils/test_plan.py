@@ -1,7 +1,9 @@
 """Combats sur un plan : zones, cases, et rien de ce que le joueur n'a pas découvert."""
 import json
+import re
 import sys
 import tempfile
+import unicodedata
 import unittest
 from pathlib import Path
 
@@ -49,6 +51,29 @@ class Plan(unittest.TestCase):
         ecrire_json(self.dossier / "plan.json", chapelle)
         self.avis = lieu.installer_plan(self.c, "chapelle", self.dossier / "plan.json")
         lieu.reveler(self.c, "chapelle", aller=True)
+
+    def test_mobilier(self):
+        """Le site a un dessin pour chaque objet que lieu.py annonce."""
+        js = (RACINE / "site/plan.js").read_text(encoding="utf-8")
+        liste = js.split("const MEUBLES = [")[1].split("\n  ];")[0]
+        dessins = [(re.compile(m), f) for m, f in re.findall(r"\[/(.+?)/, (\w+)\]", liste)]
+        def dessin(mot):
+            nu = "".join(c for c in unicodedata.normalize("NFD", mot.lower()) if not unicodedata.combining(c))
+            return next((f for m, f in dessins if m.search(nu)), None)
+        noms = lieu.__doc__.split("« texte » :")[1].split(". Les autres")[0].replace("\n", " ").split(",")
+        self.assertGreater(len(noms), 30)
+        self.assertEqual([m.strip() for m in noms if not dessin(m)], [])
+        self.assertEqual([dessin(m) for m in ("Camion", "Camionnette", "Table basse", "Terminal", "Bar")],
+                         ["camion", "voiture", "table", "console", "comptoir"])
+        self.assertEqual({f for _, f in dessins if f"function {f}(" not in js}, set())
+
+    def test_rappel_du_plan(self):
+        """Un combat ouvert sans plan : l'outil dit au MJ s'il y en a un, ou comment en faire un."""
+        self.partie()
+        k = combat.Combat(self.c, nouveau="Alerte")
+        self.assertIn("combat.py plan chapelle", k.rappel_plan())
+        plan.chemins_plan(self.c, "chapelle")[0].unlink()
+        self.assertIn("lieu.py plan chapelle FICHIER.json", k.rappel_plan())
 
     def test_sol(self):
         self.partie(chapelle={**CHAPELLE, "pieces": [{**CHAPELLE["pieces"][0], "sol": "parquet"}, *CHAPELLE["pieces"][1:]]})

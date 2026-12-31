@@ -71,13 +71,18 @@ const DecorPlan = (() => {
 
   /* Mobilier, dessiné sur 64 unités de profondeur et à l'horizontale, reconnu d'après son nom. */
   const MEUBLES = [
+    // Avant les autres : « console de bureau », « distributeur de caisses », « moteur de camion ».
+    [/\bconsoles?\b|pupitre|terminal|terminaux|ordinateur|\becrans?\b|tableau de bord/, console], [/\bserveurs?\b|baie informatique/, serveurs],
+    [/reacteur|\bmoteurs?\b|generateur|chaudiere|transformateur|\bmachines?\b/, machine], [/distributeur|\bautomates?\b/, distributeur],
+    [/guichet/, guichet], [/\bplantes?\b|pot de fleurs|jardiniere|fougere/, plante], [/\btotems?\b/, totem], [/\bnids?\b/, nid],
+    [/\bmotos?\b|scooter|\bvelos?\b/, moto], [/conteneur|container|\bbennes?\b/, conteneur], [/camion\b|camions\b|poids lourd|\bbus\b/, camion],
     [/\bautels?\b/, autel], [/sarcophage|\btomb|cercueil/, tombe], [/\bbancs?\b|banquette/, banc], [/coffre|\bmalles?\b/, coffre],
     [/tonneau|baril|\bfuts?\b|barrique/, tonneau], [/caisse|cageot|carton|palette/, caisse], [/comptoir|\bbar\b|\bzinc\b/, comptoir],
     [/arbre|buisson|bosquet|\bhaies?\b|chene|sapin/, arbre], [/\btables?\b|bureau|etabli/, table], [/chaise|tabouret|fauteuil|trone/, chaise],
     [/\blits?\b|couchette|paillasse/, lit], [/escalier|echelle|marches/, escalier], [/biblioth|etagere|armoire|rayon|placard|vaisselier/, etagere],
     [/canape|\bsofas?\b|divan/, canape], [/colonne|pilier/, colonne], [/statue|idole/, statue], [/puits|fontaine|bassin|\bmares?\b/, puits],
     [/rocher|eboul|gravat|decombre|\brocs?\b|pierres/, rochers], [/\bfeux?\b|foyer|chemin[ee]e|brasero|\batre\b|\bforge\b/, feu],
-    [/voiture|camion|fourgon|\btaxi\b|vehicule/, voiture]
+    [/voiture|camionnette|fourgon|\btaxi\b|vehicule/, voiture]
   ];
   const sansAccent = texte => texte.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const reconnaitre = texte => MEUBLES.find(([mots]) => mots.test(sansAccent(texte || "")))?.[1];
@@ -191,6 +196,67 @@ const DecorPlan = (() => {
   function voiture({ S, w, h, R, C }) {
     return [...[.2, .74].flatMap(k => [.08, .8].map(v => R(w * k, h * v, w * .13, h * .12, S.encre, 3))), R(4, h * .15, w - 8, h * .7, S.tissu, h * .2),
       R(w * .26, h * .23, w * .14, h * .54, S.eau, 5, FIN), R(w * .42, h * .23, w * .3, h * .54, S.tissu, 4, FIN), R(w * .74, h * .25, w * .09, h * .5, S.eau, 4, FIN), ...[.26, .74].map(v => C(11, h * v, 4, S.metal, FIN))];
+  }
+
+  function console({ S, w, h, m, R, C, T }) {
+    const nb = Math.max(1, Math.round(w / 64)), l = (w - 2 * m) / nb;
+    return [R(m, h * .2, w - 2 * m, h * .62, S.pierre, 4), ...Array.from({ length: nb }, (_, i) => m + i * l).flatMap(x => [
+      R(x + 5, h * .12, l - 10, h * .3, S.eau, 3), T(`M${x + 10} ${h * .22}h${l * .35}M${x + 10} ${h * .32}h${l * .55}`, { stroke: S.pierre_claire }),
+      R(x + 7, h * .52, l * .5, h * .2, S.pierre_claire, 2, FIN), C(x + l * .72, h * .62, 3.5, S.tissu, FIN), C(x + l * .86, h * .62, 3.5, S.metal, FIN)])];
+  }
+  function serveurs({ S, w, h, m, R, C }) {
+    const nb = Math.max(1, Math.round(w / 48)), l = (w - 2 * m) / nb;
+    return Array.from({ length: nb }, (_, i) => m + i * l).flatMap((x, i) => [R(x, h * .1, l, h * .8, S.encre, 2, { stroke: S.pierre }),
+      ...[0, 1, 2, 3].flatMap(k => [R(x + 4, h * (.17 + k * .17), l - 8, h * .12, S.pierre, 1, FIN),
+        C(x + l - 10, h * (.23 + k * .17), 2.4, (i + k) % 3 ? S.eau : S.metal, SANS)])]);
+  }
+  function machine({ S, w, h, m, R, C, T }) {
+    const x = w / 2, y = h / 2, q = Math.min(w, h) * .3;
+    return [R(m, m, w - 2 * m, h - 2 * m, S.pierre, 6), ...(w > 1.4 * h ? [.12, .88].map(k => T(`M${w * k} ${m + 8}V${h - m - 8}`, { stroke: S.metal, "stroke-width": 6 })) : []),
+      C(x, y, q, S.metal), C(x, y, q * .72, S.encre), C(x, y, q * .5, S.eau, FIN), T(Array.from({ length: 6 }, (_, i) => { const c = Math.cos(i * 1.047), s = Math.sin(i * 1.047);
+        return `M${n(x + c * q * .5)} ${n(y + s * q * .5)}L${n(x + c * q)} ${n(y + s * q)}`; }).join(""), { stroke: S.pierre_claire, "stroke-width": 2.4 })];
+  }
+  function distributeur(o) {
+    const { S, R, C } = o, teintes = [S.tissu, S.metal, S.feuille];
+    return repeter(o, (x, y, q) => [R(x - q * .38, y - q * .42, q * .76, q * .84, S.tissu, 4), R(x - q * .3, y - q * .34, q * .42, q * .5, S.pierre_claire, 2, FIN),
+      ...[0, 1, 2, 3, 4, 5].map(i => C(x - q * (.22 - i % 3 * .13), y - q * (.22 - Math.floor(i / 3) * .22), q * .045, teintes[i % 3], SANS)),
+      R(x + q * .19, y - q * .2, q * .12, q * .2, S.metal, 1, FIN), R(x - q * .28, y + q * .24, q * .4, q * .1, S.encre, 1, SANS)]);
+  }
+  function guichet({ S, w, h, m, R, T }) {
+    const nb = Math.max(1, Math.round(w / 90)), l = (w - 2 * m) / nb;
+    return [R(m, h * .22, w - 2 * m, h * .56, S.bois, 3), ...Array.from({ length: nb }, (_, i) => m + i * l).flatMap(x => [
+      R(x + 6, h * .42, l - 12, h * .13, S.eau, 1, FIN), R(x + l * .32, h * .6, l * .36, h * .12, S.pierre_claire, 1, FIN)]),
+      T(Array.from({ length: nb + 1 }, (_, i) => `M${n(m + i * l)} ${n(h * .12)}V${n(h * .88)}`).join(""), { "stroke-width": 4 })];
+  }
+  function plante(o) {
+    const { S, C, O } = o;
+    return repeter(o, (x, y, q) => [C(x, y, q * .24, S.bois), ...Array.from({ length: 7 }, (_, i) => O(x, y - q * .24, q * .09, q * .2, i % 2 ? S.feuille : S.feuille_claire,
+      { ...FIN, transform: `rotate(${i * 51.4} ${n(x)} ${n(y)})` })), C(x, y, q * .07, S.feuille, FIN)]);
+  }
+  function totem(o) {
+    const { S, C, T } = o;
+    return repeter(o, (x, y, q) => [C(x, y, q * .42, S.bois), C(x, y, q * .32, S.bois_clair, FIN), T(`M${n(x - q * .2)} ${n(y - q * .2)}l${n(q * .13)} ${n(q * .08)}M${n(x + q * .2)} ${n(y - q * .2)}l${n(-q * .13)} ${n(q * .08)}`, { "stroke-width": 3 }),
+      C(x - q * .12, y - q * .04, q * .06, S.metal, FIN), C(x + q * .12, y - q * .04, q * .06, S.metal, FIN),
+      T(`M${n(x - q * .16)} ${n(y + q * .12)}h${n(q * .32)}l${n(-q * .08)} ${n(q * .1)}h${n(-q * .16)}z`, { fill: S.tissu })]);
+  }
+  function nid({ S, w, h, O }) {
+    const x = w / 2, y = h / 2;
+    return [O(x, y, w * .43, h * .43, S.bois), ...[0, 1, 2, 3, 4].map(i => O(x, y, w * .38, h * .31, "none", { stroke: i % 2 ? S.encre : S.bois_clair, "stroke-width": 2, transform: `rotate(${i * 36} ${n(x)} ${n(y)})` })),
+      O(x, y, w * .25, h * .25, S.encre, SANS), ...[[-8, 3], [8, 4], [0, -7]].map(([a, b]) => O(x + a, y + b, 6.5, 8.5, S.pierre_claire, FIN))];
+  }
+  function moto({ S, w, h, R, O, C, T }) {
+    const y = h / 2;
+    return [...[.17, .83].map(k => R(w * k - w * .13, y - 5, w * .26, 10, S.encre, 5)), T(`M${w * .72} ${y - h * .26}Q${w * .66} ${y} ${w * .72} ${y + h * .26}`, { "stroke-width": 4 }),
+      R(w * .26, y - 8, w * .24, 16, S.encre, 6), O(w * .58, y, w * .14, h * .15, S.tissu), C(w * .79, y, 4.5, S.metal, FIN)];
+  }
+  function conteneur({ S, w, h, m, R, T }) {
+    const pas = Math.max(5, Math.round((w - 2 * m) / 12));
+    return [R(m, m, w - 2 * m, h - 2 * m, S.tissu, 1), T(Array.from({ length: pas - 1 }, (_, i) => `M${n(m + (i + 1) * (w - 2 * m) / pas)} ${m + 4}V${n(h - m - 4)}`).join(""), { opacity: .55 }),
+      ...[m, w - m - 6].flatMap(x => [m, h - m - 6].map(y => R(x, y, 6, 6, S.metal, 0, FIN)))];
+  }
+  function camion({ S, w, h, m, R, T }) {
+    return [...[.1, .24, .8].flatMap(k => [.06, .82].map(v => R(w * k, h * v, w * .1, h * .12, S.encre, 3))), R(w * .72, h * .16, w * .25, h * .68, S.tissu, 6), R(w * .85, h * .22, w * .07, h * .56, S.eau, 3, FIN),
+      R(m, h * .12, w * .69 - m, h * .76, S.pierre_claire, 2), T([.2, .37, .54].map(k => `M${n(w * k)} ${n(h * .16)}V${n(h * .84)}`).join(""), { opacity: .5 })];
   }
 
   function meuble(o, S, X, Y, e, u) {
