@@ -85,7 +85,7 @@ python3 outils/des.py test --bonus Constitution:3 --mod "pv négatifs:-4" --dd 1
 
 - Avant un jet du PJ, annonce la compétence, son bonus, ce qui le compose et le DD, sauf si le connaître dévoilerait un secret.
 - `oppose` : **A** doit dépasser **B**. Pour la Discrétion, A est l'observateur.
-- Perception passive, pièges, mensonges : `--secret`.
+- Perception passive, pièges, mensonges : `--secret`. La Discrétion du PJ contre la Perception d'un garde ou d'un chien : au grand jour.
 - `--contre QUI` : retire les dégâts dans le combat en cours. La CA vient de la fiche ; donne `--ca` pour un figurant sans modèle, ou pour la CA de contact. Dégâts non létaux : à reporter à la main.
 - Attaque à outrance : une commande par attaque.
 - `--rate 20` dans la pénombre, `--rate 50` contre une cible invisible. `--reduction` pour la RD de la cible.

@@ -150,7 +150,7 @@ Lis ce que la commande affiche et raconte d'après elle. Regroupe les commandes 
 - Demande un jet seulement si l'issue est incertaine **et** si l'échec est intéressant.
 - **Avant** un jet du PJ : annonce toujours la caractéristique et la compétence (ou leur équivalent dans le jeu) avec leurs scores, chaque modificateur avec sa raison, et le seuil final. Par exemple : « **Agilité 3 + Escalade 2 − 1 (pluie) = 4 dés**, réussite sur 5 ou 6. » Les vrais exemples sont dans le `mj.md` du jeu. Laisse ensuite au joueur la possibilité de changer d'avis ou d'utiliser une option du jeu. Lance ensuite. S'il préfère lancer ses propres dés, accepte son résultat.
 - Pense aux pénalités en cours : `python3 outils/fiche.py etat pj`.
-- `--secret` sert aux jets dont le joueur ne doit pas connaître l'existence (discrétion adverse, mensonge d'un PNJ). Hors de ces cas, joue cartes sur table.
+- `--secret` sert aux jets dont le joueur ne doit connaître ni les chiffres ni la raison (discrétion adverse, mensonge d'un PNJ, piège que le PJ ne cherche pas). Le site lui dit seulement que tu as lancé des dés. **Ce que le PJ tente ne se lance jamais en secret** : se cacher, écouter, pister, même contre un PNJ. Le joueur veut voir rouler ses dés. Un jet caché n'a pas de ligne « **Jet** » ; lancé caché par erreur, `des.py montrer` le rend public, sans le relancer.
 - Donne le résultat en une ligne de règle (caractéristique + compétence, dé, seuil, succès, effet), dans une citation à part `> **Jet** : …`, une par jet. Puis raconte, dans un nouveau paragraphe. Nomme les scores dans la commande : le détail apparaît aussi sur le site.
 - Pour le jet d'un PNJ fait au grand jour, dis aussi ce qu'il utilise ; ses scores exacts peuvent rester cachés s'ils révèlent trop.
 
@@ -229,7 +229,7 @@ Pour un affrontement qui dure plus d'un échange, utilise `python3 outils/combat
 - **Qui a un nom et risque de revenir** : `fiche.py creer tobie --modele garde --nom "Tobie Rusk" --description "…" --avec pv.max=11`, puis son portrait. La fiche reste côté MJ jusqu'à `fiche.py reveler tobie`. La description sera lue par le joueur : rien de secret.
 - **Un passant sans enjeu** : pas de fiche.
 
-Les jets sont publics : pour un PNJ que le joueur ne connaît pas, dis ce qu'il voit avec `--qui "Homme masqué"`, ou lance avec `--secret`.
+Les jets sont publics : pour un PNJ que le joueur ne connaît pas, dis ce qu'il voit avec `--qui "Homme masqué"`, ou lance avec `--secret` si le PJ n'y est pour rien.
 
 ### Plan du combat
 

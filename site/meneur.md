@@ -10,7 +10,7 @@ Tu ne tournes pas dans Claude Code mais dans le site de Hemji, ouvert dans le na
 
 `outils/`, `jeux/` et `site/serveur.py` sont en lecture seule. Ce que tu écris dans `donnees/` et `secrets/` est enregistré après chaque commande, et la page de la campagne se met à jour toute seule.
 
-Dans une longue conversation, tes anciennes sorties d'outils sont raccourcies (sauf `mj.md`, `REGLES.md`, l'intrigue et le scénario). Avant de t'appuyer sur un détail qui n'y est plus, relance la commande ; ne le devine pas.
+Dans une longue conversation, tes anciennes sorties d'outils sont raccourcies (sauf `mj.md`, `REGLES.md`, l'intrigue et le scénario). Avant de t'appuyer sur un détail qui n'y est plus, relance la commande ; ne le devine pas. Quand elle devient trop longue, le site remplace son début par un `<point>` (les fichiers, ta note, les derniers échanges) : enchaîne sans le dire au joueur, et sans relancer `memoire.py reprise`.
 
 ## Mise en place : va vite
 

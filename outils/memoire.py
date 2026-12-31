@@ -2,6 +2,8 @@
 """Mémoire de la campagne en cours, réservée au MJ : elle contient des secrets.
 
   memoire.py reprise                          l'essentiel pour jouer, en une page
+  memoire.py point                            la reprise, le guide du jeu, l'intrigue et la préparation du scénario :
+                                              ce que le site redonne à Hemji quand il abrège une longue conversation
   memoire.py chercher MOT…                    tout ce qui est établi sur un sujet, règles comprises
   memoire.py fait "Le duc boite" --sujets duc,blessure [--connu]
                                               inscrit un fait ; --connu si le PJ le sait
@@ -255,6 +257,16 @@ def reprise(c):
     if joueur:
         l += ["", "## Fin des notes du joueur (ses hypothèses, pas des faits)", *joueur]
     return "\n".join(l)
+
+
+def point(c):
+    """Tout ce que Hemji lit en début de séance, d'un coup : les échanges où il l'avait lu ne lui sont plus envoyés."""
+    d = c.lire()
+    fichiers = [("Guide du jeu", c.jeu.dossier / "mj.md"), ("Trame de la campagne (SECRET)", c.secrets / "intrigue.md")]
+    if d.get("scenario"):
+        fichiers.append(("Préparation du scénario (SECRET)", c.secrets / "scenarios" / d["scenario"] / "scenario.md"))
+    return "\n\n".join([reprise(c), *(f"<fichier nom=\"{titre}\">\n{f.read_text(encoding='utf-8').strip()}\n</fichier>"
+                                       for titre, f in fichiers if f.is_file())])
 
 
 # ---------- Cadre ----------
@@ -547,6 +559,7 @@ def principal():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = p.add_subparsers(dest="cmd", required=True)
     sp.add_parser("reprise")
+    sp.add_parser("point")
     sp.add_parser("controle")
     sp.add_parser("cadre")
     sp.add_parser("chercher").add_argument("mots", nargs="+")
@@ -581,6 +594,8 @@ def principal():
         print("Rappels arrêtés dans cette campagne." if a.arreter else "Rappels actifs dans cette campagne.")
     elif a.cmd == "reprise":
         print(reprise(c))
+    elif a.cmd == "point":
+        print(point(c))
     elif a.cmd == "cadre":
         print(cadre(c))
     elif a.cmd == "chercher":

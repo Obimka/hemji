@@ -234,6 +234,56 @@ class Partie(unittest.TestCase):
         self.assertEqual(lire_json(self.c.fiche_connue("bob"))["scenarios"], ["s1"])
         self.assertIn("Bob", json.dumps(serveur.etat_campagne(self.c)))
 
+    def test_jet_cache_annonce(self):
+        """Le joueur sait que Hemji a lancé des dés, jamais lesquels ni pourquoi."""
+        public, cache = self.c.scenario() / "jets.jsonl", self.c.secrets / "scenarios/s1/jets.jsonl"
+        for f in (public, cache):
+            f.unlink(missing_ok=True)
+        for _ in range(2):
+            des.principal(["libre", "1d20", "--secret", "--qui", "Zorn", "--raison", "Embuscade"])
+        jets = [json.loads(x) for x in public.read_text().splitlines()]
+        self.assertEqual([j["texte"][:14] for j in jets], ["Jet caché n° 1", "Jet caché n° 2"])
+        for interdit in ("Zorn", "Embuscade", "1d20"):
+            self.assertNotIn(interdit, public.read_text())
+        self.assertEqual((jets[0]["resultat"], jets[0]["animation"]), ({}, None))
+        self.assertEqual(len(cache.read_text().splitlines()), 2)
+        public.unlink()
+        cache.unlink()
+
+    def test_point(self):
+        """Ce que le site redonne en abrégeant une conversation : la reprise et les textes de début de séance."""
+        intrigue = self.c.secrets / "intrigue.md"
+        avant = intrigue.read_bytes() if intrigue.exists() else None
+        intrigue.write_text("Le duc ment.", encoding="utf-8")
+        try:
+            texte = memoire.point(self.c)
+        finally:
+            intrigue.unlink() if avant is None else intrigue.write_bytes(avant)
+        self.assertTrue(texte.startswith(memoire.reprise(self.c)))
+        self.assertIn("Le duc ment.", texte)
+
+    def test_montrer_un_jet(self):
+        """Lancé caché par erreur, un jet passe chez le joueur avec les mêmes dés ; jamais s'il nomme un secret."""
+        public, cache = self.c.scenario() / "jets.jsonl", self.c.secrets / "scenarios/s1/jets.jsonl"
+        for f in (public, cache):
+            f.unlink(missing_ok=True)
+        with self.assertRaisesRegex(Erreur, "Aucun jet"):
+            des.principal(["montrer"])
+        des.principal(["libre", "1d20", "--secret", "--raison", "Guetter"])
+        jet = json.loads(cache.read_text())
+        self.assertNotIn("Guetter", public.read_text())
+        des.principal(["montrer"])
+        self.assertEqual(json.loads(public.read_text().splitlines()[-1])["resultat"], jet["resultat"])
+        self.assertEqual(cache.read_text(), "")
+        ecrire_json(self.c.secrets / "pnj/zorn.json", {"nom": "Zorn"})
+        des.principal(["libre", "1d20", "--secret", "--raison", "Zorn guette"])
+        with self.assertRaisesRegex(Erreur, "secret"):
+            des.principal(["montrer"])
+        self.assertNotIn("Zorn", public.read_text())
+        (self.c.secrets / "pnj/zorn.json").unlink()
+        cache.unlink()
+        public.unlink()
+
     def test_notes_sans_ecrasement(self):
         v = serveur.lire_notes(self.c)["version"]
         serveur.ecrire_notes(self.c, {"texte": "a", "version": v})

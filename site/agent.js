@@ -436,8 +436,8 @@ async function systemeSubagent(consignes) {
 
 /* ---------- Rappel : ce qui est établi sur ce que le joueur évoque (outils/memoire.py rappel) ---------- */
 // Gardé à part du message : le joueur ne le voit pas, sauf avec « Coulisses », et le modèle le relit au même endroit.
-function pourModele({ rappel, session, depassee, archivee, campagne, titre, panne, alerte, mesure, ...m }) {
-  if (rappel) return { ...m, content: `${m.content}\n\n<rappel>\n${rappel}\n</rappel>` };
+function pourModele({ rappel, point, pointRate, session, depassee, archivee, campagne, titre, panne, alerte, mesure, ...m }) {
+  if (rappel || point) return { ...m, content: [point && `<point>\n${point}\n</point>`, m.content, rappel && `<rappel>\n${rappel}\n</rappel>`].filter(Boolean).join("\n\n") };
   // Le modèle imite ses réponses passées : une seule réplique sans « [Nom] » et il cesse d'écrire qui parle.
   if (m.role === "assistant" && m.content) return { ...m, content: m.content.replace(/^([ \t]*[—–][ \t]*)(?![ \t]*\**\[)(.*)$/gm,
     (_, tiret, suite) => `${tiret}[${glossaire.get(parleurDevine(`— ${suite.replace(/\*/g, "")}`)?.cle)?.titre || "Quelqu'un"}] ${suite}`) };
@@ -473,7 +473,7 @@ const LONGUEUR = "Longueur : 100 à 180 mots, 250 pour une ouverture de chapitre
   "Paroles des PNJ, en tout : 50 mots au plus, même si le joueur les interroge. Deux exceptions : un PNJ connu pour être bavard (100 mots), " +
   "et celui qui livre enfin beaucoup d'important au PJ (150 mots). Un taciturne ou un méfiant : dix mots. " +
   "Si le PJ pose une question, le PNJ y répond de vive voix, sans tout dire. " +
-  "Après un jet public : une ligne « > **Jet** : … » avec le détail et le résultat, puis le récit, sans chiffres.";
+  "Ce que tente le PJ se lance sans --secret : le joueur voit rouler ses dés. Après un jet public : une ligne « > **Jet** : … » avec le détail et le résultat, puis le récit, sans chiffres.";
 // Les vieilles sorties d'outils sont raccourcies pour le modèle, qui peut relancer l'outil ; la conversation gardée reste
 // entière. La limite avance par pas : la changer à chaque message ferait relire toute la conversation au prix fort.
 const ECHANGES_ENTIERS = 3, PAS = 4, SORTIE_ANCIENNE = 1200;
@@ -486,7 +486,8 @@ function alleger(fil) {
     : { ...m, content: `${m.content.slice(0, SORTIE_ANCIENNE)}\n[… ancienne sortie raccourcie : ${m.content.length - SORTIE_ANCIENNE} caractères retirés. Relance la commande si tu en as besoin.]` });
 }
 /** La conversation telle que le modèle la lit. Le rappel de longueur n'est ni gardé ni montré. */
-function pourEnvoi(fil, jeu) {
+function pourEnvoi(tous, jeu) {
+  const fil = tous.slice(Math.max(0, tous.findLastIndex(m => m.point)));  // avant le dernier point : résumé dedans
   const dernier = jeu ? fil.findLastIndex(m => m.role === "user") : -1;
   const messages = alleger(fil).map((m, i) => pourModele(i === dernier && horsJeu(m.content) === null
     ? { ...m, rappel: [m.rappel, LONGUEUR].filter(Boolean).join("\n\n") } : m));
@@ -723,7 +724,56 @@ async function supprimerArchive(a) {
 
 let enCours = null;
 let poids = 0;  // jetons lus par le modèle à sa dernière réponse
-const LOURDE = 60000, ENCORE = 30000;  // proposer une nouvelle conversation, puis le redire
+const LOURDE = 60000, ENCORE = 30000;  // abréger la conversation ; si c'est impossible, en proposer une nouvelle, puis le redire
+const ECART_POINTS = 6, ECHANGES_REDITS = 3;  // messages du joueur entre deux points ; derniers échanges redonnés mot pour mot
+const POINT = "Message du site, que le joueur ne voit pas. La conversation est longue : tes prochaines réponses partiront des fichiers de la partie, " +
+  "des trois derniers échanges et de la note que tu écris maintenant. N'appelle aucun outil et ne raconte pas la suite. " +
+  "Écris, en français et en 400 mots au plus, ce que les fichiers risquent de ne pas contenir :\n" +
+  "- la scène en cours : où est chacun, ce qu'il tient, ce qu'il fait, ce qui vient de se passer ;\n" +
+  "- ce que le PJ a dit, promis, demandé ou laissé en suspens, et ce que le joueur cherche à faire ;\n" +
+  "- la voix et l'humeur des PNJ présents, les détails du décor déjà décrits ;\n" +
+  "- ce que tu prévois pour la suite, marqué SECRET, comme tout ce que le PJ ignore ;\n" +
+  "- ce que le joueur a demandé hors jeu sur ta façon de mener.\n" +
+  "N'invente rien. Si tu n'es pas sûr d'un détail, dis-le ou laisse-le.";
+/** Jetons lus à la dernière réponse, même après un rechargement de la page ; 0 si le dernier point date d'après. */
+function poidsActuel() {
+  const m = conversation.findLast(x => x.mesure || x.point)?.mesure;
+  return m ? m.poids ?? Math.round(m.lus / m.appels) : 0;
+}
+/** Conversation trop longue : Hemji en écrit l'essentiel, et les anciens échanges ne lui sont plus envoyés. Le joueur garde tout. */
+async function faireLePoint(consignes, signal) {
+  const question = conversation.at(-1), tete = conversation[0];
+  const depuis = conversation.slice(Math.max(0, conversation.findLastIndex(m => m.point)), -1);
+  if (question.role !== "user" || question.point || !tete.campagne || poidsActuel() < LOURDE
+    || depuis.filter(m => m.role === "user").length < ECART_POINTS) return;
+  try {
+    const fichiers = await executer("python3 -B outils/memoire.py point", { signal });
+    if (fichiers.exit_code) throw new Error(fichiers.stderr.trim());
+    // Même début que d'habitude : presque tout est déjà en cache.
+    const r = await demanderIA({
+      model: choixModele.value, max_tokens: 4096, tools: OUTILS, tool_choice: "none", reflexion: false,
+      messages: [{ role: "system", content: consignes }, ...pourEnvoi([...conversation.slice(0, -1), { role: "user", content: POINT }], false)],
+    }, signal, "Hemji fait le point et");
+    const note = r.choices[0].message.content?.trim();
+    if (!note || r.choices[0].finish_reason === "length") throw new Error("Point de situation vide ou coupé.");
+    const joueur = conversation.slice(0, -1).flatMap((m, i) => m.role === "user" ? [i] : []);
+    const derniers = enClair(conversation.slice(joueur.at(-ECHANGES_REDITS) ?? 0, -1).map(m => m.role === "assistant" ? pourModele(m) : m));
+    for (const m of conversation) if (m.point) m.point = "ancien";  // seul le dernier sert
+    question.point = [
+      "La conversation était longue : le site en a retiré le début, que le joueur voit toujours. Voici de quoi continuer sans coupure. " +
+        "Ne rouvre pas la séance, ne fais pas de « Précédemment », ne parle pas de ce point : enchaîne sur le message du joueur, plus bas. " +
+        "En cas de désaccord, les fichiers l'emportent sur ta note.",
+      `# Les fichiers de la partie\n\n${fichiers.stdout.trim()}`, `# Ta note\n\n${note}`,
+      `# Les derniers échanges, mot pour mot\n\n${derniers.join("\n\n")}`].join("\n\n");
+    delete tete.pointRate;
+    montrerPoint(question.point);
+    garder();
+  } catch (e) {
+    if (signal.aborted || e.panne) throw e;
+    noterErreur("point", {}, e.message);
+    tete.pointRate = true;  // on continue avec tout ; le joueur se verra proposer une nouvelle conversation
+  }
+}
 /** Hemji doit encore répondre : panne, arrêt, ou page fermée pendant sa réponse. */
 const sansReponse = () => conversation.length > 0 && !(conversation.at(-1).role === "assistant" && !conversation.at(-1).tool_calls);
 /** Sous la conversation : pourquoi Hemji n'a pas répondu, et de quoi reprendre où il en était. */
@@ -740,7 +790,8 @@ function proposerReprise() {
 }
 function proposerNouvelle() {
   const tete = conversation[0];
-  if (!tete?.campagne || poids < (tete.alerte || LOURDE)) return;
+  const poids = poidsActuel();
+  if (!tete?.campagne || !tete.pointRate || poids < (tete.alerte || LOURDE)) return;
   tete.alerte = poids + ENCORE;
   garder();
   const neuve = el("button", { type: "button" }, "Nouvelle conversation"), tard = el("button", { type: "button" }, "Plus tard");
@@ -768,6 +819,7 @@ async function envoyer(texte) {
   statut("");
   enCours = new AbortController();
   mesure = { appels: 0, lus: 0, ecrits: 0 };
+  poids = 0;
   garderEcran();
   basculer(true);
   const page = campagneOuverte();
@@ -804,19 +856,22 @@ async function envoyer(texte) {
     await suivreDes();  // retient les jets déjà faits, pour n'animer que ceux de ce tour
     const derniere = await shell.readFile(`${ACCUEIL}/site/meneur-suggestion.md`).catch(() => "");
     const fin = [await cadreDuJeu(enCours.signal), derniere].filter(Boolean).join("\n\n---\n\n");
-    const reponse = await boucle(await systeme(consignes, fin), conversation, OUTILS, enCours.signal);
+    const invite = await systeme(consignes, fin);
+    await faireLePoint(invite, enCours.signal);
+    const reponse = await boucle(invite, conversation, OUTILS, enCours.signal);
     if (!parleHorsJeu()) proposer(suggestion(reponse) || await suggerer(enCours.signal));
   } catch (e) {
     panne = enCours.signal.aborted ? "" : e.message;
   } finally {
     completer(panne ? "Interrompu par une panne. Regarde ce qui a déjà été fait, puis relance si besoin." : "Interrompu par le joueur.");
     if (panne !== null && sansReponse()) conversation.at(-1).panne = panne;
-    if (mesure.appels) { conversation.at(-1).mesure = mesure; montrerMesure(mesure); }
+    if (mesure.appels) { conversation.at(-1).mesure = { ...mesure, ...(poids ? { poids } : {}) }; montrerMesure(mesure); }
     // Hemji a ouvert une autre campagne : elle commence ici, sans les échanges de la précédente (archivés avec elle).
     const jouee = await campagneActive().catch(() => "");
     const separer = Boolean(campagne && jouee && jouee !== campagne);
     if (separer) {
       conversation = conversation.slice(conversation.findLastIndex(m => m.role === "user"));
+      delete conversation[0].point;
       conversation[0].session = String(Date.now());
     }
     garder();
@@ -1359,12 +1414,15 @@ function montrerRappel(rappel) {
   ranger(el("details", { class: "outil rappel" }, el("summary", {}, el("b", {}, "rappel")), el("pre", {}, rappel)));
 }
 const montrerMesure = m => fil.append(el("p", { class: "mesure" }, decrireMesure(m)));
+const montrerPoint = point => ranger(el("details", { class: "outil rappel" }, el("summary", {}, el("b", {}, "point"), " ",
+  "conversation abrégée pour Hemji"), point === "ancien" ? "" : el("pre", {}, point)));
 function montrer(message, profondeur = 0) {
   const classe = profondeur ? " sous" : "";
   if (message.role === "user") {
     coulisses = null;
     fil.append(el("div", { class: "joueur" + classe }, rendre(message.content)));
     if (message.rappel) montrerRappel(message.rappel);
+    if (message.point) montrerPoint(message.point);
   } else if (message.role === "assistant") {
     const texte = profondeur ? message.content : sansSuggestion(message.content);
     const enTravail = profondeur || message.tool_calls?.length;

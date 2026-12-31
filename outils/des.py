@@ -10,7 +10,8 @@ Valeurs lues sur la fiche : un trait sans chiffre est cherché sur la fiche du P
                                             dommages retirés dans le combat en cours
 Une valeur donnée dans la commande l'emporte toujours sur la fiche.
 
-Options communes : --qui NOM, --raison TEXTE, --secret (jet caché au joueur), --json.
+Options communes : --qui NOM, --raison TEXTE, --secret (dés cachés au joueur, qui apprend seulement que Hemji a lancé), --json.
+des.py montrer : rend public le dernier jet secret, sans le relancer.
 Les jets s'enregistrent dans le scénario en cours : visibles sur le site, sauf les jets secrets.
 """
 import argparse
@@ -52,7 +53,7 @@ def completer(jeu, argv):
 
     def public(f, option):
         if f["nom"] is None:
-            raise Erreur(f"Le joueur ne connaît pas ce personnage : dire ce qu'il voit avec {option} \"…\", ou lancer avec --secret.")
+            raise Erreur(f"Le joueur ne connaît pas ce personnage : dire ce qu'il voit avec {option} \"…\", ou, si le personnage du joueur n'y est pour rien, lancer avec --secret.")
         return f["nom"]
 
     def prendre(option):
@@ -142,9 +143,43 @@ def journal(secret):
     return (c.secrets / "scenarios" / dossier.name if secret else dossier) / "jets.jsonl"
 
 
+def annoncer_cache():
+    """Le joueur sait qu'un jet caché a eu lieu, sans en savoir plus. Le numéro le relie à sa place dans la conversation."""
+    public = journal(False)
+    public.parent.mkdir(parents=True, exist_ok=True)
+    avant = public.read_text(encoding="utf-8").splitlines() if public.is_file() else []
+    numero = 1 + sum('"type": "secret"' in x for x in avant)
+    texte = f"Jet caché n° {numero} : Hemji a lancé des dés sans les montrer."
+    with public.open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"date": maintenant().isoformat(timespec="seconds"), "type": "secret", "qui": "Hemji",
+                            "raison": "jet caché", "texte": texte, "resultat": {}, "animation": None}, ensure_ascii=False) + "\n")
+    return texte
+
+
+def montrer():
+    """Un jet lancé caché par erreur passe chez le joueur : mêmes dés, à l'heure d'aujourd'hui pour qu'ils roulent."""
+    from memoire import noms_secrets
+    cache, public = journal(True), journal(False)
+    lignes = cache.read_text(encoding="utf-8").splitlines() if cache and cache.is_file() else []
+    if not lignes:
+        raise Erreur("Aucun jet secret à montrer.")
+    entree = json.loads(lignes[-1])
+    texte = json.dumps(entree, ensure_ascii=False)
+    if caches := [n for n in noms_secrets(Campagne("active")) if n in texte]:
+        raise Erreur(f"Ce jet nomme quelqu'un ou un lieu encore secret ({', '.join(caches)}) : il reste caché.")
+    public.parent.mkdir(parents=True, exist_ok=True)
+    with public.open("a", encoding="utf-8") as f:
+        f.write(json.dumps({**entree, "date": maintenant().isoformat(timespec="seconds")}, ensure_ascii=False) + "\n")
+    cache.write_text("".join(x + "\n" for x in lignes[:-1]), encoding="utf-8")
+    print(f"Montré au joueur : {entree['texte']}")
+
+
 def principal(argv=None):
     jeu = jeu_courant()
-    argv, cible = completer(jeu, sys.argv[1:] if argv is None else argv)
+    argv = sys.argv[1:] if argv is None else argv
+    if argv == ["montrer"]:
+        return montrer()
+    argv, cible = completer(jeu, argv)
     a = analyseur(jeu).parse_args(argv)
     resultat, texte = a.f(a)
     # Description des dés pour le site, qui les fait rouler sans connaître le jeu.
@@ -157,6 +192,7 @@ def principal(argv=None):
         fichier.parent.mkdir(parents=True, exist_ok=True)
         with fichier.open("a", encoding="utf-8") as f:
             f.write(json.dumps(entree, ensure_ascii=False) + "\n")
+    annonce = annoncer_cache() if a.secret and fichier else ""
     suite = ""
     if cible:
         combat_en_cours, qui = cible
@@ -175,6 +211,9 @@ def principal(argv=None):
     print((f"[{entete}]\n" if entete else "") + texte)
     if suite:
         print(suite)
+    if annonce:
+        print(f"{annonce}\nLe joueur ne sait rien d'autre : ne donne ni les chiffres ni la raison. "
+              "S'il s'agit d'une action de son personnage : « des.py montrer », sans relancer.")
     if not fichier:
         print("(jet non enregistré : aucun scénario en cours)")
 
