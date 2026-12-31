@@ -76,6 +76,7 @@ Toute API compatible OpenAI convient (`HEMJI_IA_MODELES` limite la liste des mod
 - **Journal des erreurs** (menu ⚙) : commandes ratées et pannes de l'IA dans la campagne, sans noms ni citations (`secrets/JEU/CAMPAGNE/.conversations/erreurs.jsonl`).
 - « Reprendre » rouvre une conversation précédente, ou la supprime (la partie, elle, ne change pas). Elles sont gardées avec la campagne (`secrets/JEU/CAMPAGNE/.conversations/`), et se retrouvent donc sur un autre appareil.
 - L'interrupteur « Hors jeu » permet de parler à Hemji sans faire agir le personnage, tant qu'il est allumé.
+- Un jet public que Hemji oublie dans son récit est ajouté par le site sous sa réponse. Un jet caché est annoncé, sans son résultat.
 - Hemji propose une action dans le champ de saisie ; les dés roulent sur la page ; le texte hors jeu et les rappels de règles sont mis à part.
 - Une liste des jeux et de leurs personnages prêts à jouer (quatre par jeu) ouvre chaque nouvelle conversation. Un clic sur un personnage le présente, un second bouton lance la partie avec lui.
 
@@ -170,11 +171,29 @@ puis `/skill:jouer`. Pour démarrer directement dans le rôle : `omp --append-sy
 
 Au premier lancement, Hemji propose de créer une campagne : choix du jeu, du ton, des sujets à éviter, puis du personnage (à créer ou prêt à jouer). Ouvrez le site à côté : il se met à jour pendant la partie, et les dés y roulent à chaque jet.
 
+### Des règles appliquées par les outils
+
+Hemji raconte et décide pour les PNJ ; les outils appliquent les règles du jeu. Ils ajoutent les bonus de la fiche, tiennent compte des états et de la portée, décomptent les munitions, jouent les adversaires à leur tour d'initiative et annoncent une riposte avant qu'elle ne tombe. Ce qui est automatique dépend du jeu : voir [`jeux/LISEZMOI.md`](jeux/LISEZMOI.md).
+
+### Clémence
+
+Elle règle ce que coûte une défaite, jamais les dés ni les règles :
+
+| Niveau | Quand ça tourne mal |
+|---|---|
+| `clément` | Du temps, un objet, une dette ; la mort est très rare |
+| `équilibré` (par défaut) | La suite logique ; la mort est possible si le danger était annoncé |
+| `rude` | Des conséquences entières, sans secours de hasard |
+
+À tous les niveaux, un danger se voit venir et laisse au moins une issue. Hemji choisit d'après l'ambiance demandée ; dites-lui en cours de partie si c'est trop dur ou trop facile, et il change le niveau.
+
+### À la main
+
 Les commandes sont aussi utilisables à la main :
 
 ```sh
 python3 outils/partie.py                 # campagnes et scénario en cours
-python3 outils/partie.py campagne demo --titre "Les Cendres de Varisie" --jeu pathfinder
+python3 outils/partie.py campagne demo --titre "Les Cendres de Varisie" --jeu pathfinder --clemence rude
 python3 outils/des.py --help             # dés du jeu de la campagne en cours
 ```
 
