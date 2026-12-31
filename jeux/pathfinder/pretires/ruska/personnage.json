@@ -114,5 +114,36 @@
   "px": 0,
   "px_suivant": 1300,
   "po": 85,
-  "portrait_description": "a broad-shouldered 24-year-old half-orc woman ranger, grey-green skin, small lower tusks, calm amber eyes, black hair in a thick braid, studded leather armor under a worn moss-green cloak, large battle axe on her back, small bone shepherd whistle hanging from her neck"
+  "portrait_description": "a broad-shouldered 24-year-old half-orc woman ranger, grey-green skin, small lower tusks, calm amber eyes, black hair in a thick braid, studded leather armor under a worn moss-green cloak, large battle axe on her back, small bone shepherd whistle hanging from her neck",
+  "bonus": [
+    {
+      "nom": "Ennemi juré",
+      "toucher": 2,
+      "degats": 2,
+      "si": {
+        "contre": [
+          "gobelin",
+          "hobgobelin",
+          "gobelours"
+        ]
+      }
+    },
+    {
+      "nom": "Attaque en puissance",
+      "toucher": -1,
+      "degats": 3,
+      "si": {
+        "arme": "Grande hache",
+        "au_choix": true
+      }
+    },
+    {
+      "nom": "Dague lancée",
+      "toucher": -1,
+      "si": {
+        "arme": "Dague",
+        "genre": "distance"
+      }
+    }
+  ]
 }

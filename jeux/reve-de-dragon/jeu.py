@@ -25,6 +25,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))     # tmr.py, à côté
 from commun import Erreur, de, positif, score, trouver_nom  # noqa: E402
+from fiche import ajuster
+from tactique import etats, metres, plat
 from tmr import CASES, HUMIDES, lire_case, nommer  # noqa: E402
 
 CARACS = {"taille": "Taille", "apparence": "Apparence", "constitution": "Constitution", "force": "Force", "agilite": "Agilité",
@@ -354,14 +356,20 @@ def acteur(f):
     return ["--etat", str(n)] if n else []
 
 
-def cible(f):
-    """Protection, endurance et meilleure défense de la cible."""
+def defenses(f):
+    """[(nom, caractéristique, niveau)] : bouclier et esquive."""
     options = []
     for nom in ("Bouclier", "Esquive"):
         if nom in f.get("actions", {}):
             options.append((nom, *f["actions"][nom]))
         elif nom in f.get("competences", {}) and (nom == "Esquive" or f.get("bouclier")):
             options.append((nom, f.get("derivees", {}).get(NATURELLES[nom], 10), f["competences"][nom]))
+    return options
+
+
+def cible(f):
+    """Protection, endurance et meilleure défense de la cible."""
+    options = defenses(f)
     r = ["--protection", str((f.get("armure") or {}).get("points", 0))]
     if options:
         nom, carac, n = max(options, key=lambda o: chances(o[1], o[2]))
@@ -373,6 +381,136 @@ def cible(f):
 
 def perte(r):
     return r.get("perte_endurance", 0)
+
+
+# ---------- Règles appliquées d'elles-mêmes (outils/tactique.py) ----------
+ALLONGE = 3            # une cible à 2 ou 3 m se rejoint sans rien perdre
+_DEMI = {"resume": "demi-surprise : ses jets demandent une significative, +1 aux dommages subis ; deux causes, surprise totale",
+         "surprise": True, "options": ["--attaquant-demi-surpris"], "options_tests": ["--significative"]}
+ETATS = {
+    "Sonné": _DEMI, "À terre": _DEMI, "Déséquilibré": _DEMI, "Demi-surprise": _DEMI,
+    "Évanoui": {"interdit": "il est évanoui.", "resume": "surprise totale", "surprise_totale": True},
+    "Endormi": {"interdit": "il dort.", "resume": "surprise totale", "surprise_totale": True},
+    "Ligoté": {"interdit": "il est ligoté.", "resume": "surprise totale", "surprise_totale": True},
+    "En charge": {"note": "ni esquive ni initiative choisie jusqu'à la fin du round"},
+}
+CAS = {
+    "de dos": {"surprise": True}, "demi-surprise": {"surprise": True}, "surprise totale": {"surprise_totale": True},
+    "charge": {"options": ["--charge"], "effet": ("En charge", 1)}, "feinte": {"options": ["--feinte"]},
+    "cible active": {"attaque": {"distance": -3}}, "cible en mouvement": {"attaque": {"distance": -4}}, "cible en zigzag": {"attaque": {"distance": -5}},
+    "cible immobile": {"immobile": True},
+    "taille ogre": {"attaque": {"distance": 2}}, "taille chien": {"attaque": {"distance": -2}},
+    "taille chat": {"attaque": {"distance": -4}}, "taille souris": {"attaque": {"distance": -8}},
+}
+ACTIONS = ("Une action par round : attaquer, ou se déplacer (12 m, 24 m en courant), pas les deux. Une cible à 2 ou 3 m se rejoint sans rien perdre.",
+           "Défense : une parade par arme ou bouclier, une seule esquive par round. Une arme qui a paré n'attaque plus.",
+           "En mêlée, l'attaquant choisit sa difficulté, de 0 à -10 ; le défenseur subit la même. Tirer sur une cible qui bouge : --cas \"cible en mouvement\".")
+PORTEES = {"arc": (10, 20, 50), "arbalete": (15, 30, 70), "fronde": (8, 15, 25), "dague de jet": (3, 8, 15), "javelot": (6, 12, 20), "fouet": (2, 2, 2)}
+PROJECTILES = {"Arc": -5, "Arbalète": -5, "Fronde": -4, "Dague de jet": -2, "Hache de jet": -2, "Javelot": -2, "Fouet": 0}
+BOUCLIERS = {"leger": -3, "moyen": 0, "lourd": 3}
+
+
+def genre(a, distance=None):
+    g = a.get("genre") or NATURELLES.get(a.get("competence", ""), "melee")
+    return "distance" if g in ("tir", "lancer", "distance") else "melee"
+
+
+def munitions(ctx):
+    voulu = ctx.arme.get("munitions") or {"Arc": "Flèches", "Arbalète": "Carreaux", "Fronde": "Pierres"}.get(ctx.arme.get("competence"))
+    trouve = next((c for c in ctx.acteur.get("compteurs", {}) if voulu and plat(c).startswith(plat(voulu)[:5])), None)
+    return (trouve, None) if trouve else None
+
+
+def adversaire(f, a):
+    """Difficulté d'attaque d'un adversaire ordinaire, quand l'outil joue son tour."""
+    return ["--difficulte", "-3"] if genre(a) == "melee" else []
+
+
+def deja(ctx, x):
+    """Avec quoi ce combattant s'est déjà défendu ce round."""
+    d = (x or {}).get("defenses") or {}
+    return d.get("noms", []) if ctx.k and d.get("round") == ctx.k.d["round"] and ctx.k.d["round"] else []
+
+
+def situation(ctx):
+    """Portées, défense possible, une action et une esquive par round."""
+    r, a = [], ctx.arme
+    dites = [n for n, _ in ctx.situations_dites()]
+    if ctx.x and ctx.k.d["round"]:
+        pas = ctx.k.parcouru(ctx.x)["cases"] * ctx.k.reglage.case if ctx.k.reglage.cases else 0
+        if pas > ALLONGE and "charge" not in dites:
+            raise Erreur(f"{ctx.x['nom']} s'est déplacé de {pas:g} m ce round : pas d'attaque dans le même round, sauf --cas charge. Pas de jet.")
+        if a and a["nom"] in deja(ctx, ctx.x) and "--hors-tour" not in ctx.argv:
+            raise Erreur(f"{ctx.x['nom']} a paré avec {a['nom']} ce round : elle n'attaque plus. Autre arme, ou round suivant. Pas de jet.")
+    distance = ctx.genre == "distance"
+    if distance and a and ctx.distance is not None:
+        notees = metres(a, r"port[ée]es?\s+(\d[\d\s,.etm]*m)")
+        bornes = a.get("portees") or (notees if len(notees) == 3 else next((v for n, v in PORTEES.items() if plat(a["nom"]).startswith(n)), None))
+        if bornes:
+            if ctx.distance > bornes[2]:
+                raise Erreur(f"Hors de portée : {a['nom']} porte à {bornes[2]:g} m au plus, la cible est à {ctx.distance:g} m. Pas de jet.")
+            if n := 0 if ctx.distance <= bornes[0] else -3 if ctx.distance <= bornes[1] else -5:
+                r.append(("moi", "Portée moyenne" if n == -3 else "Portée extrême", {"attaque": n}))
+    if ctx.cible is None:
+        return r
+    # La défense : celle que le MJ a écrite, sinon la meilleure encore disponible.
+    ecrite = ctx.argv[ctx.argv.index("--b") + 1] if "--b" in ctx.argv[:-1] else None
+    prises, fleche = deja(ctx, ctx.y), distance and a and a.get("competence") in ("Arc", "Arbalète")
+    en_charge = any(n == "En charge" for n, _ in etats(ctx.jeu, ctx.y))
+    if ecrite:
+        nom = ecrite.split(":")[0]
+        if nom in prises:
+            raise Erreur(f"{ctx.y['nom']} s'est déjà défendu avec {nom} ce round : une seule fois chacune. Autre défense, ou --sans-defense. Pas de jet.")
+        if "esquive" in plat(nom) and (fleche or en_charge):
+            raise Erreur(("Une flèche ne s'esquive pas : --b Bouclier" if fleche else "Pas d'esquive pendant une charge : --b avec une arme") + ", ou --sans-defense. Pas de jet.")
+    else:
+        libres = [o for o in defenses(ctx.cible) if o[0] not in prises and not (o[0] == "Esquive" and (fleche or en_charge))]
+        if not libres:
+            return [*r, ("moi", "Plus de défense", {"options": ["--sans-defense"], "note": "la cible n'a plus de défense connue ce round ; une arme libre peut encore parer avec --b"})]
+        nom, carac, n = max(libres, key=lambda o: chances(o[1], o[2]))
+        r.append(("moi", "Défense", {"options": ["--b", f"{nom}:{carac}{signe(n)}"]}))
+    if en_charge:
+        r.append(("moi", "Charge", {"defense": -4}))
+    if distance and a and "--difficulte-b" not in ctx.argv:
+        d = PROJECTILES.get(a.get("competence"), -2) + (0 if "cible immobile" in dites else -3)
+        if plat(nom) == "bouclier":
+            b = ctx.cible.get("bouclier")
+            d += next((v for n, v in BOUCLIERS.items() if n in plat(b.get("nom") if isinstance(b, dict) else b)), 0)
+        r.append(("moi", "Projectile", {"options": ["--difficulte-b", str(d)]}))
+    return r
+
+
+def cible_affaiblie(ctx, regles):
+    """Une cause de demi-surprise, ou deux : surprise totale."""
+    toutes = [*regles, *(v for n, v in ctx.situations_dites() if not ctx.ecarte(n))]
+    n = sum(bool(x.get("surprise")) for x in toutes)
+    if n >= 2 or any(x.get("surprise_totale") for x in toutes):
+        return ["--surprise"]
+    return ["--demi-surprise"] if n else []
+
+
+def couts(a, r):
+    """Points de rêve d'un sort."""
+    return {"reve": r["cout"]} if a.commande == "sort" and r and r.get("cout") else {}
+
+
+def consequences(ctx, f, r):
+    """Points de vie, blessure et choc de la cible ; défense dépensée pour ce round."""
+    textes, effets, d = [], [], r.get("defense")
+    if d and ctx.k.d["round"] and d["rang"] != 5:
+        ctx.y["defenses"] = {"round": ctx.k.d["round"], "noms": [*deja(ctx, ctx.y), d["nom"].rpartition(", ")[2]]}
+    if not r.get("touche"):
+        return textes, effets
+    if r["perte_vie"] and (f.get("vie") or {}).get("max"):
+        ajuster(ctx.jeu, f, "vie", -r["perte_vie"])
+        textes.append(f"Reporté : -{r['perte_vie']} point(s) de vie, reste {f['vie']['actuels']}/{f['vie']['max']}"
+                      + (f", {f['vie']['en_dessous']} sous zéro" if f["vie"].get("en_dessous") else "") + ".")
+    if r["blessure"] in GRAVITES and f.get("vie"):
+        f.setdefault("blessures", []).append({"gravite": r["blessure"]})
+        textes.append(f"Blessure {r['blessure']} notée sur la fiche. Ne pas la refaire ; ajouter seulement son « lieu » si elle compte.")
+    if r["encaissement"].get("sonne"):
+        effets.append(("Sonné", 2))
+    return textes, effets
 
 
 # ---------- Jets ----------
@@ -549,14 +687,14 @@ def faire_attaque(a):
     else:
         texte += " Sans défense."
     # Dommages
-    dom = a.dom + 5 * force
+    dom = a.dom + 5 * force + sum(v for _, v in getattr(a, "mod_degats", []))
     if melee:
         dom += 10 * a.surprise + a.demi_surprise + 2 * a.charge + a.feinte
     re_, t = encaisser(dom, a.protection, a.non_mortel or a.retenu, a.endurance)
     r |= {"touche": True, "encaissement": re_, "perte_endurance": re_["perte_endurance"], "perte_vie": re_["perte_vie"], "blessure": re_["blessure"]}
     texte += f"\n{a.nom_b} touché. {t}"
     if re_["perte_vie"] or re_["blessure"] != "contusion":
-        texte += "\nÀ reporter soi-même :" + (f" vie -{re_['perte_vie']} ;" if re_["perte_vie"] else "") + (f" blessure {re_['blessure']}." if re_["blessure"] != "contusion" else "")
+        r["a_reporter"] = "À reporter soi-même :" + (f" vie -{re_['perte_vie']} ;" if re_["perte_vie"] else "") + (f" blessure {re_['blessure']}." if re_["blessure"] != "contusion" else "")
     if ra.get("experience"):
         texte += f"\nExpérience de l'attaquant : {ra['experience']} point(s), la plus grosse moitié dans l'arme."
     return r, texte
@@ -686,6 +824,7 @@ def commandes(sp, commun):
     deux(s, False)
     s.add_argument("--genre", choices=["melee", "tir", "lancer"], default="melee")
     s.add_argument("--dom", type=int, default=0, help="arme et bonus personnel")
+    s.add_argument("--mod-degats", type=score, action="append", default=[], help="lame enchantée:2 (répétable)")
     s.add_argument("--protection", type=int, default=0)
     s.add_argument("--endurance", type=positif, help="points actuels de la cible")
     s.add_argument("--option", choices=["force", "finesse", "rapidite"], default="force", help="sur une particulière")

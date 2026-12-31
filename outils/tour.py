@@ -11,11 +11,12 @@
           --objectif "Trouver la clef" "en cours"                  ajoute un objectif ou change son état : en cours, atteint, perdu
           --lieu "Le ruisseau"                                      où l'on est, si le lieu n'a pas de fiche (sinon : lieu.py aller)
           --presents tobie,anselme                                 PNJ dans la scène ; "" si le PJ est seul
-          --temps 10min                                            temps écoulé (10min, 3h, 1j6h)
+          --temps 10min                                            temps écoulé (10min, 3h, 1j6h) ; inutile en combat
 
 Tout est facultatif, dans n'importe quel ordre. Finit par le contrôle de memoire.py : traiter ce qu'il signale.
 """
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -26,6 +27,7 @@ from fiche import noter
 
 sys.path.append(str(Path(__file__).resolve().parent.parent / "site"))
 ETATS = ("en cours", "atteint", "perdu")
+CHIFFRES = re.compile(r"\bd\d+\b|\d+ contre\b|\d+/\d+")   # jets et jauges : pour --note
 
 
 def sujets(texte):
@@ -114,6 +116,8 @@ def principal(argv=None):
     for m in enregistrer(c, a.scene, a.journal, a.fait, a.fait_cache, a.note, a.objectif, a.presents, a.temps, a.objet, a.etat_objet, a.lieu):
         print(">>", m)
     print("Enregistré.", f"Il est maintenant : {temps.presenter(c)['texte']}." if a.temps else "")
+    if any(CHIFFRES.search(x) for x in (a.scene or "", *a.journal, *(t for t, _ in a.fait))):
+        print("- Des chiffres de règles sont affichés au joueur (scène, journal ou fait) : écrire ce que le PJ perçoit, et les chiffres dans --note.")
     # Un combat ouvert est normal en cours de partie.
     for x in memoire.controler(c):
         if not x.startswith("Combat encore ouvert"):

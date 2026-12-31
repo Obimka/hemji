@@ -439,8 +439,8 @@ async function systemeSubagent(consignes) {
 function pourModele({ rappel, point, pointRate, session, depassee, archivee, campagne, titre, panne, alerte, mesure, ...m }) {
   if (rappel || point) return { ...m, content: [point && `<point>\n${point}\n</point>`, m.content, rappel && `<rappel>\n${rappel}\n</rappel>`].filter(Boolean).join("\n\n") };
   // Le modèle imite ses réponses passées : une seule réplique sans « [Nom] » et il cesse d'écrire qui parle.
-  if (m.role === "assistant" && m.content) return { ...m, content: m.content.replace(/^([ \t]*[—–][ \t]*)(?![ \t]*\**\[)(.*)$/gm,
-    (_, tiret, suite) => `${tiret}[${glossaire.get(parleurDevine(`— ${suite.replace(/\*/g, "")}`)?.cle)?.titre || "Quelqu'un"}] ${suite}`) };
+  if (m.role === "assistant" && m.content) return { ...m, content: m.content.replace(/^[ \t]*«[ \u00a0\u202f]*([^»\n]+?)[ \u00a0\u202f]*»(.*)$/gm, "— $1$2")
+    .replace(/^([ \t]*[—–][ \t]*)(?![ \t]*\**\[)(.*)$/gm, (_, tiret, suite) => `${tiret}[${glossaire.get(parleurDevine(`— ${suite.replace(/\*/g, "")}`)?.cle)?.titre || "Quelqu'un"}] ${suite}`) };
   return m;
 }
 async function rappeler(texte, signal) {
@@ -473,6 +473,8 @@ const LONGUEUR = "Longueur : 100 à 180 mots, 250 pour une ouverture de chapitre
   "Paroles des PNJ, en tout : 50 mots au plus, même si le joueur les interroge. Deux exceptions : un PNJ connu pour être bavard (100 mots), " +
   "et celui qui livre enfin beaucoup d'important au PJ (150 mots). Un taciturne ou un méfiant : dix mots. " +
   "Si le PJ pose une question, le PNJ y répond de vive voix, sans tout dire. " +
+  "Chaque réplique dans son paragraphe, tiret puis nom entre crochets, jamais de guillemets : « — [Frère Anselme] Qui va là ? » ; " +
+  "« — [Homme masqué] » ou « — [Une voix] » si le PJ ignore qui parle. " +
   "Ce que tente le PJ se lance sans --secret : le joueur voit rouler ses dés. Après un jet public : une ligne « > **Jet** : … » avec le détail et le résultat, puis le récit, sans chiffres.";
 // Les vieilles sorties d'outils sont raccourcies pour le modèle, qui peut relancer l'outil ; la conversation gardée reste
 // entière. La limite avance par pas : la changer à chaque message ferait relire toute la conversation au prix fort.

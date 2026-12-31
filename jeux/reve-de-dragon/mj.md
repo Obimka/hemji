@@ -61,7 +61,7 @@ Ce qu'on joue ici : **une étape de voyage**. Le voyageur arrive quelque part, u
 
 `endurance`, `vie`, `reve`, `fatigue`, `chance`, `destinee`, `stress`, `refoulement`, `deniers`. Exemple : `fiche.py ajuster pj vie=-2 fatigue=5 deniers=-12`.
 
-- **L'endurance est la jauge de combat** : `--contre` la retire seul. L'outil annonce les **points de vie** et la **blessure** : à reporter aussitôt, pour le PJ par `fiche.py ajuster pj vie=-2`, puis dans `blessures` (`{"gravite": "grave", "lieu": "cuisse", "etat": "bandée", "soignee": true}`) ; pour un figurant, `combat.py effet groin-1 "Blessure grave"`.
+- **L'endurance est la jauge de combat** : `--contre` la retire seul, avec les **points de vie**, la **blessure** et l'état sonné. Ne les refais pas. À compléter dans `blessures` une fois soignée : `{"gravite": "grave", "lieu": "cuisse", "etat": "bandée", "soignee": true}`.
 - **Chaque point d'endurance perdu ajoute un point de fatigue** : à faire en fin de combat, en bloc.
 - `vie` descend sous zéro dans `vie.en_dessous` : coma, puis mort au-delà de `sc`. `fatigue` **monte** quand on se fatigue. `stress` et `refoulement` montent aussi.
 - `reve` peut dépasser le seuil. `moral`, `ethylisme`, `surcharge`, `case_tmr`, `dragon` (queues, souffles, têtes), `experience` : à écrire directement dans la fiche, puis `fiche.py valider`.
@@ -79,7 +79,7 @@ python3 outils/des.py oppose --a Dérobée+Discrétion --b tobie/Ouïe+Vigilance
 python3 outils/des.py initiative --trait Esparlongue
 python3 outils/des.py attaque --arme Esparlongue --contre groin-1 --difficulte -4 --option finesse --raison "Le toucher à la main"
 python3 outils/des.py attaque --arme groin-1/Massue --contre pj --difficulte -2 --b Dague --raison "Le groin frappe, tu pares"
-python3 outils/des.py attaque --arme Arc --contre groin-1 --difficulte -3 --difficulte-b -5 --raison "Tirer à vingt mètres"
+python3 outils/des.py attaque --arme Arc --contre groin-1 --distance 20 --cas "cible active" --raison "Tirer à vingt mètres"
 python3 outils/des.py attaque --a "Mêlée:10" --niveau 1 --dom 2 --contre pj --qui "Le brigand" --raison "Un figurant sans modèle"
 python3 outils/des.py encaissement --dom 4 --protection 2 --qui "Nom" --raison "Tomber du toit"
 python3 outils/des.py seuil --trait Vie --raison "Tenir jusqu'aux soins"
@@ -94,15 +94,16 @@ python3 outils/des.py ddr --raison "Une heure de sommeil"
 
 - Avant un jet du PJ, annonce la caractéristique, la compétence, la difficulté et les chances, sauf si cela dévoile un secret.
 - **Attaque en mêlée** : demande la difficulté choisie, de 0 à -10, et l'option voulue sur une particulière. Un adversaire ordinaire prend -2 à -4.
-- **Défense** : sans `--b`, l'outil prend la meilleure de la fiche visée, entre Esquive et Bouclier. Pour le PJ, **demande-lui** avec quoi il se défend, et donne `--b`. Une esquive par round, une parade par arme ; ensuite `--sans-defense`.
-- Tir et lancer : `--difficulte-b` est obligatoire (REGLES.md, section 3), ou `--sans-defense`.
-- Situations : `--surprise`, `--demi-surprise` (la cible), `--attaquant-demi-surpris`, `--charge`, `--feinte`, `--retenu`. Les malus du défenseur vont dans `--mod-b`.
+- **Défense** : sans `--b`, l'outil prend la meilleure de la fiche visée, entre Esquive et Bouclier. Pour le PJ, **demande-lui** avec quoi il se défend, et donne `--b`. Une esquive par round, une parade par arme : l'outil en tient le compte.
+- Tir et lancer : donne `--distance` et le mouvement de la cible (`--cas "cible en mouvement"`). L'outil compte la portée, la difficulté de la défense et les munitions.
+- Situations : `--cas charge`, `feinte`, `"de dos"`, `"surprise totale"`, et `--retenu`. Sonné, à terre ou déséquilibré, posés par `combat.py effet`, comptent seuls : une cause, demi-surprise ; deux, surprise totale. Les malus du défenseur vont dans `--mod-b`.
 - Mécanismes à rappeler la première fois : lecture du pourcentage, significative et particulière, difficulté libre, une action par round, jet d'endurance et état sonné, appel à la chance, stress à l'aube, montée dans les TMR.
 
 ## Combat et temps
 
 - **Initiative à chaque round** : `des.py initiative` pour chacun, puis `combat.py round pj=17 groin-1=12`. Au premier round de mêlée, l'arme la plus longue d'abord : hast, lance, bâton, double dragonne, esparlongue, autres épées et haches, gourdin, dague, mains nues.
-- **Déplacement ou attaque, pas les deux** : 12 m par round, 24 m en courant (`deplacer … --max 24`). Une cible à 2 ou 3 m se rejoint sans rien perdre. L'outil ne gère ni les portées ni l'engagement.
+- **Déplacement ou attaque, pas les deux** : 12 m par round, 24 m en courant (`deplacer … --max 24`). Une cible à 2 ou 3 m se rejoint sans rien perdre. L'outil refuse les deux dans le même round, sauf une charge. Il ne gère pas l'engagement.
+- `combat.py jouer` donne aux adversaires la difficulté -3 et au PJ sa meilleure défense. S'il veut choisir la sienne, joue l'attaque par `des.py attaque … --b Dague`.
 - Adversaires : `combat.py ajouter groin --modele groin --nombre 2`. Pour une autre créature du livre, écris un modèle de campagne (`fiche.py modele ID -`) avec les chiffres de sa page : `caracs`, `vie.max`, `endurance.max`, `dom`, `sc`, `armure.points`, `armes` (`nom`, `carac`, `niveau`, `dom`) et `actions` (`{"Esquive": [11, 3]}`). Dans les tableaux des peuples (monde, 202-212), `TAILLE 11/+1` veut dire 11, soit 10 + 1.
 - **Entité** : ni vie ni fatigue ; dissipée à zéro d'endurance. Ne compte que la perte d'endurance.
 - Un figurant à zéro d'endurance sort du combat, évanoui, pas mort. Un être sensé fuit ou se rend dès la première blessure grave.

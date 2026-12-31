@@ -3,6 +3,10 @@
 
   fiche.py ajuster QUI JAUGE=N…  exemple : ajuster pj sante=-3
   fiche.py compteur QUI NOM N    munitions, charges… : 6/6 fixe, -1 dépense, +2 ajoute
+  fiche.py bonus QUI "Tir à bout portant" toucher=1 degats=1 [--arme Arc] [--genre distance] [--distance-max 9]
+                                 [--contre gobelin,orque] [--avantage] [--au-choix] [--options "--sournoise 1d6"]
+                                 don ou pouvoir que des.py ajoute seul quand ses conditions sont remplies ;
+                                 --au-choix : seulement avec --cas "Nom" ; --retirer pour l'ôter
   fiche.py etat QUI
   fiche.py modeles               fiches types du jeu et de la campagne : des points de départ, pas une limite
   fiche.py modele ID FICHIER     ajoute à la campagne une fiche type ({"nom", "source", "fiche"} en JSON ; - : entrée standard)
@@ -18,6 +22,7 @@ import argparse
 import copy
 import json
 import re
+import shlex
 import shutil
 import sys
 from pathlib import Path
@@ -166,6 +171,22 @@ def compter(f, nom, valeur):
     x["reste"] = min(x["max"], x["reste"] + int(valeur))
 
 
+def poser_bonus(f, nom, valeurs, conditions, options=None):
+    """Bonus conditionnel d'une fiche, lu par tactique.py. Remplace celui du même nom."""
+    b = {"nom": nom}
+    for cle, v in valeurs:
+        if cle not in ("toucher", "degats") or not re.fullmatch(r"[+-]?\d+", v):
+            raise Erreur("Valeurs attendues : toucher=1 degats=2.")
+        b[cle] = int(v)
+    if options:
+        b["options"] = shlex.split(options)
+    if len(b) == 1:
+        raise Erreur("Dire ce que donne ce bonus : toucher=1, degats=2 ou --options.")
+    if si := {k: v for k, v in conditions.items() if v}:
+        b["si"] = si
+    f["bonus"] = [x for x in f.get("bonus", []) if x["nom"] != nom] + [b]
+
+
 def noter(c, dossier, texte):
     """Ajoute au journal d'un scénario, daté dans l'univers si le temps est suivi."""
     from temps import presenter
@@ -250,6 +271,18 @@ def principal():
     s.add_argument("qui")
     s.add_argument("nom")
     s.add_argument("valeur")
+    s = sp.add_parser("bonus")
+    s.add_argument("qui")
+    s.add_argument("nom")
+    s.add_argument("valeurs", nargs="*", metavar="toucher=N degats=N")
+    s.add_argument("--arme")
+    s.add_argument("--genre", choices=["melee", "distance"])
+    s.add_argument("--distance-max", type=float)
+    s.add_argument("--contre", help="natures de cible, séparées par des virgules")
+    s.add_argument("--avantage", action="store_true", help="cible qui se défend mal : prise en tenaille, au dépourvu…")
+    s.add_argument("--au-choix", action="store_true")
+    s.add_argument("--options", help="arguments à ajouter à des.py")
+    s.add_argument("--retirer", action="store_true")
     sp.add_parser("modeles")
     s = sp.add_parser("creer")
     s.add_argument("qui")
@@ -280,6 +313,18 @@ def principal():
         compter(f, a.nom, a.valeur)
         ecrire_json(chemin, f)
         print(f"{f['nom']}, {a.nom} : {f['compteurs'][a.nom]['reste']}/{f['compteurs'][a.nom]['max']}")
+    elif a.cmd == "bonus":
+        chemin, f = c.charger_fiche(a.qui)
+        if a.retirer:
+            if not any(b["nom"] == a.nom for b in f.get("bonus", [])):
+                raise Erreur(f"Pas de bonus « {a.nom} ». Présents : {', '.join(b['nom'] for b in f.get('bonus', [])) or 'aucun'}.")
+            f["bonus"] = [b for b in f["bonus"] if b["nom"] != a.nom]
+        else:
+            poser_bonus(f, a.nom, paires(a.valeurs), {
+                "arme": a.arme, "genre": a.genre, "distance_max": a.distance_max, "avantage": a.avantage, "au_choix": a.au_choix,
+                "contre": [x.strip() for x in (a.contre or "").split(",") if x.strip()]}, a.options)
+        ecrire_json(chemin, f)
+        print(f"{f['nom']} : {', '.join(b['nom'] for b in f['bonus']) or 'aucun bonus'}")
     elif a.cmd == "modeles":
         for ident, m in modeles(c).items():
             print(f"{ident} : {m['nom']} ({m.get('source', 'sans source')})")

@@ -10,27 +10,39 @@ Valeurs lues sur la fiche : un trait sans chiffre est cherché sur la fiche du P
                                             dommages retirés dans le combat en cours
 Une valeur donnée dans la commande l'emporte toujours sur la fiche.
 
-Options communes : --qui NOM, --raison TEXTE, --secret (dés cachés au joueur, qui apprend seulement que Hemji a lancé), --json.
+Le MJ décrit, l'outil applique : états des combattants (combat.py effet), bonus de la fiche (fiche.py bonus), portée, munitions.
+  --distance 12        en unités du jeu ; inutile avec un plan en cases        --cas "à couvert"   situation prévue par le jeu
+  --nature gobelin     nature de la cible, si sa fiche ne la dit pas           --au-contact garde-1  ennemi au contact de qui agit, sans plan
+  --depense pp=2       compteur ou jauge à payer ; les munitions partent seules
+  --prevoir            ne lance rien : montre ce que l'outil appliquera, pour l'annoncer au joueur avant son jet
+  --assume             agir malgré le risque annoncé                           --sans "à terre"    ne pas appliquer cette règle
+
+Options communes : --qui NOM, --raison TEXTE, --secret (dés cachés au joueur, qui apprend seulement que Hemji a lancé), --json,
+--hors-tour REGLE (attaque permise en dehors de son tour : riposte, attaque d'opportunité…).
 des.py montrer : rend public le dernier jet secret, sans le relancer.
 Les jets s'enregistrent dans le scénario en cours : visibles sur le site, sauf les jets secrets.
 """
 import argparse
+import copy
 import json
 import re
+import shlex
 import sys
 
-from commun import Campagne, Erreur, de, id_active, jeu_courant, maintenant
+import tactique
+from commun import Campagne, Erreur, de, id_active, jeu_courant, maintenant, trouver_nom
 
 
 TRAITS = ("--bonus", "--trait", "--a", "--b")   # options dont la valeur peut venir d'une fiche
 
 
 def completer(jeu, argv):
-    """Remplace ce qui est à lire sur les fiches. Renvoie (arguments, cible touchée ou None)."""
+    """Remplace ce qui est à lire sur les fiches et applique les règles du jeu. Renvoie (arguments, cible touchée ou None, contexte)."""
     import combat
     argv = list(argv)
     if not argv or argv[0] not in getattr(jeu.module, "COMMANDES_FICHE", ()):
-        return argv, None
+        return argv, None, None
+    ecrit = list(argv)
     c = Campagne("active") if id_active() else None
 
     def fiche(qui):
@@ -66,22 +78,53 @@ def completer(jeu, argv):
         del argv[i:i + 2]
         return valeur
 
+    def tous(option):
+        valeurs = []
+        while (v := prendre(option)) is not None:
+            valeurs.append(v)
+        return valeurs
+
     def separer(texte):
         qui, _, nom = texte.rpartition("/")
         return qui or "pj", nom
+
+    try:
+        k = combat.Combat(c) if c else None
+    except Erreur:   # aucun combat
+        k = None
+    ctx = tactique.Contexte(jeu, k, argv[0])
+    ctx.cas, ctx.sans, ctx.espece, ctx.au_contact = tous("--cas"), tous("--sans"), prendre("--nature"), tous("--au-contact")
+    depenses, distance = tous("--depense"), prendre("--distance")
+    if distance is not None:
+        if not re.fullmatch(r"\d+([.,]\d+)?", distance):
+            raise Erreur("--distance : un nombre, par exemple 9 ou 1.5.")
+        ctx.distance_dite = float(distance.replace(",", "."))
+    if "--assume" in argv:
+        argv.remove("--assume")
+        ctx.assume = True
+    for ident in ctx.au_contact:
+        if not ctx.combattant(ident):
+            raise Erreur(f"--au-contact {ident} : pas dans le combat.")
 
     lus, ajouts = {}, []      # ajouts : placés avant ce que le MJ a écrit, qui l'emporte
     arme, contre = prendre("--arme"), prendre("--contre")
     if arme:
         qui, nom = separer(arme)
         f = fiche(qui)
+        jeu.appeler("verifier_arme", f, nom, argv)   # avant de lancer : un bonus oublié ne se rattrape pas
         ajouts += jeu.appeler("arme", f, nom) or []
         lus["--bonus" if "--bonus" in ajouts else "--a"] = f
+        ctx.acteur_id, armes = qui, {a["nom"]: a for a in f.get("armes", []) if a.get("nom")}
+        ctx.arme = armes[trouver_nom(list(armes), nom)] if armes else None
     for i, x in enumerate(argv[:-1]):
         # Avec un chiffre (« 8 », « 3+ », « Discrétion:8 »), rien à chercher.
         if x in TRAITS and not re.search(r"(^|:)[+-]?\d+\+?$", argv[i + 1]):
             qui, nom = separer(argv[i + 1])
             lus[x] = fiche(qui)
+            if x != "--b":
+                ctx.acteur_id = qui
+            else:
+                ctx.cible_id = qui
             nom, valeur = jeu.appeler("valeur", lus[x], nom)
             argv[i + 1] = f"{nom}:{valeur}"
     acteur = next((lus[x] for x in TRAITS[:3] if x in lus), None)
@@ -95,13 +138,116 @@ def completer(jeu, argv):
                 ajouts += [option, public(lus[x], option)]
     cible = None
     if contre:
-        cible = combat.Combat(c or Campagne("active"))
+        cible = k or combat.Combat(c or Campagne("active"))
         x = cible.trouver(contre)
-        ajouts += jeu.appeler("cible", cible.fiche(x)[1], defaut=[])
+        ctx.cible_id, ctx.cible = contre, cible.fiche(x)[1]
+        ajouts += jeu.appeler("cible", ctx.cible, defaut=[])
         if argv[0] in getattr(jeu.module, "COMMANDES_DEUX", ()) and "--nom-b" not in argv and "--nom-b" not in ajouts:
             ajouts += ["--nom-b", x["nom"]]
         cible = (cible, contre)
-    return [argv[0], *ajouts, *argv[1:]], cible
+    if not ctx.acteur_id and k:
+        ctx.acteur_id = attaquant(ecrit, k.d["combattants"])
+    ctx.acteur = acteur or (k.fiche(ctx.combattant(ctx.acteur_id))[1] if ctx.acteur_id and ctx.combattant(ctx.acteur_id) else None)
+    ctx.x, ctx.y, ctx.argv, ctx.options = ctx.combattant(ctx.acteur_id), ctx.combattant(ctx.cible_id), argv, ajouts
+    ajouts += ctx.appliquer()
+    ctx.prevoir(depenses)
+    return [argv[0], *ajouts, *argv[1:]], cible, ctx
+
+
+def attaquant(argv, combattants):
+    """Identifiant de celui qui attaque, d'après la commande ; None si elle ne le dit pas."""
+    options = dict(zip(argv, argv[1:]))
+    for x in ("--arme", *TRAITS[:3]):
+        if x in options and (x == "--arme" or not re.search(r"(^|:)[+-]?\d+\+?$", options[x])):
+            return options[x].rpartition("/")[0] or "pj"
+    nom = (options.get("--qui") or options.get("--nom-a") or "").casefold()
+    memes = [x["id"] for x in combattants if nom and x["nom"].casefold() == nom]
+    return memes[0] if len(memes) == 1 else None
+
+
+def riposter(ctx):
+    """Joue les ripostes que l'action provoque, avant elle. Renvoie faux si celui qui agit n'est plus en état de le faire."""
+    import combat
+    regle, qui = ctx.risque
+    noms = ", ".join(ctx.combattant(i)["nom"] for i in qui)
+    if ctx.acteur_id == "pj" and not ctx.assume:
+        raise Erreur(f"Pas encore lancé. Cette action provoque une riposte ({regle}) de : {noms}. Prévenir le joueur ; s'il maintient, "
+                     "relancer la même commande avec --assume : l'outil jouera la riposte d'abord.")
+    for ident in qui:
+        k = combat.Combat(Campagne("active"))
+        x = k.trouver(ident)
+        a = tactique.arme_de(ctx.jeu, k.fiche(x)[1], "melee")
+        commande = ["attaque", "--arme", f"{ident}/{a['nom']}", "--contre", ctx.acteur_id, "--hors-tour", regle, "--raison", regle[0].upper() + regle[1:]]
+        if ident == "pj":
+            print(f"{x['nom']} a droit à une riposte ({regle}), si son arme de mêlée est en main. La proposer au joueur : "
+                  f"des.py {' '.join(json.dumps(m, ensure_ascii=False) if ' ' in m else m for m in commande)}")
+            continue
+        try:
+            principal(commande)
+        except Erreur as e:
+            print(f"Riposte de {x['nom']} à jouer à la main : {e}")
+        k = combat.Combat(Campagne("active"))
+        k.trouver(ident)["riposte"] = k.d["round"]
+        k.enregistrer()
+        moi = k.trouver(ctx.acteur_id)
+        if moi["sorti"] or k.vie(moi)[0] == 0:
+            print(f"{moi['nom']} est hors de combat : son action n'a pas lieu.")
+            return False
+    return True
+
+
+def reporter(ctx, c, a, resultat, cible):
+    """Écrit les suites du jet : munitions, dépenses, blessures, états. Renvoie les lignes à dire au MJ."""
+    jeu, lignes = ctx.jeu, []
+    if ctx.acteur_id and ctx.acteur is not None:
+        couts = [*ctx.depenses, *(jeu.appeler("couts", a, resultat, defaut={}) or {}).items()]
+        if couts:
+            def payer(f):
+                for nom, x in ctx.acteur.get("compteurs", {}).items():   # chargeur compté pour la première fois
+                    f.setdefault("compteurs", {}).setdefault(nom, dict(x))
+                return ctx.payer(f, couts)
+            lignes.append("Décompté : " + ", ".join(ctx.ecrire(c, ctx.acteur_id, payer)) + ". Ne pas le refaire.")
+    if ctx.x and a.commande == "attaque":
+        ctx.x["arme_genre"] = ctx.genre
+        if not a.hors_tour:
+            avant = ctx.x.get("attaques") or {}
+            n = avant.get("n", 0) + 1 if avant.get("round") == ctx.k.d["round"] else 1
+            ctx.x["attaques"] = {"round": ctx.k.d["round"], "n": n}
+            if n > 1 and ctx.k.d["round"]:
+                lignes.append(f"Attaque n° {n} de {ctx.x['nom']} ce round : seulement si une règle le permet.")
+    for texte, rounds in ctx.effets:
+        if ctx.x:
+            ctx.k.effet(ctx.acteur_id, texte, rounds)
+            lignes.append(f"État posé : {ctx.x['nom']}, {texte}.")
+    if cible and ctx.y:
+        textes, effets = ctx.ecrire(c, ctx.cible_id, lambda f: jeu.appeler("consequences", ctx, f, resultat, defaut=([], [])))
+        lignes += textes
+        for texte, rounds in effets:
+            ctx.k.effet(ctx.cible_id, texte, rounds)
+            lignes.append(f"État posé : {ctx.y['nom']}, {texte}.")
+    elif resultat.get("a_reporter"):
+        lignes.append(resultat["a_reporter"])
+    if ctx.k:
+        ctx.k.enregistrer()
+    return lignes + [f"À appliquer : {n}" for n in ctx.notes]
+
+
+def prendre_tour(argv, a, cible, essai=False):
+    """Dans un combat, chacun attaque à son tour, une fois par round."""
+    if a.commande != "attaque" or a.hors_tour or not id_active():
+        return ""
+    import combat
+    try:
+        k = cible[0] if cible else combat.Combat(Campagne("active"))
+    except Erreur:   # aucun combat
+        return ""
+    qui = attaquant(argv, k.d["combattants"])
+    if essai:
+        k.d = copy.deepcopy(k.d)
+    message = k.prendre_tour(qui) if qui else ""
+    if qui and not essai:
+        k.enregistrer()
+    return message
 
 
 def faire_libre(a):
@@ -121,7 +267,15 @@ def analyseur(jeu):
     commun.add_argument("--qui", default="")
     commun.add_argument("--raison", default="")
     commun.add_argument("--secret", action="store_true", help="ne pas montrer au joueur")
+    commun.add_argument("--hors-tour", metavar="REGLE", help="attaque en dehors de son tour : la règle qui la permet")
     commun.add_argument("--json", action="store_true")
+    # Lues par completer() ; déclarées ici pour l'aide, et pour les commandes qui n'en tiennent pas compte.
+    for option, aide in (("--distance", "entre celui qui agit et sa cible"), ("--cas", "situation prévue par le jeu (répétable)"),
+                         ("--nature", "nature de la cible"), ("--au-contact", "ennemi au contact de celui qui agit (répétable)"),
+                         ("--depense", "NOM ou NOM=2 : compteur ou jauge (répétable)"), ("--sans", "règle à ne pas appliquer (répétable)")):
+        commun.add_argument(option, action="append", help=aide)
+    commun.add_argument("--prevoir", action="store_true", help="montrer les règles appliquées, sans lancer")
+    commun.add_argument("--assume", action="store_true", help="agir malgré la riposte annoncée")
     p = argparse.ArgumentParser(description=__doc__ + f"\nJeu : {jeu.manifeste['nom']}\n" + (getattr(jeu.module, "__doc__", "") or ""),
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = p.add_subparsers(dest="commande", required=True)
@@ -174,13 +328,32 @@ def montrer():
     print(f"Montré au joueur : {entree['texte']}")
 
 
-def principal(argv=None):
+def principal(argv=None, riposte=True):
     jeu = jeu_courant()
     argv = sys.argv[1:] if argv is None else argv
     if argv == ["montrer"]:
         return montrer()
-    argv, cible = completer(jeu, argv)
+    if prevoir := "--prevoir" in argv:
+        argv = [x for x in argv if x != "--prevoir"]
+    ecrit = argv
+    argv, cible, ctx = completer(jeu, argv)
     a = analyseur(jeu).parse_args(argv)
+    if prevoir:
+        print(f"Rien n'est lancé. Avec les règles : des.py {shlex.join(argv)}")
+        for x in ctx.notes if ctx else []:
+            print(f"À appliquer : {x}")
+        if ctx and ctx.depenses:
+            print("Sera décompté : " + ", ".join(f"{nom} -{n}" for nom, n in ctx.depenses))
+        if ctx and ctx.risque:
+            print(f"Risque : {ctx.risque[0]} de {', '.join(ctx.combattant(i)['nom'] for i in ctx.risque[1])}.")
+        return None
+    if ctx and ctx.acteur_id and ctx.acteur is not None:
+        ctx.payer(copy.deepcopy(ctx.acteur), [*ctx.depenses, *(jeu.appeler("couts", a, None, defaut={}) or {}).items()])
+    if riposte and ctx and ctx.risque:
+        # Vérifié avant la riposte, enregistré après : un tour refusé ne doit rien provoquer.
+        prendre_tour(ecrit, a, cible, essai=True)
+        return principal(ecrit, riposte=False) if riposter(ctx) else None
+    tour = prendre_tour(ecrit, a, cible)
     resultat, texte = a.f(a)
     # Description des dés pour le site, qui les fait rouler sans connaître le jeu.
     animation = resultat.pop("animation", None) or jeu.appeler("animation", a.commande, resultat)
@@ -204,13 +377,15 @@ def principal(argv=None):
             suite = f"Reporté : {qui} perd {perte}, reste {vie}/{maxi}. Ne pas le refaire avec « toucher »."
         else:
             suite = f"Rien à retirer à {qui}."
+    suites = [suite, *(reporter(ctx, Campagne("active"), a, resultat, cible) if ctx and id_active() else [])]
     if a.json:
         print(json.dumps(entree, ensure_ascii=False))
         return
     entete = " - ".join(x for x in (a.qui, a.raison) if x)
     print((f"[{entete}]\n" if entete else "") + texte)
-    if suite:
-        print(suite)
+    for x in (*suites, tour):
+        if x:
+            print(x)
     if annonce:
         print(f"{annonce}\nLe joueur ne sait rien d'autre : ne donne ni les chiffres ni la raison. "
               "S'il s'agit d'une action de son personnage : « des.py montrer », sans relancer.")

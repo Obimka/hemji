@@ -5,16 +5,18 @@
   sauvegarde --bonus Vigueur:6 --dd 14                    1 naturel : échec, 20 naturel : réussite
   oppose --a Perception:3 --b Discrétion:8 --nom-a X --nom-b Y    A doit DÉPASSER B
   attaque --bonus Rapière:4 --ca 15 --degats 1d6+2 [--critique 18-20x2] [--mod tenaille:2]
-          [--sournoise 1d6] [--rate 20] [--reduction 5]
+          [--mod-degats "bout portant:1"] [--sournoise 1d6] [--rate 20] [--reduction 5]
   manoeuvre --bonus Croc-en-jambe:2 --dmd 13
   initiative --bonus 6
   caracteristiques                                        six fois 4d6, on ôte le plus faible
 
 --mod se répète. --sournoise : dés en plus, jamais multipliés par un critique. --rate : camouflage, en %.
 """
+import math
 import re
 
 from commun import Erreur, de, positif, score, trouver_nom
+from tactique import metres, plat
 
 CARACS = ["force", "dexterite", "constitution", "intelligence", "sagesse", "charisme"]
 SAUVEGARDES = ["vigueur", "reflexes", "volonte"]
@@ -120,6 +122,148 @@ def arme(f, nom):
     return ["--bonus", f"{a['nom']}:{premier(a.get('attaque', ''))}", "--degats", a["degats"], "--critique", a.get("critique", "x2")]
 
 
+# ---------- Règles appliquées d'elles-mêmes (outils/tactique.py) ----------
+RISQUE = ("attaque d'opportunité", "Tirer, lancer un sort, boire, ramasser, se relever ou s'éloigner provoque une attaque d'opportunité de")
+SURPRIS_AVANT_D_AGIR = True      # pris au dépourvu tant qu'il n'a pas joué au premier round
+ALLONGE = 1.5
+COMMANDES_ATTAQUE = ("manoeuvre",)
+MODS = {"oppose": ("--mod-a", "--mod-b")}
+_DEPOURVU = {"depourvu": True, "resume": "sans Dextérité à la CA"}
+ETATS = {
+    "À terre": {"attaque": {"melee": -4}, "contre": {"melee": 4, "distance": -4}, "note": "se relever est une action de mouvement"},
+    "Agrippé": {"attaque": -2, "contre": 2, "note": "il ne peut pas se déplacer"},
+    "Aveuglé": {"contre": 2, **_DEPOURVU, "options": ["--rate", "50"]},
+    "Ébloui": {"attaque": -1},
+    "Enchevêtré": {"attaque": {"melee": -2, "distance": -4}, "contre": 2, "note": "vitesse divisée par deux"},
+    "Secoué": {"attaque": -2, "tests": -2},
+    "Effrayé": {"attaque": -2, "tests": -2, "note": "il fuit s'il le peut"},
+    "Paniqué": {"interdit": "il lâche tout et fuit.", "tests": -2},
+    "Étourdi": {"interdit": "il lâche ce qu'il tient et n'agit pas.", "contre": 2, **_DEPOURVU},
+    "Hébété": {"interdit": "il n'agit pas."},
+    "Nauséeux": {"interdit": "seulement une action de mouvement."},
+    "Fiévreux": {"attaque": -2, "degats": -2, "tests": -2},
+    "Fatigué": {"attaque": -1, "degats": {"melee": -1}, "contre": 1, "note": "-1 aux jets de Force et de Dextérité ; ni course ni charge"},
+    "Épuisé": {"attaque": -3, "degats": {"melee": -3}, "contre": 3, "note": "-3 aux jets de Force et de Dextérité ; demi-vitesse"},
+    # Sans défense : +4 au contact, et une Dextérité comptée 0 (-5).
+    "Paralysé": {"interdit": "il ne peut pas bouger.", "contre": {"melee": 9, "distance": 5}, **_DEPOURVU},
+    "Inconscient": {"interdit": "il est inconscient.", "contre": {"melee": 9, "distance": 5}, **_DEPOURVU},
+    "Sans défense": {"interdit": "il est sans défense.", "contre": {"melee": 9, "distance": 5}, **_DEPOURVU},
+    "Pris au dépourvu": _DEPOURVU,
+    "En charge": {"contre": 2},
+    "Défense totale": {"contre": -4},
+    "Sur la défensive": {"contre": -2},
+}
+CAS = {
+    "prise en tenaille": {"attaque": {"melee": 2}, "avantage": True},
+    "position surélevée": {"attaque": {"melee": 1}},
+    "charge": {"attaque": {"melee": 2}, "effet": ("En charge", "tour")},
+    "sur la défensive": {"attaque": -4, "effet": ("Sur la défensive", "tour")},
+    "à couvert": {"attaque": -4}, "à couvert partiel": {"attaque": -2},
+    "camouflage": {"options": ["--rate", "20"]}, "camouflage total": {"options": ["--rate", "50"]},
+    "invisible": {"attaque": 2, "avantage": True, **_DEPOURVU},
+    "au dépourvu": {"avantage": True, **_DEPOURVU},
+    "tir dans la mêlée": {"attaque": {"distance": -4}},
+    "non létal": {"attaque": -4, "note": "ces dégâts sont non létaux : les reporter par fiche.py ajuster nonletal=+N, pas en points de vie"},
+}
+ACTIONS = ("À son tour : une action simple et une de mouvement, ou deux de mouvement, ou une action complexe ; plus un pas de 1,50 m s'il n'a pas bougé autrement.",
+           "Simple : attaquer une fois, lancer un sort, boire, aider, défense totale. Mouvement : se déplacer, dégainer, se relever, ramasser, recharger une arbalète légère.",
+           "Complexe : toutes ses attaques, charge, retraite, course, coup de grâce.")
+PORTEES = {"arc long": 30, "arc court": 18, "arbalete legere": 24, "arbalete lourde": 36, "arbalete de poing": 9, "fronde": 15,
+           "javeline": 9, "dague": 3, "lance": 6, "hachette": 3, "marteau leger": 6, "flechette": 6, "shuriken": 3, "gourdin": 3}
+_TIR = re.compile(r"\b(arc|arbalete|fronde|javeline|flechette|shuriken|sarbacane|pistolet|mousquet)\b")
+
+
+def genre(a, distance=None):
+    if a.get("genre"):
+        return a["genre"]
+    if _TIR.search(plat(a["nom"])):
+        return "distance"
+    lancable = any(plat(a["nom"]).startswith(n) for n in PORTEES) or "lancée" in (a.get("notes") or "").lower()
+    return "distance" if lancable and distance is not None and distance > max(3, a.get("allonge") or 0) else "melee"
+
+
+def portee(a):
+    """Facteur de portée, en mètres : de la fiche, de sa note, sinon de la table."""
+    note = metres(a, r"(?:port[ée]e|lancée[^0-9]*?)\s*(\d+(?:[.,]\d+)?\s*m)")
+    return a.get("portee") or (note[0] if note else next((n for nom, n in PORTEES.items() if plat(a["nom"]).startswith(nom)), None))
+
+
+def munitions(ctx):
+    """Le compteur de munitions de l'arme, s'il est sur la fiche."""
+    nom = plat(ctx.arme["nom"])
+    voulu = ctx.arme.get("munitions") or next((c for a, c in (("arc", "Flèches"), ("arbalete", "Carreaux"), ("fronde", "Billes")) if re.match(rf"{a}\b", nom)), None)
+    trouve = next((c for c in ctx.acteur.get("compteurs", {}) if voulu and plat(c).startswith(plat(voulu)[:5])), None)
+    return (trouve, None) if trouve else None
+
+
+def possede(f, texte):
+    dons = f.get("dons") or []
+    return any(plat(texte) in plat(d if isinstance(d, str) else d.get("nom", "")) for d in dons)
+
+
+def situation(ctx):
+    """Portée, mêlée, tenaille, dépourvu et attaques d'opportunité, d'après le plan et la distance."""
+    r, a = [], ctx.arme
+    if ctx.genre == "distance" and a:
+        if ctx.distance is not None and (p := portee(a)):
+            facteurs = max(1, math.ceil(ctx.distance / p - 1e-9))
+            limite = 10 if re.match(r"(arc|arbalete|fronde)\b", plat(a["nom"])) else 5
+            if facteurs > limite:
+                raise Erreur(f"Hors de portée : {a['nom']} porte à {limite * p:g} m au plus, la cible est à {ctx.distance:g} m. Pas de jet.")
+            if facteurs > 1:
+                r.append(("moi", "Portée", {"attaque": -2 * (facteurs - 1)}))
+        if ctx.y and any(ctx.touche(z, ctx.y) for z in ctx.contre_moi(ctx.y) if z is not ctx.x) and not possede(ctx.acteur, "Tir de précision"):
+            r.append(("moi", "Tir dans la mêlée", CAS["tir dans la mêlée"]))
+    imprudent = ctx.genre == "distance" or (a and re.search(r"\b(poings?|mains? nues?)\b", plat(a["nom"])) and not possede(ctx.acteur, "mains nues"))
+    if ctx.x and imprudent and a:
+        qui = [i for i in ctx.menacants() if ctx.combattant(i).get("riposte") != ctx.k.d["round"] and (ctx.genre == "distance" or i == ctx.cible_id)]
+        if qui:
+            ctx.risque = (RISQUE[0], qui)
+    if ctx.x and ctx.y and ctx.genre == "melee" and ctx.touche(ctx.x, ctx.y):
+        (ax, ay), (cx, cy) = ctx.k.case(ctx.x), ctx.k.case(ctx.y)
+        if any(ctx.k.case(z) == (2 * cx - ax, 2 * cy - ay) and ctx.touche(z, ctx.y) for z in ctx.contre_moi(ctx.y) if z is not ctx.x and ctx.menace(z)):
+            r.append(("moi", "Prise en tenaille", CAS["prise en tenaille"]))
+            ctx.avantage = True
+    if ctx.y and ctx.k.d["round"] == 1 and not ctx.joue(ctx.y) and "esquive instinctive" not in plat(ctx.cible.get("capacites")):
+        r.append(("lui", "Pris au dépourvu", _DEPOURVU))
+    return r
+
+
+def cible_affaiblie(ctx, regles):
+    """Sans Dextérité à la CA. Une attaque sournoise profite aussi d'une prise en tenaille."""
+    dites = [v for n, v in ctx.situations_dites() if not ctx.ecarte(n)]
+    depourvu = any(x.get("depourvu") for x in [*regles, *dites])
+    ctx.avantage = ctx.avantage or depourvu or any(x.get("avantage") for x in dites)
+    ca = (ctx.cible.get("ca") or {}).get("depourvu")
+    return ["--ca", str(ca)] if depourvu and ca is not None else []
+
+
+def consequences(ctx, f, r):
+    """Dégâts non létaux : comptés à part."""
+    if not r.get("non_letal") or not r.get("degats"):
+        return [], []
+    f["nonletal"] = (f.get("nonletal") or 0) + r["degats"]
+    pv = (f.get("pv") or {}).get("actuels", 0)
+    texte = f"Reporté : {r['degats']} dégât(s) non létal, total {f['nonletal']}."
+    return [texte + (" Il s'évanouit." if f["nonletal"] > pv else " Il chancelle." if f["nonletal"] == pv else "")], []
+
+
+def verifier_arme(f, nom, argv):
+    """Un bonus écrit dans la note de l'arme (don, ennemi juré) dépend de la situation : le MJ doit trancher avant le jet."""
+    armes = {a["nom"]: a for a in f.get("armes", [])}
+    a = armes[trouver_nom(list(armes), nom)]
+    note = a.get("notes") or ""
+    if "--sans-note" in argv or not re.search(r"[+-]\d", note):
+        return
+    # Un bonus rangé sur la fiche s'applique tout seul : la note ne fait que le rappeler.
+    if any(plat(a["nom"]).startswith(plat((b.get("si") or {}).get("arme") or a["nom"])) for b in f.get("bonus", [])):
+        return
+    if "--mod-degats" not in argv and ("dégât" in note.lower() or "--mod" not in argv):
+        raise Erreur(f"Pas encore lancé. Note de l'arme {a['nom']} : « {note} ». Relancer avec tout ce qui s'applique ici : "
+                     "--mod \"nom:N\" pour toucher, --mod-degats \"nom:N\" pour les dégâts ; ou --sans-note si rien ne s'applique. "
+                     "Pour que l'outil le fasse seul désormais : fiche.py bonus (détail : fiche.py --help).")
+
+
 def cible(f):
     ca = f.get("ca", {}).get("totale")
     return [] if ca is None else ["--ca", str(ca)]
@@ -199,9 +343,13 @@ def faire_attaque(a):
         c = jet(a.bonus, a.mod, a.ca, auto=True)
         r["confirmation"], r["critique"] = c, c["reussi"]
         lignes.append(f"Critique possible, confirmation - {texte_jet(c, 'CA')}")
-    x = lancer_degats(a.degats, multi if r["critique"] else 1)
+    n, faces, bonus = a.degats
+    mods = getattr(a, "mod_degats", [])
+    x = lancer_degats((n, faces, bonus + sum(v for _, v in mods)), multi if r["critique"] else 1)
     r["jet_degats"], brut = x, sum(x["des"]) + x["bonus"]
     calcul = f"{len(x['des'])}d{x['faces']} {x['des']} {x['bonus']:+d}"
+    if mods:
+        calcul += f" (dont {', '.join(f'{m} {v:+d}'.strip() for m, v in mods)}{', multipliés' if r['critique'] else ''})"
     if a.sournoise and not a.rate:
         s = lancer_degats(a.sournoise)
         r["jet_sournoise"] = s
@@ -304,6 +452,8 @@ def commandes(sp, commun):
     s = jet_simple("attaque", "attaque complète : toucher, critique, dégâts", faire_attaque, "--ca")
     s.add_argument("--degats", type=lire_degats, required=True, help="1d8+3")
     s.add_argument("--critique", type=lire_critique, default=(20, 2), help="19-20x2 (x2 par défaut)")
+    s.add_argument("--mod-degats", type=score, action="append", default=[], help="bout portant:1 (répétable)")
+    s.add_argument("--sans-note", action="store_true", help="aucun bonus de la note de l'arme ne s'applique")
     s.add_argument("--sournoise", type=lire_degats, help="dés non multipliés : 1d6")
     s.add_argument("--rate", type=pourcentage, default=0, help="camouflage : 20 ou 50")
     s.add_argument("--reduction", type=positif, default=0, help="réduction de dégâts de la cible")

@@ -26,7 +26,7 @@ from commun import Erreur, lire_json  # noqa: E402
 # Un petit jeu inventé : un trait, une arme, des points de vie.
 JEU = '''
 from commun import trouver_nom, score
-COMMANDES_FICHE = ("frapper", "opposer")
+COMMANDES_FICHE = ("frapper", "attaque", "opposer")
 COMMANDES_DEUX = ("opposer",)
 def valeur(f, nom):
     nom = trouver_nom(list(f["traits"]), nom)
@@ -38,11 +38,12 @@ def cible(f):
 def perte(r):
     return r["degats"]
 def commandes(sp, commun):
-    s = sp.add_parser("frapper", parents=[commun])
-    s.add_argument("--bonus", type=score, required=True)
-    s.add_argument("--degats", type=int, default=0)
-    s.add_argument("--ca", type=int, required=True)
-    s.set_defaults(f=lambda a: ({"degats": a.degats if a.bonus[1] >= a.ca else 0}, f"{a.bonus} contre {a.ca}"))
+    for nom in ("frapper", "attaque"):
+        s = sp.add_parser(nom, parents=[commun])
+        s.add_argument("--bonus", type=score, required=True)
+        s.add_argument("--degats", type=int, default=0)
+        s.add_argument("--ca", type=int, required=True)
+        s.set_defaults(f=lambda a: ({"degats": a.degats if a.bonus[1] >= a.ca else 0}, f"{a.bonus} contre {a.ca}"))
     s = sp.add_parser("opposer", parents=[commun])
     for c in "ab":
         s.add_argument(f"--{c}", type=score, required=True)
@@ -95,6 +96,52 @@ class Fiche(Base):
         with self.assertRaisesRegex(Erreur, "Combattant inconnu"):
             self.lancer("frapper", "--arme", "Hache", "--contre", "personne", "--ca", "4")
 
+    def test_chacun_son_tour(self):
+        """Une attaque prend le tour de celui qui la porte ; une de trop est refusée avant de lancer."""
+        k = combat.Combat(self.c, nouveau="Le chien")
+        k.ajouter("pj")
+        k.ajouter("chien", figurant="Chien", vie=20, avec=[("ca", "4")])
+        k.nouveau_round({"chien": 21, "pj": 12})
+        k.enregistrer()
+        mordre = ("attaque", "--bonus", "Morsure:9", "--degats", "1", "--contre", "pj", "--qui", "Chien")
+        self.assertIn("pj perd 1", self.lancer(*mordre))
+        with self.assertRaisesRegex(Erreur, "Vala n'a pas encore joué le round 1"):
+            combat.Combat(self.c).verifier_round()
+        # La défense donnée au figurant est lue, et le tour passe tout seul au PJ.
+        t = self.lancer("attaque", "--arme", "Hache", "--contre", "chien")
+        self.assertIn("chien perd 3, reste 17/20", t)
+        self.assertIn("Au tour de Vala", t)
+        with self.assertRaisesRegex(Erreur, "Chien a déjà joué le round 1"):
+            self.lancer(*mordre)
+        self.assertEqual(lire_json(self.c.fiche_connue("pj"))["pv"]["a"], 7)   # rien lancé, rien perdu
+        self.assertIn("pj perd 1", self.lancer(*mordre, "--hors-tour", "riposte"))
+        k = combat.Combat(self.c)
+        k.verifier_round()
+        k.ajouter("masque", figurant="Homme masqué", vie=6)
+        k.nouveau_round({})
+        k.enregistrer()
+        with contextlib.redirect_stdout(io.StringIO()) as sortie:
+            k.afficher()
+        self.assertIn("Initiative jamais donnée (comptée 0) : masque", sortie.getvalue())
+        with self.assertRaisesRegex(Erreur, "joue avant Homme masqué"):
+            self.lancer("attaque", "--bonus", "Lame:9", "--degats", "1", "--contre", "pj", "--qui", "homme masqué")
+
+    def test_tour_saute(self):
+        """Le PJ frappe avant l'adversaire dont c'est le tour : celui-ci garde son attaque, une seule. À terre, aucune."""
+        k = combat.Combat(self.c, nouveau="Rixe")
+        k.ajouter("pj")
+        k.ajouter("chien", figurant="Chien", vie=3, avec=[("ca", "4")])
+        k.nouveau_round({"chien": 21, "pj": 12})
+        k.enregistrer()
+        mordre = ("attaque", "--bonus", "Morsure:1", "--contre", "pj", "--qui", "Chien")
+        self.assertIn("Pas encore d'attaque ce round : Chien", self.lancer("attaque", "--arme", "Hache", "--contre", "chien", "--ca", "9"))
+        self.assertIn("en retard", self.lancer(*mordre))
+        with self.assertRaisesRegex(Erreur, "a déjà joué"):
+            self.lancer(*mordre)
+        self.lancer("attaque", "--arme", "Hache", "--contre", "chien")
+        with self.assertRaisesRegex(Erreur, "hors du combat"):
+            self.lancer(*mordre)
+
     def avec_modele(self):
         commun.ecrire_json(commun.JEUX / "essai/modeles.json", {"garde": {"nom": "Garde", "fiche": {
             "ca": 6, "pv": {"m": 5}, "traits": {"Guet": 3}}}})
@@ -105,6 +152,8 @@ class Fiche(Base):
         k = combat.Combat(c, nouveau="Rixe")
         k.ajouter("pj")
         k.ajouter("garde", modele="garde", nombre=2)
+        k.ajouter("inconnu", modele="garde", nom="Homme masqué")
+        self.assertEqual(k.trouver("inconnu")["nom"], "Homme masqué")
         k.ajouter("chef", modele="garde", figurant="Chef", avec=[("pv.m", "9"), ("ca", "8")])
         k.enregistrer()
         self.assertEqual([k.vie(k.trouver(x)) for x in ("garde-1", "garde-2", "chef")], [(5, 5), (5, 5), (9, 9)])
@@ -153,9 +202,24 @@ class Fiche(Base):
         self.assertNotIn("Tobie", jets)
         self.assertIn("Une ombre", jets)
 
+    def test_bonus_de_l_arme(self):
+        """Pathfinder : un bonus conditionnel de l'arme ne s'oublie pas, ni pour toucher ni aux dégâts."""
+        jeu = commun.Jeu.__new__(commun.Jeu)
+        jeu.id, jeu.dossier = "pathfinder", RACINE / "jeux/pathfinder"
+        commun.ecrire_json(self.c.fiche_connue("pj"), {"nom": "Vala", "armes": [
+            {"nom": "Arc", "attaque": "+4", "degats": "1d8", "critique": "x3", "notes": "+1 en attaque et en dégâts à 9 m"},
+            {"nom": "Dague", "attaque": "+4", "degats": "1d4", "notes": "Portée 3 m"}]})
+        tir = ["attaque", "--arme", "Arc", "--ca", "1", "--mod", "bout portant:1"]
+        with self.assertRaisesRegex(Erreur, "Pas encore lancé.*9 m"):
+            des.completer(jeu, tir)
+        for suite in (["--mod-degats", "bout portant:1"], ["--sans-note"]):
+            des.analyseur(jeu).parse_args(des.completer(jeu, [*tir, *suite])[0])
+        des.completer(jeu, ["attaque", "--arme", "Dague", "--ca", "1"])
+
     def test_vrais_jeux(self):
         """Les fiches prêtes à jouer donnent des commandes que chaque jeu accepte."""
         for ident, jets in {"pathfinder": [("test", "--bonus", "{}", "--dd", "10")], "in-nomine-satanis": [("test", "--trait", "{}")]}.items():
+            sans_note = ["--sans-note"] if ident == "pathfinder" else []
             jeu = commun.Jeu.__new__(commun.Jeu)
             jeu.id, jeu.dossier = ident, RACINE / "jeux" / ident
             for chemin in (jeu.dossier / "pretires").glob("*/personnage.json"):
@@ -163,14 +227,26 @@ class Fiche(Base):
                 commun.ecrire_json(self.c.fiche_connue("pj"), f)
                 for trait in f.get("competences") or f["talents"]:
                     for j in jets:
-                        argv, _ = des.completer(jeu, [x.format(trait) for x in j])
+                        argv = des.completer(jeu, [x.format(trait) for x in j])[0]
                         des.analyseur(jeu).parse_args(argv)
                 for a in f["armes"]:
-                    argv, _ = des.completer(jeu, ["attaque", "--arme", a["nom"], *jeu.appeler("cible", f)])
+                    argv = des.completer(jeu, ["attaque", "--arme", a["nom"], "--nature", "loup", "--distance", "1", *sans_note, *jeu.appeler("cible", f)])[0]
                     des.analyseur(jeu).parse_args(argv)
 
 
 class Tour(Base):
+    def test_combat(self):
+        """Des secondes n'avancent pas l'horloge ; des chiffres montrés au joueur sont signalés."""
+        temps.fixer(self.c, "2003-04-01", "10:00")
+        self.assertEqual([temps.duree(x) for x in ("10sec", "15 s", "90sec", "1h")], [0, 0, 1, 60])
+        with contextlib.redirect_stdout(io.StringIO()) as sortie:
+            tour.principal(["Le chien rate (17 contre CA 16).", "--temps", "10sec"])
+            self.assertIn("chiffres de règles", sortie.getvalue())
+            sortie.truncate(0)
+            tour.principal(["Le chien manque Vala.", "--temps", "10sec"])
+        self.assertNotIn("chiffres de règles", sortie.getvalue())
+        self.assertIn("10 h 00", temps.presenter(self.c)["texte"])
+
     def test_tout(self):
         temps.fixer(self.c, "2003-04-01", "10:00")
         s = self.c.scenario()

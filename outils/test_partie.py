@@ -241,12 +241,12 @@ class Partie(unittest.TestCase):
             f.unlink(missing_ok=True)
         for _ in range(2):
             des.principal(["libre", "1d20", "--secret", "--qui", "Zorn", "--raison", "Embuscade"])
-        jets = [json.loads(x) for x in public.read_text().splitlines()]
+        jets = [json.loads(x) for x in public.read_text(encoding="utf-8").splitlines()]
         self.assertEqual([j["texte"][:14] for j in jets], ["Jet caché n° 1", "Jet caché n° 2"])
         for interdit in ("Zorn", "Embuscade", "1d20"):
-            self.assertNotIn(interdit, public.read_text())
+            self.assertNotIn(interdit, public.read_text(encoding="utf-8"))
         self.assertEqual((jets[0]["resultat"], jets[0]["animation"]), ({}, None))
-        self.assertEqual(len(cache.read_text().splitlines()), 2)
+        self.assertEqual(len(cache.read_text(encoding="utf-8").splitlines()), 2)
         public.unlink()
         cache.unlink()
 
@@ -270,16 +270,16 @@ class Partie(unittest.TestCase):
         with self.assertRaisesRegex(Erreur, "Aucun jet"):
             des.principal(["montrer"])
         des.principal(["libre", "1d20", "--secret", "--raison", "Guetter"])
-        jet = json.loads(cache.read_text())
-        self.assertNotIn("Guetter", public.read_text())
+        jet = json.loads(cache.read_text(encoding="utf-8"))
+        self.assertNotIn("Guetter", public.read_text(encoding="utf-8"))
         des.principal(["montrer"])
-        self.assertEqual(json.loads(public.read_text().splitlines()[-1])["resultat"], jet["resultat"])
-        self.assertEqual(cache.read_text(), "")
+        self.assertEqual(json.loads(public.read_text(encoding="utf-8").splitlines()[-1])["resultat"], jet["resultat"])
+        self.assertEqual(cache.read_text(encoding="utf-8"), "")
         ecrire_json(self.c.secrets / "pnj/zorn.json", {"nom": "Zorn"})
         des.principal(["libre", "1d20", "--secret", "--raison", "Zorn guette"])
         with self.assertRaisesRegex(Erreur, "secret"):
             des.principal(["montrer"])
-        self.assertNotIn("Zorn", public.read_text())
+        self.assertNotIn("Zorn", public.read_text(encoding="utf-8"))
         (self.c.secrets / "pnj/zorn.json").unlink()
         cache.unlink()
         public.unlink()

@@ -111,5 +111,18 @@
   "px": 0,
   "px_suivant": 1300,
   "po": 40,
-  "portrait_description": "a lithe 27-year-old human woman rogue, former tightrope walker, olive skin, dark curly hair tied with a green scarf, sly half-smile, leather armor with copper buckles, rapier at the hip, short bow on the back, small rune-engraved key hanging from her neck"
+  "portrait_description": "a lithe 27-year-old human woman rogue, former tightrope walker, olive skin, dark curly hair tied with a green scarf, sly half-smile, leather armor with copper buckles, rapier at the hip, short bow on the back, small rune-engraved key hanging from her neck",
+  "bonus": [
+    {
+      "nom": "Attaque sournoise",
+      "options": [
+        "--sournoise",
+        "1d6"
+      ],
+      "si": {
+        "avantage": true,
+        "distance_max": 9
+      }
+    }
+  ]
 }

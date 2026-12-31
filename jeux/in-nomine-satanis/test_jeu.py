@@ -12,6 +12,14 @@ from jeu import (PROFILS, RELATIF, SEUILS, blessure, chances, comparer, composer
 
 
 class Regles(unittest.TestCase):
+    def test_arme_non_letale(self):
+        """Écrit sur l'arme : le MJ n'a pas à y penser."""
+        import jeu
+        f = {"caracs": {"force": 4}, "talents": {"Combat": 3}, "armes": [
+            {"nom": "Matraque", "jet": "Combat", "notes": "Longue, non-létale"}, {"nom": "Couteau", "jet": "Combat"}]}
+        self.assertIn("--non-letal", jeu.arme(f, "Matraque"))
+        self.assertNotIn("--non-letal", jeu.arme(f, "Couteau"))
+
     def test_reperes(self):
         """Chaque repère de jeu.json désigne une ligne de regles/."""
         import regles

@@ -134,10 +134,12 @@ La scène et le journal sont lus par le joueur : rien de secret. Tout est facult
 | Besoin | Commande |
 |---|---|
 | Un jet du PJ ou d'un PNJ | `des.py` avec le nom du trait, sans chiffre : il lit la fiche |
-| Une attaque | `des.py attaque --arme NOM --contre QUI` : dégâts calculés **et** retirés dans le combat |
+| Une attaque du PJ | `des.py attaque --arme NOM --contre QUI --distance N --cas "…"` : l'outil ajoute les règles, retire dommages et munitions, note les blessures |
+| Le tour des adversaires | `combat.py jouer` : tous, jusqu'au tour du PJ |
+| Ce qu'un combattant peut faire | `combat.py actions QUI` |
 | Enregistrer ce qui vient d'être joué | `tour.py`, une seule fois par échange |
 | Un adversaire, un PNJ chiffré | `combat.py ajouter … --modele`, `fiche.py creer … --modele` |
-| Jauges, munitions | `fiche.py ajuster`, `fiche.py compteur` |
+| Jauges, compteurs, dons | `fiche.py ajuster`, `fiche.py compteur`, `fiche.py bonus` ; avec un jet : `--depense NOM` |
 | Combat, positions, effets | `combat.py` |
 | Date, délais | `tour.py --temps`, `temps.py` |
 | Retrouver un fait, une règle | `memoire.py chercher`, `livre.py` |
@@ -165,7 +167,7 @@ Le joueur ne connaît pas les règles par cœur. Glisse un **rappel court** (une
 
 Vérifie le rappel dans les règles du jeu, sans citer de mémoire. Ne répète pas un rappel déjà compris, et développe si le joueur le demande.
 
-Les commandes de dés dépendent du jeu : `python3 outils/des.py --help`, et exemples dans son `mj.md`. Les dés roulent sur le site du joueur et s'y arrêtent sur le vrai résultat : fais **un appel par jet**, au moment où il compte, avec `--qui` et `--raison` (affichés au joueur, donc sans secret).
+Les commandes de dés dépendent du jeu : `python3 outils/des.py --help`, et exemples dans son `mj.md`. Les dés roulent sur le site du joueur et s'y arrêtent sur le vrai résultat : fais **un appel par jet**, au moment où il compte (sauf `combat.py jouer`, qui enchaîne les adversaires), avec `--qui` et `--raison` (affichés au joueur, donc sans secret).
 
 Une règle te manque ou te semble douteuse : cherche dans `regles/`, puis dans le livre avec `python3 outils/livre.py "mots cherchés"` (page entière : `--page N`).<!-- claude-code --> Si le jeu n'a pas le texte de son livre, ou si un chiffre te semble faux, `python3 outils/page_livre.py N` et ouvre l'image.<!-- /claude-code --> Les livres contiennent aussi des scénarios et des secrets d'univers : ne montre jamais un passage tel quel au joueur, et ne lui dis que ce que le PJ peut savoir. Si cela casse le rythme, tranche, dis-le, et vérifie ensuite.
 
@@ -214,10 +216,16 @@ L'API ne donne pas accès à `secrets/` : pour les PNJ non rencontrés, écris l
 
 Pour un affrontement qui dure plus d'un échange, utilise `python3 outils/combat.py` (détail : `--help`). Le joueur voit en direct l'ordre, le tour, les effets et l'état approximatif des adversaires.
 
-1. `debut "Titre"`, puis `ajouter` chaque combattant : `ajouter pj` ; `ajouter garde --modele garde --nombre 3` ; un PNJ dont le PJ ignore l'identité avec `--nom "Homme masqué"`.
+1. `debut "Titre"`, puis `ajouter` chaque combattant : `ajouter pj` ; `ajouter garde --modele garde --nombre 3` ; un PNJ dont le PJ ignore l'identité avec `--nom "Homme masqué"` (avec ou sans `--modele`). Qui arrive en cours de combat a aussi son initiative, donnée au round suivant.
 2. À chaque round, demande au joueur ce qu'il compte faire, décide pour les PNJ, puis `round pj=8 garde-1=5` avec les initiatives **de base** : les blessures sont retirées toutes seules si le jeu le prévoit.
-3. Résous l'action de chacun avec `des.py` ; `--contre QUI` retire les dommages tout seul. Puis `suivant`.
-4. `toucher` (chute, sort, piège) et `soigner` modifient la fiche du PJ ou du PNJ : **ne passe pas en plus par l'API**. `effet` pour un état passager, `sortir` pour une fuite ou une reddition.
+3. **Tour du PJ** : `des.py attaque --arme NOM --contre QUI`. **Tu décris, l'outil applique la règle** : la distance (`--distance`, inutile avec un plan en cases), la situation (`--cas "…"`, liste par `combat.py actions`), la nature de la cible (`--nature`) si l'outil la demande. États, bonus de la fiche, portée, munitions, blessures : il les compte seul et le dit. **Ne les rajoute pas** avec `--mod`, réservé à ce qu'aucune règle de l'outil ne prévoit : une idée du joueur, un décor. Pour annoncer le calcul avant le jet : la même commande avec `--prevoir`.
+   - S'il annonce une riposte, préviens le joueur ; s'il maintient, relance avec `--assume`.
+   - S'il refuse (hors de portée, plus de flèches, déjà joué, étourdi), c'est la règle : dis-le au joueur et propose-lui autre chose. Une exception du livre : `--sans "nom"` ou `--hors-tour "la règle"`, expliquée au joueur.
+   - Une action que rien ne prévoit (renverser une table sur un garde) reste permise : choisis le jet le plus proche, dis quelle règle tu appliques, et pose l'état qui en résulte avec `combat.py effet`.
+   - Pour qui n'attaque pas : `suivant`. Laisse le joueur jouer chaque round avant d'ouvrir le suivant.
+   **Tour des adversaires** : `combat.py jouer` les joue tous jusqu'au tour du PJ, déplacements et ripostes compris. Décide de leur tactique : `jouer garde-1=Arc garde-2=Lance@tobie garde-3=rien`. Un seul récit ensuite, avec une ligne « **Jet** » par attaque.
+4. `toucher` (chute, sort, piège) et `soigner` modifient la fiche du PJ ou du PNJ : **ne passe pas en plus par l'API**. `sortir` pour une fuite ou une reddition. `effet` pour un état passager, **avec le nom exact qu'en donne le jeu** : ses malus s'appliquent alors aux jets suivants, et l'outil dit s'il ne le connaît pas. `--rounds tour` : jusqu'à son prochain tour. Retire l'état dès qu'il cesse (`--retirer`).
+   Un don ou un pouvoir qui dépend de la situation se range une fois sur la fiche : `fiche.py bonus pj "Tir à bout portant" toucher=1 degats=1 --genre distance --distance-max 9`. Fais-le dès que l'outil signale une note d'arme non comptée.
 5. `fin "Résumé en une phrase"`.
 
 ### Qui a une fiche

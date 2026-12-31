@@ -113,6 +113,13 @@ Fonctions toutes facultatives. Sans ce fichier, seule la commande `des.py libre 
   - `arme(fiche, nom)`, `acteur(fiche)`, `cible(fiche)` : arguments à ajouter pour `--arme`, pour celui qui agit et pour `--contre`. Ce que le MJ écrit l'emporte.
   - `perte(resultat)` : points de la jauge de vie à retirer à la cible.
   - Les fiches viennent du PJ, des PNJ (`tobie/Trait`) et du combat en cours (`garde-1/Trait`). Le nom écrit dans les jets est celui que le joueur connaît.
+- Règles appliquées d'elles-mêmes par `outils/tactique.py`, qui explique ce qu'est une règle. Exemples dans les jeux publiés :
+  - `ETATS`, `CAS` : règles des états d'un combattant (`combat.py effet`) et des situations dites avec `--cas`, `{"À terre": {"attaque": -2, "contre": 2}}`.
+  - `situation(contexte)` : `[("moi" ou "lui", nom, règle)]` tirées de la distance, du plan, de l'arme. Lève `Erreur` si la règle interdit l'action ; `contexte.risque = (règle, [identifiants])` si elle provoque des ripostes.
+  - `cible_affaiblie(contexte, regles)` : arguments à ajouter quand la cible se défend mal.
+  - `genre(arme, distance)` : `melee` ou `distance`. `munitions(contexte)` : `(compteur, plein)` ou `None`. `adversaire(fiche, arme)` : arguments pour `combat.py jouer`.
+  - `couts(arguments, resultat)` : `{jauge: points}` payés par celui qui agit. `consequences(contexte, fiche, resultat)` : écrit les suites sur la fiche de la cible, renvoie `(textes, [(état, rounds)])`.
+  - `ALLONGE` (distance du corps à corps), `ACTIONS` (rappel pour `combat.py actions`), `RISQUE` (`(règle, phrase)` si s'éloigner permet une riposte), `OPTIONS`, `MODS`, `COMMANDES_ATTAQUE`, `SURPRIS_AVANT_D_AGIR`.
 - `presentation(fiche)` : `{"alerte": "texte", "reperes": {"jauge": {"5": "-2"}}}`.
 - `initiative(fiche)` : `(malus, départage)`, ajouté à l'initiative donnée par le MJ, puis valeur qui tranche les égalités.
 - `controler(fiche)` : liste des erreurs trouvées. Doit accepter une fiche de PNJ sans les champs réservés au PJ.

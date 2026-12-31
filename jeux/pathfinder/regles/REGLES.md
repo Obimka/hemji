@@ -45,6 +45,7 @@ Bonus = rangs + caractéristique + 3 (si compétence de classe avec au moins un 
 | Premiers secours | stabiliser un mourant 15 |
 | Discrétion | il faut un abri ou un camouflage ; -5 au-delà de la demi-vitesse |
 | Bluff, Psychologie | opposés l'un à l'autre |
+| Empathie sauvage (druide, rôdeur) | 1d20 + niveau + Charisme, comme la Diplomatie : animal domestique indifférent 15, sauvage inamical 20, + Charisme de l'animal. À 9 m au plus, environ une minute : ne calme pas un animal qui attaque. Pas de limite par jour |
 
 Autres : page de chaque compétence sur le site.
 

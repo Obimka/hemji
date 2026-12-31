@@ -77,18 +77,18 @@ python3 outils/des.py tirage corrupteur --camp mal
 
 - Avant un jet du PJ, annonce le trait, le niveau, les colonnes et le seuil. Propose la **prise de risque** (`--risque`) quand la qualité compte.
 - `oppose` : un seul jet, toujours celui du PJ en `--a`. `resiste` et `attaque` : deux jets ; quand un PNJ attaque le PJ, le PNJ est en `--a`.
-- `--mod` et `--mod-b` comptent en **colonnes**. Pense au malus des blessures ouvertes, au terrain, et à récompenser une bonne idée (jusqu'à +3).
+- `--mod` et `--mod-b` comptent en **colonnes**. Réserve-les au terrain et à récompenser une bonne idée (jusqu'à +3).
 - `--camp` et `--camp-b` : `mal`, `bien` ou `humain`. Ils décident de l'effet d'un **111** (Dieu) ou d'un **666** (Satan) : à raconter en grand, et à noter dans le journal.
 - `--foi` : Foi ou Chance du personnage. `--force` au contact seulement. `--bl` : seuil de blessure légère de la cible, visible sur sa fiche.
-- Défense : possible contre un tir aussi. Sans `--b`, la cible ne se défend pas ; ajoute `--mod contact:4` au contact, `--mod bout-portant:6` à bout portant.
-- `--contre QUI` : retire les PF dans le combat en cours. Son seuil `--bl`, sa Défense et sa protection viennent de sa fiche ; donne-les pour un figurant sans modèle. `--arme` ajoute la Force tout seul au contact : **ne la remets pas**. La blessure elle-même reste à noter : `combat.py effet` ou `blessures` de la fiche.
-- Déduis les PP dès que le pouvoir est tenté, même s'il échoue.
+- Défense : possible contre un tir aussi. Sans `--b`, la cible ne se défend pas ; `--cas "sans défense"` donne aussi le +4 au contact. Au tir, `--distance N` compte la portée et le bout portant. Autres situations : `--cas "de dos"`, `nuit`, `"viser 2 secondes"`…
+- `--contre QUI` : retire les PF dans le combat en cours. Son seuil `--bl`, sa Défense et sa protection viennent de sa fiche ; donne-les pour un figurant sans modèle. `--arme` ajoute la Force tout seul au contact : **ne la remets pas**. **La blessure va seule sur la fiche**, et son malus sur les jets suivants : pas de `combat.py effet` en plus.
+- Les PP partent dès que le pouvoir est tenté, même s'il échoue : `--depense pp=2` sur le jet.
 - Mécanismes à rappeler la première fois : D666 et RU, niveaux « + », MR, prise de risque, doubles et triples, 111 et 666, seuils de blessure, PP et leur récupération, invocation.
 
 ## Combat et temps
 
 - Un round de `combat.py` = une seconde. Le livre n'a pas d'initiative chiffrée : donne **10** au PJ et à ses alliés, **5** aux adversaires ; l'inverse si l'adversaire a surpris le PJ.
-- Adversaires : `combat.py ajouter vigile --modele policier --figurant "Vigile"`. Leurs pouvoirs restent à choisir. Pour tout autre profil (videur, prêtre exorciste, bête des Marches…), écris un modèle : pars d'une fiche de `modeles.json`, change caractéristiques, talents et armes (`REGLES.md`, sections 3 et 6), puis `fiche.py modele ID FICHIER.json`, qui vérifie les PF et les seuils et donne les bons s'ils sont faux. Sans modèle, `--vie` = leurs PF. Une attaque retire les PF indiqués ; ajoute `combat.py effet QUI "Blessure grave (-2)"`. Les seuils des figurants sont en `REGLES.md`, section 6.
+- Adversaires : `combat.py ajouter vigile --modele policier --figurant "Vigile"`. Leurs pouvoirs restent à choisir. Pour tout autre profil (videur, prêtre exorciste, bête des Marches…), écris un modèle : pars d'une fiche de `modeles.json`, change caractéristiques, talents et armes (`REGLES.md`, sections 3 et 6), puis `fiche.py modele ID FICHIER.json`, qui vérifie les PF et les seuils et donne les bons s'ils sont faux. Sans modèle, `--vie` = leurs PF. Une attaque retire les PF et note la blessure. Les seuils des figurants sont en `REGLES.md`, section 6.
 - Mort subite d'un humain, fuite, reddition : `combat.py sortir QUI`.
 - Un combat dure quelques secondes ; ses conséquences (police, témoins, rapport à rendre), des jours.
 - Calendrier réel. Commence au printemps 2003, sauf envie contraire du joueur.

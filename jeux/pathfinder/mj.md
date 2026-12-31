@@ -59,8 +59,8 @@ Ce qu'on joue ici : **une aventure** qui part d'un problème local et concret, e
 `pv`, `heros`, `nonletal`, `px`, `po`. Exemple : `{"pv": -6, "po": 25}`.
 
 - **pv négatifs** : retire les dégâts tels quels. La fiche s'arrête à 0, compte le reste dans `pv.agonie`, et affiche « Mourant : -4, mort à -14 ». Les soins remontent d'abord ce négatif.
-- Pouvoirs quotidiens et emplacements de sorts : `fiche.py compteur pj "Canalisation" -1`. Après une nuit de repos, les remettre au maximum, par exemple `2/2`.
-- Une arbalète, un arc : `fiche.py compteur pj "Flèches" 20/20`.
+- Pouvoirs quotidiens et emplacements de sorts : `--depense "Canalisation"` sur le jet, ou `fiche.py compteur pj "Canalisation" -1` s'il n'y en a pas. Après une nuit de repos, les remettre au maximum, par exemple `2/2`.
+- Une arbalète, un arc : `fiche.py compteur pj "Flèches" 20/20`. Chaque tir en retire une tout seul.
 
 ## Dés
 
@@ -70,7 +70,7 @@ Un trait sans chiffre est lu sur la fiche du PJ, `tobie/Perception` sur celle d'
 python3 outils/des.py test --bonus Discrétion --dd 15 --raison "Longer le mur"
 python3 outils/des.py oppose --a Perception:-1 --mod-a endormi:-10 --b Discrétion --nom-a "Le gobelin" --raison "Approcher"
 python3 outils/des.py attaque --arme "gobelin-1/Épée courte" --contre pj --raison "Riposter"
-python3 outils/des.py attaque --arme Rapière --contre gobelin --ca 16 --sournoise 1d6 --raison "Frapper le gobelin"
+python3 outils/des.py attaque --arme Rapière --contre gobelin-1 --distance 1.5 --cas "prise en tenaille" --raison "Frapper le gobelin"
 python3 outils/des.py attaque --bonus Épieu:2 --degats 1d6 --contre pj --qui "Le gobelin" --raison "Riposter"
 python3 outils/des.py test --bonus Perception:5 --dd 15 --mod porte:-5 --qui "Nom" --raison "Écouter à la porte"
 python3 outils/des.py test --bonus Sabotage:9 --dd 25 --faire 20 --qui "Nom" --raison "Crocheter sans se presser"
@@ -87,7 +87,9 @@ python3 outils/des.py test --bonus Constitution:3 --mod "pv négatifs:-4" --dd 1
 - `oppose` : **A** doit dépasser **B**. Pour la Discrétion, A est l'observateur.
 - Perception passive, pièges, mensonges : `--secret`. La Discrétion du PJ contre la Perception d'un garde ou d'un chien : au grand jour.
 - `--contre QUI` : retire les dégâts dans le combat en cours. La CA vient de la fiche ; donne `--ca` pour un figurant sans modèle, ou pour la CA de contact. Dégâts non létaux : à reporter à la main.
-- Attaque à outrance : une commande par attaque.
+- **Bonus qui dépendent de la situation** (tir à bout portant, ennemi juré, attaque sournoise) : ils se rangent une fois sur la fiche, puis l'outil les ajoute seul. `fiche.py bonus pj "Ennemi juré" toucher=2 degats=2 --contre gobelin,hobgobelin` ; `fiche.py bonus pj "Attaque sournoise" --avantage --distance-max 9 --options "--sournoise 1d6"` ; un don à annoncer, comme l'attaque en puissance : `--au-choix`, puis `--cas "attaque en puissance"` au jet. Sinon l'outil refuse de lancer tant que tu n'as pas tranché avec `--mod` et `--mod-degats`, ou `--sans-note`.
+- **Comptés par l'outil** : états de la section 4 des règles, dépourvu avant d'avoir agi, portée, tir dans la mêlée, tenaille (sur un plan), attaque d'opportunité quand on tire au contact, munitions. Ne les remets pas. Restent à toi : combattre à deux armes, réduction de dégâts (`--reduction`), attaque d'opportunité contre un sort ou une potion, sauvegardes de Force ou de Dextérité d'un personnage fatigué.
+- Attaque à outrance : une commande par attaque. Attaque d'opportunité : `--hors-tour "attaque d'opportunité"`. Tirer à l'arc au contact d'un ennemi en provoque une : rappelle-le au joueur avant qu'il ne tire.
 - `--rate 20` dans la pénombre, `--rate 50` contre une cible invisible. `--reduction` pour la RD de la cible.
 - Mécanismes à rappeler la première fois : DD, faire 10 et 20, actions du round, attaque d'opportunité, critique, prise en tenaille, sauvegardes, emplacements de sorts, mourant, points héroïques.
 

@@ -17,6 +17,7 @@ import re
 import unicodedata
 
 from commun import Erreur, de, positif, score, trouver_nom
+from tactique import plat
 
 # Un niveau est compté en rangs : 3 = 6 rangs, 3+ = 7 rangs. Un rang = une colonne.
 SEUILS = [0, 11, 12, 13, 15, 21, 23, 26, 33, 36, 43, 46, 53, 55, 61, 63, 64, 65, 66]  # table unique multiple, p. 26
@@ -330,6 +331,8 @@ def faire_oppose(a):
 def duel(a):
     """Les deux jets d'un test résisté. Le second est absent si la cible ne peut pas résister."""
     mods = list(a.mod) + ([("arme", a.precision)] if getattr(a, "precision", 0) else [])
+    if getattr(a, "sans_defense", False):
+        a.b = None
     s, base, detail = lire_jet(a.a, mods, risque=a.risque)
     ra = lancer(s, base, a.risque, a.foi, a.camp)
     lignes, rb = [f"{a.nom_a} - {detail}", "  " + texte_jet(ra)], None
@@ -350,6 +353,7 @@ def faire_resiste(a):
 
 
 def faire_attaque(a):
+    a.puissance += sum(v for _, v in getattr(a, "mod_degats", []))
     ra, rb, mr, lignes = duel(a)
     sortie = {"noms": [a.nom_a, a.nom_b], "a": ra, "b": rb, "mr": mr, "blessure": None, "pf": 0}
     if mr is None:
@@ -492,7 +496,11 @@ def arme(f, nom):
     a = armes[trouver_nom(list(armes), nom)]
     talent, niveau_talent = valeur(f, a["jet"])
     contact = [] if talent.startswith("Tir") else ["--force", str(f["caracs"]["force"])]   # au contact seulement
-    return [*contact, "--a", f"{talent}:{niveau_talent}", "--precision", str(int(a.get("precision", 0))), "--puissance", str(int(a.get("puissance", 0)))]
+    ferme = ["--non-letal"] if a.get("non_letal", re.search(r"non[- ]l[ée]tal", a.get("notes") or "", re.I)) else []
+    note = plat(a.get("notes"))
+    feu = [*(["--penetration", m[1]] if (m := re.search(r"penetration (importante|reduite)", note)) else []),
+           *(["--multiple"] if re.search(r"\bmultiple\b", note) else [])]
+    return [*contact, *ferme, *feu, "--a", f"{talent}:{niveau_talent}", "--precision", str(int(a.get("precision", 0))), "--puissance", str(int(a.get("puissance", 0)))]
 
 
 def acteur(f):
@@ -511,6 +519,73 @@ def cible(f):
 
 def perte(r):
     return r.get("pf", 0)
+
+
+# ---------- Règles appliquées d'elles-mêmes (outils/tactique.py) ----------
+ETATS = {
+    "Étourdi": {"interdit": "il ne peut plus agir de son corps ; pouvoirs mentaux et spirituels seulement."},
+    "Assommé": {"interdit": "pouvoirs spirituels seulement."},
+    "Évanoui": {"interdit": "il est évanoui."},
+    "Parade": {"attaque": -4},          # posé par le MJ sur qui pare avec son arme
+}
+CAS = {
+    "de dos": {"defense": -4},
+    "sans défense": {"attaque": {"melee": 4}, "options": ["--sans-defense"]},
+    "bout portant": {"attaque": {"distance": 6}},
+    "portée dépassée": {"attaque": {"distance": -6}},
+    "viser 1 seconde": {"attaque": {"distance": 1}}, "viser 2 secondes": {"attaque": {"distance": 2}}, "viser 3 secondes": {"attaque": {"distance": 3}},
+    "cible mobile": {"attaque": {"distance": -1}}, "nuit": {"attaque": {"distance": -2}},
+    "avantage tactique": {"attaque": 2},
+    "cible qui pare": {"defense": 4, "note": "qui pare avec une arme a -4 à ses propres attaques : combat.py effet QUI \"Parade\" --rounds 1"},
+    "deux armes": {"attaque": {"melee": 1}, "degats": {"melee": 1}, "note": "Force 3 exigée ; Défense -1 tant qu'il combat ainsi"},
+    "main gauche": {"attaque": {"melee": 1}, "degats": {"melee": -1}, "note": "Agilité 3 exigée ; Défense +1 tant qu'il combat ainsi"},
+}
+ACTIONS = ("Un round dure une seconde : une attaque, un pouvoir, un déplacement ou une visée (+1 au tir par seconde, jusqu'à +3).",
+           "Une bonne idée ou une belle description vaut jusqu'à +3 colonnes (--mod \"idée:2\"). Prise de risque : --risque N. Payer un pouvoir : --depense pp=N.")
+PORTEES = (("tres courte", 4), ("courte", 10), ("moyenne", 20), ("longue", 100))
+
+
+def genre(a, distance=None):
+    return a.get("genre") or ("distance" if a.get("jet", "").startswith("Tir") else "melee")
+
+
+def situation(ctx):
+    """Bout portant, portée de l'arme, et rythme des armes de contact mal maîtrisées."""
+    a, d, r = ctx.arme, ctx.distance, []
+    if not a:
+        return r
+    if ctx.genre == "distance" and d is not None:
+        categorie = re.search(r"portee (tres courte|courte|moyenne|longue|extreme)", plat(a.get("notes")))
+        rang = next((i for i, (n, _) in enumerate(PORTEES) if categorie and n == categorie[1]), None)
+        if d < 2:
+            r.append(("moi", "Bout portant", CAS["bout portant"]))
+        elif rang is not None and d > PORTEES[rang][1]:
+            suivante = PORTEES[rang + 1][1] if rang + 1 < len(PORTEES) else 1000
+            if d > suivante:
+                raise Erreur(f"Hors de portée : {a['nom']} tire à {PORTEES[rang][1]} m, {suivante} m au plus. Pas de jet.")
+            r.append(("moi", "Portée dépassée", CAS["portée dépassée"]))
+    avant = (ctx.x or {}).get("attaques") or {}
+    if a["jet"].startswith("Combat") and avant and avant["round"] == ctx.k.d["round"] - 1 and rangs(valeur(ctx.acteur, a["jet"])[1]) < 4:
+        raise Erreur(f"{ctx.x['nom']} manie mal {a['nom']} (talent sous 2) : une attaque tous les deux tours. Il ne fait rien ce round, ou change d'arme. Pas de jet.")
+    return r
+
+
+def munitions(ctx):
+    """Seulement si le MJ les compte : champ « munitions » de l'arme, nom d'un compteur de la fiche."""
+    nom = ctx.arme.get("munitions")
+    return (nom, ctx.arme.get("chargeur")) if nom else None
+
+
+def consequences(ctx, f, r):
+    """La blessure va sur la fiche : son malus s'applique ensuite tout seul."""
+    if not r.get("blessure"):
+        return [], []
+    f.setdefault("blessures", []).append({"gravite": r["blessure"], "etat": "ouverte" if r["ouverte"] else "fermée"})
+    textes = [f"Blessure notée sur la fiche : {r['nom']}. Ne pas la refaire ; ajouter seulement son « lieu » si elle compte."]
+    if r["blessure"] == "MS" and f.get("espece", "Humain") == "Humain":
+        ctx.y["sorti"] = True
+        textes.append("Un humain meurt sur le coup : sorti du combat.")
+    return textes, []
 
 
 def commandes(sp, commun):
@@ -549,6 +624,8 @@ def commandes(sp, commun):
         s.set_defaults(f=f)
     s.add_argument("--precision", type=int, default=0, help="de l'arme")
     s.add_argument("--puissance", type=int, default=0, help="de l'arme")
+    s.add_argument("--mod-degats", type=score, action="append", default=[], help="ajouté à la puissance : deux armes:1 (répétable)")
+    s.add_argument("--sans-defense", action="store_true", help="la cible ne peut pas se défendre")
     s.add_argument("--force", type=lire_rangs, default=zero, help="Force de l'attaquant, au contact seulement")
     s.add_argument("--bl", type=lire_rangs, required=True, help="seuil de blessure légère de la cible")
     s.add_argument("--armure", type=positif, default=0, help="protection de la cible")

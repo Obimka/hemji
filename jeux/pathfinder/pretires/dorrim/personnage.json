@@ -154,5 +154,20 @@
   "px": 0,
   "px_suivant": 1300,
   "po": 24,
-  "portrait_description": "a sturdy middle-aged dwarf cleric and blacksmith, braided copper-red beard with iron rings, broad nose, calm stubborn eyes, scale mail armor under a soot-stained leather apron, warhammer resting on the shoulder, wooden holy symbol of a hammer, wooden shield"
+  "portrait_description": "a sturdy middle-aged dwarf cleric and blacksmith, braided copper-red beard with iron rings, broad nose, calm stubborn eyes, scale mail armor under a soot-stained leather apron, warhammer resting on the shoulder, wooden holy symbol of a hammer, wooden shield",
+  "bonus": [
+    {
+      "nom": "Haine des orques et gobelinoïdes",
+      "toucher": 1,
+      "si": {
+        "contre": [
+          "orque",
+          "demi-orque",
+          "gobelin",
+          "hobgobelin",
+          "gobelours"
+        ]
+      }
+    }
+  ]
 }

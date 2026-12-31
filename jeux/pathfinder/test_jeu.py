@@ -33,6 +33,12 @@ class Regles(unittest.TestCase):
         textes = [t for _, _, t in regles.entrees(essai)]
         self.assertEqual([d for r in essai.manifeste["reperes"] for d in r["regles"] if not any(t.startswith(d) for t in textes)], [])
 
+    def test_bonus_aux_degats(self):
+        """Nommés, ils comptent, et se multiplient sur un critique comme les autres bonus."""
+        mods = {"mod_degats": [("bout portant", 1), ("ennemi juré", 2)]}
+        self.assertEqual(attaque([12, 8], **mods)["degats"], 8 + 3 + 3)
+        self.assertEqual(attaque([20, 15, 4, 5], **mods)["degats"], 4 + 5 + 2 * 6)
+
     def test_modificateurs(self):
         self.assertEqual([jeu.modificateur(n) for n in (1, 7, 9, 10, 11, 18, 45)], [-5, -2, -1, 0, 0, 4, 17])
 

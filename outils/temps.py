@@ -49,6 +49,8 @@ class Calendrier:
 
 
 def duree(texte):
+    if m := re.fullmatch(r"(\d+) ?(?:s|sec|secondes?)", texte):
+        return int(m[1]) // 60   # l'horloge compte en minutes : quelques rounds ne la font pas avancer
     if not re.fullmatch(r"(\d+(min|h|j|sem|mois))+", texte):
         raise Erreur("Durée attendue : 45min, 3h, 1j6h, 2sem, 1mois.")
     return sum(int(n) * UNITES[u] for n, u in re.findall(r"(\d+)(min|h|j|sem|mois)", texte))

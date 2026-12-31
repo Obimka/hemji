@@ -387,7 +387,7 @@ function vueCombat(k, enJeu) {
         h("div", {}, h("h3", {}, x.nom),
           !(moi && enJeu) && h("p", { class: "discret" }, moi ? `${vitale.nom} ${lire(f, vitale.valeur)} / ${lire(f, vitale.max)}` : enchainer(x.camp, x.etat)),
           moi && !enJeu && Object.entries(f.compteurs || {}).map(([n, c]) => h("p", { class: "discret" }, `${n} ${c.reste} / ${c.max}`)),
-          x.effets.length > 0 && h("p", { class: "en-cours" }, enchainer(x.effets.map(e => e.texte + (e.rounds ? ` (${e.rounds} round${e.rounds > 1 ? "s" : ""})` : ""))))),
+          x.effets.length > 0 && h("p", { class: "en-cours" }, enchainer(x.effets.map(e => e.texte + (e.rounds === "tour" ? " (jusqu'à son prochain tour)" : e.rounds ? ` (${e.rounds} round${e.rounds > 1 ? "s" : ""})` : ""))))),
         x.id === k.tour && h("span", { class: "a-lui" }, x.id === "pj" ? "À toi" : "Agit")));
     }))));
 }
