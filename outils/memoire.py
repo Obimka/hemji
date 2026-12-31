@@ -501,10 +501,10 @@ def gestes_du_joueur(c, dits, echange):
             "et raconte la suite à partir de là." for g in nouveaux]
 
 
-def regles_du_message(c, message, dits, echange, nouveau):
+def regles_du_message(c, message, dits, echange, nouveau, actions=None):
     """Les règles que l'action du joueur appelle, sans redonner celles qu'il vient de recevoir."""
     lignes, pj = [], lire_json(c.fiche_connue("pj"))
-    for cle, nom, ligne in regles.utiles(c.jeu, message, pj):
+    for cle, nom, ligne in regles.utiles(c.jeu, message, pj, actions):
         if len(lignes) == REGLES_MAX:
             break
         if nouveau(f"regle/{cle}"):
@@ -512,7 +512,7 @@ def regles_du_message(c, message, dits, echange, nouveau):
             notice = regles.notice(c.jeu, nom) if nom else ""
             lignes.append(ligne + (f"\n{notice}" if notice else ""))
     # La clé contient la valeur : un score qui a changé (blessure, progrès) est redonné aussitôt.
-    if valeurs := [x for x in regles.scores(c.jeu, message, pj) if nouveau(f"score/{x}")]:
+    if valeurs := [x for x in regles.scores(c.jeu, message, pj, actions) if nouveau(f"score/{x}")]:
         dits.update({f"score/{x}": echange for x in valeurs})
         lignes.append(SCORES.format(nom=pj.get("nom") or "du PJ", valeurs=" ; ".join(valeurs)))
     return [EN_TETE_REGLES, *lignes] if lignes else []
@@ -526,10 +526,10 @@ def nombre_de_jets(c, dossier):
                if f.is_file())
 
 
-def action_sans_jet(c, message, etat, echange, dossier):
+def action_sans_jet(c, message, etat, echange, dossier, actions=None):
     """Le message d'avant tentait une action que le jeu tranche aux dés, et rien n'a été lancé depuis. Retient aussi celle de ce message."""
     jets, avant = nombre_de_jets(c, dossier), etat.get("attendu") or {}
-    attendus = regles.attendus(c.jeu, message)
+    attendus = regles.attendus(c.jeu, message, actions)
     etat["attendu"] = {"echange": echange, "jets": jets, "traits": attendus}
     if (not avant.get("traits") or avant["echange"] != echange - 1 or jets != avant["jets"] or (dossier / "combat.json").exists()
             or echange - etat.get("sans_jet", -SANS_JET_ENCORE) < SANS_JET_ENCORE):
@@ -539,13 +539,14 @@ def action_sans_jet(c, message, etat, echange, dossier):
             "n'a été fait. Si l'issue était incertaine et pèse encore, joue le jet maintenant. Sinon, ne fais rien."]
 
 
-def rappeler(c, message, etat, echange):
-    """Le rappel pour ce message, ou "". `etat` retient ce qui a déjà été dit dans cette conversation."""
+def rappeler(c, message, etat, echange, actions=None):
+    """Le rappel pour ce message, ou "". `etat` retient ce qui a déjà été dit dans cette conversation.
+    `actions` : celles que le site a fait reconnaître (regles.lire_actions), ou None."""
     d, dits = c.lire(), etat.setdefault("dits", {})
     if not d.get("scenario") or (c.secrets / ".sans-rappel").exists():
         return ""
     dossier = c.scenario()
-    oubli = action_sans_jet(c, message, etat, echange, dossier)
+    oubli = action_sans_jet(c, message, etat, echange, dossier, actions)
     empreinte = empreinte_notes(c, dossier)
     if etat.get("empreinte") != empreinte:
         etat.update(empreinte=empreinte, note=echange)
@@ -596,10 +597,10 @@ def rappeler(c, message, etat, echange):
     if echange % CAP_TOUS_LES == 0:
         but = enjeu(c, dossier)
         lignes.append(CAP.format(jeu=c.jeu.manifeste["nom"]) + (f"\n- {but} (SECRET)" if but else ""))
-    return "\n".join([*gestes, *([EN_TETE, *lignes] if lignes else []), *regles_du_message(c, message, dits, echange, nouveau)])
+    return "\n".join([*gestes, *([EN_TETE, *lignes] if lignes else []), *regles_du_message(c, message, dits, echange, nouveau, actions)])
 
 
-def rappel(session, echange, crochet):
+def rappel(session, echange, crochet, actions=""):
     """Point d'entrée, sans jamais gêner la partie : à la moindre erreur, pas de rappel."""
     try:
         message = sys.stdin.read()
@@ -615,7 +616,7 @@ def rappel(session, echange, crochet):
         etat = lire_json(fichier, {}) or {}
         # Le hook de /jouer ne voit pas le message qui lance le skill : il commence au deuxième.
         etat["echange"] = echange or etat.get("echange", 1 if crochet == "skill" else 0) + 1
-        texte = rappeler(c, message, etat, etat["echange"])
+        texte = rappeler(c, message, etat, etat["echange"], regles.lire_actions(actions))
         ecrire_json(fichier, etat)
         if texte and crochet:
             print(json.dumps({"suppressOutput": True, "hookSpecificOutput": {
@@ -649,12 +650,13 @@ def principal():
     s = sp.add_parser("rappel")
     s.add_argument("--session", default="", help="identifiant de la conversation")
     s.add_argument("--echange", type=int, help="numéro du message dans la conversation")
+    s.add_argument("--actions", default="", help="ce que tente le personnage, noms d'actions.json ; sans elles, les mots-clés")
     s.add_argument("--hook", choices=("agent", "skill"), help="appelé par Claude Code : JSON en entrée et en sortie")
     s.add_argument("--arreter", action="store_true", help="plus de rappel dans cette campagne")
     s.add_argument("--reprendre", action="store_true")
     a = p.parse_args()
     if a.cmd == "rappel" and not (a.arreter or a.reprendre):
-        return rappel(a.session, a.echange, a.hook)
+        return rappel(a.session, a.echange, a.hook, a.actions)
     c = Campagne("active")
     if a.cmd == "rappel":
         marque = c.secrets / ".sans-rappel"

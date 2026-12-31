@@ -3,9 +3,12 @@
 Deux déclencheurs, volontairement étroits : une recherche libre dans les livres sur une phrase de joueur ramène
 surtout du bruit, et des passages de scénario.
 - les « reperes » de jeu.json : des mots du joueur, les lignes de regles/ qu'ils appellent, et les traits du PJ à joindre ;
+  si le site a fait reconnaître l'action du message (actions.json), elle remplace les mots des reperes qui en déclarent ;
 - le nom d'une entrée de regles/ (pouvoir, supérieur…), avec son texte complet si un livre en a la notice.
 """
+import json
 import re
+from pathlib import Path
 
 import livre
 
@@ -92,10 +95,23 @@ def couper(texte, maximum):
     return texte if len(texte) <= maximum else texte[:maximum].rsplit(" ", 1)[0] + "…"
 
 
-def attendus(jeu, message):
-    """Traits que l'action du message met à l'épreuve : là où la règle demande d'ordinaire un jet."""
+def lire_actions(texte):
+    """« mentir,fuir » : ["mentir", "fuir"] ; « aucune » : [] ; None si rien n'est reconnu : les mots-clés décident alors."""
+    connues = json.loads((Path(__file__).parent / "actions.json").read_text(encoding="utf-8"))
+    vues = [a for a in re.findall(r"[a-z_]+", texte or "") if a in connues]
+    return [a for a in dict.fromkeys(vues) if a != "aucune"] if vues else None
+
+
+def vises(jeu, message, actions=None):
+    """Les reperes que le message appelle. Actions reconnues : seuls ceux qui n'en déclarent aucune suivent encore les mots."""
     dit = aplatir(message)
-    return list(dict.fromkeys(t for r in jeu.manifeste.get("reperes", []) if r.get("scores") and appele(r["mots"], dit) for t in r["scores"][:1]))
+    return [r for r in jeu.manifeste.get("reperes", [])
+            if (set(actions) & set(r["actions"]) if actions is not None and "actions" in r else appele(r["mots"], dit))]
+
+
+def attendus(jeu, message, actions=None):
+    """Traits que l'action du message met à l'épreuve : là où la règle demande d'ordinaire un jet."""
+    return list(dict.fromkeys(t for r in vises(jeu, message, actions) for t in r.get("scores", [])[:1]))
 
 
 def du_trait(jeu, noms):
@@ -109,11 +125,11 @@ def du_trait(jeu, noms):
     return list(trouve.items())
 
 
-def scores(jeu, message, fiche):
+def scores(jeu, message, fiche, actions=None):
     """« Infiltration : 8 » : ce que vaut le PJ dans les traits que son action appelle (« scores » des reperes)."""
-    dit, trouves = aplatir(message), {}
-    for r in jeu.manifeste.get("reperes", []) if fiche else []:
-        for trait in r.get("scores", []) if appele(r["mots"], dit) else []:
+    trouves = {}
+    for r in vises(jeu, message, actions) if fiche else []:
+        for trait in r.get("scores", []):
             try:
                 nom, valeur = jeu.appeler("valeur", fiche, trait)
             except Exception:  # noqa: BLE001 : le PJ n'a pas ce trait, ou sa fiche est incomplète ; le reste du rappel compte plus
@@ -122,18 +138,17 @@ def scores(jeu, message, fiche):
     return list(dict.fromkeys(trouves.values()))
 
 
-def utiles(jeu, message, fiche):
+def utiles(jeu, message, fiche, actions=None):
     """[(clé, nom ou "", texte)] des règles que le message appelle, les entrées nommées d'abord. `fiche` : celle du PJ, ou None."""
     dit, toutes, trouve = aplatir(message), entrees(jeu), {}
     sur_fiche = {aplatir(re.split(r"\s*\d", t)[0]) for t in textes(fiche)}
     for cle, nom, texte in toutes:
         if nom and nomme(nom, message, dit, sur_fiche):
             trouve[cle] = (nom, texte)
-    for r in jeu.manifeste.get("reperes", []):
-        if appele(r["mots"], dit):
-            for debut in r["regles"]:
-                for cle, _, texte in toutes:
-                    if texte.startswith(debut):
-                        trouve.setdefault(cle, ("", texte))
-                        break
+    for r in vises(jeu, message, actions):
+        for debut in r["regles"]:
+            for cle, _, texte in toutes:
+                if texte.startswith(debut):
+                    trouve.setdefault(cle, ("", texte))
+                    break
     return [(cle, nom, f"- {couper(texte, EXTRAIT)}") for cle, (nom, texte) in trouve.items()]

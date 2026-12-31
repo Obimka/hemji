@@ -47,202 +47,34 @@
   "style_lieu": "Wide establishing shot of a place, main subject in the middle band of the image, tiny figures at most. European fantasy comic illustration, fine sepia ink linework with delicate cross-hatching, translucent watercolor washes, medieval and dreamlike, slightly whimsical, palette of parchment ochre, twilight violet and verdigris. No text, no letters, no logo, no frame.",
   "style_carte": "Hand-drawn fantasy map seen straight from above, sepia ink on parchment, translucent watercolor washes, parchment ochre, twilight violet and verdigris. No text, no letters, no labels, no frame.",
   "reperes": [
-    {
-      "mots": [
-        "attaqu*",
-        "frappe",
-        "frapper",
-        "cogne",
-        "cogner",
-        "poignard*",
-        "coup de poing",
-        "coup de pied",
-        "coup d'épée"
-      ],
-      "regles": [
-        "Attaque : Mêlée",
-        "Défense : une parade",
-        "Attaque particulière"
-      ]
-    },
-    {
-      "mots": [
-        "tire sur",
-        "tirer sur",
-        "tire une flèche",
-        "décoche*",
-        "lance ma dague",
-        "lance mon javelot"
-      ],
-      "regles": [
-        "Portée courte",
-        "Cible immobile",
-        "Défenseur immobile"
-      ]
-    },
-    {
-      "mots": [
-        "je charge",
-        "charger",
-        "fonce sur"
-      ],
-      "regles": [
-        "Charge : attaque"
-      ]
-    },
-    {
-      "mots": [
-        "embuscade",
-        "par surprise",
-        "dans le dos"
-      ],
-      "regles": [
-        "Surprise totale",
-        "Demi-surprise"
-      ]
-    },
-    {
-      "mots": [
-        "assomme",
-        "assommer",
-        "désarme",
-        "désarmer",
-        "agrippe",
-        "agripper",
-        "empoigne",
-        "renverse"
-      ],
-      "regles": [
-        "Coup retenu",
-        "Désarmer"
-      ]
-    },
-    {
-      "mots": [
-        "m'enfuis",
-        "m'enfuir",
-        "prends la fuite",
-        "romps le combat",
-        "me désengage"
-      ],
-      "regles": [
-        "Rompre le combat",
-        "Déplacement en combat"
-      ]
-    },
-    {
-      "mots": [
-        "me cache",
-        "me cacher",
-        "discrètement",
-        "sans bruit",
-        "sans me faire voir",
-        "me faufile",
-        "en filature",
-        "mens",
-        "mentir",
-        "bluff*",
-        "baratin*"
-      ],
-      "regles": [
-        "Jet en opposition"
-      ], "scores": ["Dérobée+Discrétion"]
-    },
-    {
-      "mots": [
-        "crochet*",
-        "fabrique",
-        "fabriquer",
-        "répare",
-        "réparer",
-        "cuisine",
-        "cuisiner"
-      ],
-      "regles": [
-        "Tâche longue",
-        "Œuvre"
-      ]
-    },
-    {
-      "mots": [
-        "soign*",
-        "panse",
-        "panser",
-        "premiers secours"
-      ],
-      "regles": [
-        "Premiers soins",
-        "Guérison"
-      ], "scores": ["Dextérité+Chirurgie"]
-    },
-    {
-      "mots": [
-        "dors",
-        "dormir",
-        "me couche",
-        "me coucher",
-        "me repose",
-        "me reposer",
-        "monte le camp",
-        "monter le camp"
-      ],
-      "regles": [
-        "Sommeil",
-        "Retrouver l'endurance",
-        "Sous le"
-      ]
-    },
-    {
-      "mots": [
-        "monte dans les tmr",
-        "monter dans les tmr",
-        "terres médianes",
-        "demi-rêve",
-        "lance un sort",
-        "lancer un sort",
-        "lance le sort",
-        "lancer le sort",
-        "mon sort"
-      ],
-      "regles": [
-        "Monter",
-        "Chaque case atteinte",
-        "Lancer",
-        "Redescendre"
-      ]
-    },
-    {
-      "mots": [
-        "appel à la chance",
-        "ma chance",
-        "tente ma chance"
-      ],
-      "regles": [
-        "Appel à la chance",
-        "Destinée"
-      ], "scores": ["Points de chance"]
-    },
-    {
-      "mots": [
-        "marche",
-        "marcher",
-        "reprends la route",
-        "reprendre la route"
-      ],
-      "regles": [
-        "Marche",
-        "Surencombrement"
-      ]
-    },
-    {
-      "mots": [
-        "déchirure"
-      ],
-      "regles": [
-        "Déchirure violette",
-        "Déchirure jaune"
-      ]
-    }
+    {"mots": ["attaqu*", "frappe", "frapper", "cogne", "cogner", "poignard*", "coup de poing", "coup de pied", "coup d'épée"], "actions": ["frapper"], "regles": ["Attaque : Mêlée", "Défense : une parade", "Attaque particulière"]},
+    {"mots": ["tire sur", "tirer sur", "tire une flèche", "décoche*", "lance ma dague", "lance mon javelot"], "actions": ["tirer"], "regles": ["Portée courte", "Cible immobile", "Défenseur immobile"]},
+    {"mots": ["je charge", "charger", "fonce sur"], "regles": ["Charge : attaque"]},
+    {"mots": ["embuscade", "par surprise", "dans le dos"], "actions": ["embuscade"], "regles": ["Surprise totale", "Demi-surprise"]},
+    {"mots": ["assomme", "assommer", "désarme", "désarmer", "agrippe", "agripper", "empoigne", "renverse"], "actions": ["lutter"], "regles": ["Coup retenu", "Désarmer"]},
+    {"mots": ["m'enfuis", "m'enfuir", "prends la fuite", "romps le combat", "me désengage"], "actions": ["fuir"], "regles": ["Rompre le combat", "Déplacement en combat"]},
+    {"mots": ["me cache", "me cacher", "discrètement", "sans bruit", "sans me faire voir", "me faufile", "en filature", "mens", "mentir", "bluff*", "baratin*"], "actions": [], "regles": ["Jet en opposition"], "scores": ["Dérobée+Discrétion"]},
+    {"mots": ["crochet*", "fabrique", "fabriquer", "répare", "réparer", "cuisine", "cuisiner"], "actions": ["crocheter", "reparer"], "regles": ["Tâche longue", "Œuvre"]},
+    {"mots": ["soign*", "panse", "panser", "premiers secours"], "actions": ["soigner"], "regles": ["Premiers soins", "Guérison"], "scores": ["Dextérité+Chirurgie"]},
+    {"mots": ["dors", "dormir", "me couche", "me coucher", "me repose", "me reposer", "monte le camp", "monter le camp"], "actions": ["dormir"], "regles": ["Sommeil", "Retrouver l'endurance", "Sous le"]},
+    {"mots": ["monte dans les tmr", "monter dans les tmr", "terres médianes", "demi-rêve", "lance un sort", "lancer un sort", "lance le sort", "lancer le sort", "mon sort"], "actions": ["magie", "voyage_esprit"], "regles": ["Monter", "Chaque case atteinte", "Lancer", "Redescendre"]},
+    {"mots": ["appel à la chance", "ma chance", "tente ma chance"], "regles": ["Appel à la chance", "Destinée"], "scores": ["Points de chance"]},
+    {"mots": ["marche", "marcher", "reprends la route", "reprendre la route"], "regles": ["Marche", "Surencombrement"]},
+    {"mots": ["déchirure"], "regles": ["Déchirure violette", "Déchirure jaune"]},
+    {"mots": [], "actions": ["se_cacher", "filature"], "regles": ["Jet en opposition"], "scores": ["Dérobée+Discrétion"]},
+    {"mots": [], "actions": ["mentir"], "regles": ["Jet en opposition"], "scores": ["Apparence+Comédie"]},
+    {"mots": [], "actions": ["voler"], "regles": ["Jet en opposition"], "scores": ["Dérobée+Pickpocket"]},
+    {"mots": [], "actions": ["se_defendre"], "regles": ["Défense : une parade"], "scores": ["Esquive"]},
+    {"mots": [], "actions": ["observer"], "regles": [], "scores": ["Vue+Vigilance"]},
+    {"mots": [], "actions": ["grimper"], "regles": [], "scores": ["Agilité+Escalade"]},
+    {"mots": [], "actions": ["sauter"], "regles": ["Chute"], "scores": ["Agilité+Saut"]},
+    {"mots": [], "actions": ["nager"], "regles": [], "scores": ["Agilité+Natation"]},
+    {"mots": [], "actions": ["forcer"], "regles": ["Force contre force"], "scores": ["Force"]},
+    {"mots": [], "actions": ["seduire"], "regles": [], "scores": ["Apparence+Séduction"]},
+    {"mots": [], "actions": ["marchander"], "regles": [], "scores": ["Intellect+Commerce"]},
+    {"mots": [], "actions": ["conduire"], "regles": [], "scores": ["Agilité+Équitation"]},
+    {"mots": [], "actions": ["savoir"], "regles": [], "scores": ["Intellect+Légendes"]},
+    {"mots": [], "actions": ["spectacle"], "regles": ["Œuvre"], "scores": ["Ouïe+Musique", "Ouïe+Chant", "Agilité+Danse"]}
   ],
   "rappels_temps": [],
   "calendrier": {

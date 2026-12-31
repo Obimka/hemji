@@ -9,109 +9,23 @@
   "style_lieu": "Wide establishing shot of a place, main subject in the middle band of the image, tiny figures at most, inside a colossal vertical shaft of patched riveted metal plates, concrete and fat pipes, bits of paper falling from above. Rough hand-drawn French fanzine comic art: wobbly uneven thick black brush-pen outlines, very simplified naive shapes, flat faces with almost no shading, loose diluted grey ink wash with visible brush streaks, large areas of bare white watercolor paper, very few details. Entirely monochrome, achromatic black and grey ink drawing, like a photocopied black-and-white comic page, everything in the picture is black, grey or white, skin is bare white paper. Deadpan, absurd, satirical. No text, no letters, no logo, no signature, no frame.",
   "style_carte": "Cross-section of a colossal vertical shaft of stacked districts and fat pipes, patched riveted metal plates. Rough hand-drawn French fanzine comic art: wobbly uneven thick black brush-pen outlines, very simplified naive shapes, flat faces with almost no shading, loose diluted grey ink wash with visible brush streaks, large areas of bare white watercolor paper, very few details. Entirely monochrome, achromatic black and grey ink drawing, like a photocopied black-and-white comic page, everything in the picture is black, grey or white, skin is bare white paper. Deadpan, absurd, satirical. No text, no letters, no logo, no signature, no frame.",
   "reperes": [
-    {
-      "mots": [
-        "attaqu*",
-        "je frappe",
-        "je le frappe",
-        "je cogne",
-        "je lui tape",
-        "baston*",
-        "tire sur",
-        "tirer sur",
-        "tabasse*",
-        "je l'agrafe",
-        "coup de"
-      ],
-      "regles": [
-        "Le combat",
-        "Les dégâts"
-      ]
-    },
-    {
-      "mots": [
-        "bluff*",
-        "baratin*",
-        "convaincre",
-        "embobine*",
-        "jargon",
-        "intimid*",
-        "me faufile",
-        "infiltr*",
-        "sans bruit",
-        "discrètement",
-        "falsifi*"
-      ],
-      "regles": [
-        "Le Jet en Triple Exemplaire",
-        "L'opposition"
-      ], "scores": ["Bluff Absurde"]
-    },
-    {
-      "mots": [
-        "jus de réf",
-        "cellulose noire",
-        "je bois une dose",
-        "je prends une dose"
-      ],
-      "regles": [
-        "Le Shoot au Jus de Réf"
-      ], "scores": ["Métabolisme du Jus"]
-    },
-    {
-      "mots": [
-        "conformité",
-        "agagax",
-        "je craque"
-      ],
-      "regles": [
-        "La jauge de Conformité"
-      ]
-    },
-    {
-      "mots": [
-        "jauge de transit",
-        "colique",
-        "urgence digestive",
-        "bouillie",
-        "toilettes"
-      ],
-      "regles": [
-        "La jauge de Transit"
-      ]
-    },
-    {
-      "mots": [
-        "point d'agrafe",
-        "points d'agrafe",
-        "relance*"
-      ],
-      "regles": [
-        "Le Point d'Agrafe"
-      ]
-    },
-    {
-      "mots": [
-        "contamination",
-        "contaminé*",
-        "à recycler",
-        "scanner"
-      ],
-      "regles": [
-        "La Contamination"
-      ]
-    },
-    {
-      "mots": [
-        "magouille*",
-        "loyer",
-        "ma paie",
-        "revenu*"
-      ],
-      "regles": [
-        "La semaine"
-      ]
-    }
+    {"mots": ["attaqu*", "je frappe", "je le frappe", "je cogne", "je lui tape", "baston*", "tire sur", "tirer sur", "tabasse*", "je l'agrafe", "coup de"], "actions": ["frapper", "tirer", "lutter"], "regles": ["Le combat", "Les dégâts"]},
+    {"mots": ["bluff*", "baratin*", "convaincre", "embobine*", "jargon", "intimid*", "me faufile", "infiltr*", "sans bruit", "discrètement", "falsifi*"], "actions": ["mentir", "seduire"], "regles": ["Le Jet en Triple Exemplaire", "L'opposition"], "scores": ["Bluff Absurde"]},
+    {"mots": ["jus de réf", "cellulose noire", "je bois une dose", "je prends une dose"], "regles": ["Le Shoot au Jus de Réf"], "scores": ["Métabolisme du Jus"]},
+    {"mots": ["conformité", "agagax", "je craque"], "regles": ["La jauge de Conformité"]},
+    {"mots": ["jauge de transit", "colique", "urgence digestive", "bouillie", "toilettes"], "regles": ["La jauge de Transit"]},
+    {"mots": ["point d'agrafe", "points d'agrafe", "relance*"], "regles": ["Le Point d'Agrafe"]},
+    {"mots": ["contamination", "contaminé*", "à recycler", "scanner"], "regles": ["La Contamination"]},
+    {"mots": ["magouille*", "loyer", "ma paie", "revenu*"], "regles": ["La semaine"]},
+    {"mots": [], "actions": ["frapper", "lutter"], "regles": ["Bagarre de Cantine"], "scores": ["Bagarre de Cantine"]},
+    {"mots": [], "actions": ["tirer"], "regles": ["Tir à l'Élastique"], "scores": ["Tir à l'Élastique"]},
+    {"mots": [], "actions": ["convaincre", "intimider", "provoquer"], "regles": ["Les mots frappent aussi", "Jargon Administratif"], "scores": ["Jargon Administratif"]},
+    {"mots": [], "actions": ["se_cacher"], "regles": ["Infiltration par Conduit", "L'opposition"], "scores": ["Infiltration par Conduit"]},
+    {"mots": [], "actions": ["observer"], "regles": ["Fouille de Poubelles"], "scores": ["Fouille de Poubelles"]},
+    {"mots": [], "actions": ["pirater", "electronique"], "regles": ["Piratage de Guichet"], "scores": ["Piratage de Guichet"]},
+    {"mots": [], "actions": ["reparer"], "regles": ["Bricolage de Tuyauterie"], "scores": ["Bricolage de Tuyauterie"]},
+    {"mots": [], "actions": ["conduire"], "regles": ["Rodéo sur Vermine"], "scores": ["Rodéo sur Vermine"]},
+    {"mots": [], "actions": ["percevoir_magie"], "regles": ["Lecture de Marc de Café"], "scores": ["Lecture de Marc de Café"]}
   ],
   "rappels_temps": [
     {

@@ -158,6 +158,32 @@ class Partie(unittest.TestCase):
             ada["talents"]["Discrétion"] = 3
             self.assertIn("Discrétion : 3", dire())
 
+    def test_actions_reconnues(self):
+        """L'action reconnue remplace les mots des reperes qui en déclarent ; les autres gardent leurs mots."""
+        jeu = type("JeuFictif", (), {"manifeste": {"reperes": [
+            {"mots": ["tire"], "actions": ["tirer"], "regles": [], "scores": ["Tir"]},
+            {"mots": ["balle"], "actions": [], "regles": [], "scores": ["Vieux"]},
+            {"mots": ["rafale"], "regles": [], "scores": ["Recul"]},
+            {"mots": [], "actions": ["soigner"], "regles": [], "scores": ["Médecine"]}]}})()
+        dit = "Je lui tire la balle du bras, après cette rafale"
+        self.assertEqual(regles.attendus(jeu, dit), ["Tir", "Vieux", "Recul"])
+        self.assertEqual(regles.attendus(jeu, dit, regles.lire_actions("soigner")), ["Recul", "Médecine"])
+        self.assertEqual(regles.attendus(jeu, dit, regles.lire_actions("aucune")), ["Recul"])
+        self.assertEqual(regles.lire_actions("mentir, fuir,mentir,rien"), ["mentir", "fuir"])
+        self.assertIsNone(regles.lire_actions(""))
+        self.assertIsNone(regles.lire_actions("je ne sais pas"))
+
+    def test_actions_des_jeux(self):
+        """Les actions et les lignes de règles nommées dans chaque jeu.json existent."""
+        connues = set(json.loads((RACINE / "outils/actions.json").read_text(encoding="utf-8"))) - {"aucune"}
+        for f in sorted((RACINE / "jeux").glob("*/jeu.json")):
+            jeu = type("JeuLu", (), {"dossier": f.parent})()
+            textes = [t for _, _, t in regles.entrees(jeu)]
+            for r in json.loads(f.read_text(encoding="utf-8")).get("reperes", []):
+                with self.subTest(jeu=f.parent.name, repere=r):
+                    self.assertLessEqual(set(r.get("actions", [])), connues)
+                    self.assertEqual([d for d in r["regles"] if not any(t.startswith(d) for t in textes)], [])
+
     def test_scores_des_jeux(self):
         """Chaque trait nommé dans jeu.json existe pour au moins un personnage prêt à jouer."""
         for f in sorted((RACINE / "jeux").glob("*/jeu.json")):

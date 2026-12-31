@@ -31,365 +31,41 @@
     "titre": "Babylon et ses Marches"
   },
   "reperes": [
-    {
-      "mots": [
-        "attaqu*",
-        "frappe",
-        "frapper",
-        "poignard*",
-        "dégaine",
-        "coup d'épée"
-      ],
-      "regles": [
-        "Attaquer :",
-        "Se défendre :"
-      ]
-    },
-    {
-      "mots": [
-        "esquiv*",
-        "pare",
-        "parer"
-      ],
-      "regles": [
-        "Se défendre :"
-      ],
-      "scores": [
-        "Défense"
-      ]
-    },
-    {
-      "mots": [
-        "tire sur",
-        "tirer sur",
-        "décoche",
-        "mon arc"
-      ],
-      "regles": [
-        "Tirer :",
-        "Contre un tir"
-      ]
-    },
-    {
-      "mots": [
-        "feinte",
-        "feinter"
-      ],
-      "regles": [
-        "Feinte :"
-      ]
-    },
-    {
-      "mots": [
-        "charge",
-        "charger",
-        "fonce sur"
-      ],
-      "regles": [
-        "Charge :"
-      ]
-    },
-    {
-      "mots": [
-        "coup de poing",
-        "coup de pied",
-        "mains nues"
-      ],
-      "regles": [
-        "Dégâts :"
-      ]
-    },
-    {
-      "mots": [
-        "intimid*",
-        "menace",
-        "menacer"
-      ],
-      "regles": [
-        "Menacer",
-        "Intimider en combat"
-      ],
-      "scores": [
-        "Intimidation"
-      ]
-    },
-    {
-      "mots": [
-        "raille",
-        "railler",
-        "provoqu*",
-        "insult*"
-      ],
-      "regles": [
-        "Railler en combat"
-      ]
-    },
-    {
-      "mots": [
-        "rage",
-        "fureur",
-        "berserk*"
-      ],
-      "regles": [
-        "Entrer en rage"
-      ]
-    },
-    {
-      "mots": [
-        "serre les dents",
-        "ignore la douleur"
-      ],
-      "regles": [
-        "Serrer les dents"
-      ]
-    },
-    {
-      "mots": [
-        "m'enfuis",
-        "m'enfuir",
-        "je fuis",
-        "je cours"
-      ],
-      "regles": [
-        "Se déplacer",
-        "Courir longtemps"
-      ],
-      "scores": [
-        "Course de Fond"
-      ]
-    },
-    {
-      "mots": [
-        "me cache",
-        "me cacher",
-        "sans bruit",
-        "discrètement",
-        "me faufile",
-        "en filature"
-      ],
-      "regles": [
-        "Se cacher"
-      ],
-      "scores": [
-        "Furtivité"
-      ]
-    },
-    {
-      "mots": [
-        "fouill*",
-        "enquêt*"
-      ],
-      "regles": [
-        "Fouiller"
-      ],
-      "scores": [
-        "Recherche"
-      ]
-    },
-    {
-      "mots": [
-        "guette",
-        "tends l'oreille",
-        "aux aguets",
-        "embuscade"
-      ],
-      "regles": [
-        "Guetter"
-      ],
-      "scores": [
-        "Vigilance",
-        "Sixième Sens"
-      ]
-    },
-    {
-      "mots": [
-        "piste",
-        "pister",
-        "traces"
-      ],
-      "regles": [
-        "Pister"
-      ],
-      "scores": [
-        "Pistage"
-      ]
-    },
-    {
-      "mots": [
-        "escalad*",
-        "grimpe",
-        "grimper",
-        "saute",
-        "sauter",
-        "nage",
-        "nager"
-      ],
-      "regles": [
-        "Grimper"
-      ],
-      "scores": [
-        "Athlétisme"
-      ]
-    },
-    {
-      "mots": [
-        "crochet*",
-        "serrure",
-        "pickpocket",
-        "vide sa poche",
-        "vole sa bourse"
-      ],
-      "regles": [
-        "Vider une poche"
-      ],
-      "scores": [
-        "Pickpocket / Crochetage"
-      ]
-    },
-    {
-      "mots": [
-        "mens",
-        "mentir",
-        "bluff*",
-        "baratin*",
-        "me fais passer pour"
-      ],
-      "regles": [
-        "Mentir"
-      ],
-      "scores": [
-        "Manipulation"
-      ]
-    },
-    {
-      "mots": [
-        "convainc*",
-        "persuad*"
-      ],
-      "regles": [
-        "Convaincre"
-      ],
-      "scores": [
-        "Persuasion"
-      ]
-    },
-    {
-      "mots": [
-        "sédui*",
-        "charme",
-        "charmer"
-      ],
-      "regles": [
-        "Séduire"
-      ],
-      "scores": [
-        "Séduction"
-      ]
-    },
-    {
-      "mots": [
-        "marchand*",
-        "négoci*",
-        "acheter",
-        "vendre"
-      ],
-      "regles": [
-        "Marchander"
-      ],
-      "scores": [
-        "Commerce"
-      ]
-    },
-    {
-      "mots": [
-        "lance un sort",
-        "lancer un sort",
-        "mon sort",
-        "sortilège",
-        "magie"
-      ],
-      "regles": [
-        "Jet : Essence",
-        "Coût :"
-      ]
-    },
-    {
-      "mots": [
-        "pierre de sang",
-        "pierres de sang"
-      ],
-      "regles": [
-        "Pierre de Sang"
-      ]
-    },
-    {
-      "mots": [
-        "soign*",
-        "bander",
-        "panse"
-      ],
-      "regles": [
-        "Médecine :",
-        "Potion de soin"
-      ],
-      "scores": [
-        "Médecine"
-      ]
-    },
-    {
-      "mots": [
-        "dors",
-        "dormir",
-        "me repose",
-        "me reposer"
-      ],
-      "regles": [
-        "Dormir :"
-      ]
-    },
-    {
-      "mots": [
-        "médite",
-        "méditer"
-      ],
-      "regles": [
-        "Méditation :"
-      ]
-    },
-    {
-      "mots": [
-        "torture",
-        "torturer",
-        "exécute",
-        "achève",
-        "achever",
-        "égorge"
-      ],
-      "regles": [
-        "Un point par"
-      ]
-    },
-    {
-      "mots": [
-        "destin"
-      ],
-      "regles": [
-        "Destin (Humain)"
-      ]
-    },
-    {
-      "mots": [
-        "vide",
-        "tombe",
-        "précipice"
-      ],
-      "regles": [
-        "Chute :"
-      ],
-      "scores": [
-        "Acrobatie"
-      ]
-    }
+    {"mots": ["attaqu*", "frappe", "frapper", "poignard*", "dégaine", "coup d'épée"], "actions": ["frapper"], "regles": ["Attaquer :", "Se défendre :"]},
+    {"mots": ["esquiv*", "pare", "parer"], "actions": ["se_defendre"], "regles": ["Se défendre :"], "scores": ["Défense"]},
+    {"mots": ["tire sur", "tirer sur", "décoche", "mon arc"], "actions": ["tirer"], "regles": ["Tirer :", "Contre un tir"]},
+    {"mots": ["feinte", "feinter"], "regles": ["Feinte :"]},
+    {"mots": ["charge", "charger", "fonce sur"], "regles": ["Charge :"]},
+    {"mots": ["coup de poing", "coup de pied", "mains nues"], "regles": ["Dégâts :"]},
+    {"mots": ["intimid*", "menace", "menacer"], "actions": ["intimider"], "regles": ["Menacer", "Intimider en combat"], "scores": ["Intimidation"]},
+    {"mots": ["raille", "railler", "provoqu*", "insult*"], "actions": ["provoquer"], "regles": ["Railler en combat"], "scores": ["Raillerie"]},
+    {"mots": ["rage", "fureur", "berserk*"], "regles": ["Entrer en rage"]},
+    {"mots": ["serre les dents", "ignore la douleur"], "regles": ["Serrer les dents"]},
+    {"mots": ["m'enfuis", "m'enfuir", "je fuis", "je cours"], "actions": ["fuir"], "regles": ["Se déplacer", "Courir longtemps"], "scores": ["Course de Fond"]},
+    {"mots": ["me cache", "me cacher", "sans bruit", "discrètement", "me faufile", "en filature"], "actions": ["se_cacher", "filature"], "regles": ["Se cacher"], "scores": ["Furtivité"]},
+    {"mots": ["fouill*", "enquêt*"], "actions": ["observer", "se_renseigner"], "regles": ["Fouiller"], "scores": ["Recherche"]},
+    {"mots": ["guette", "tends l'oreille", "aux aguets", "embuscade"], "actions": ["embuscade"], "regles": ["Guetter"], "scores": ["Vigilance", "Sixième Sens"]},
+    {"mots": ["piste", "pister", "traces"], "actions": ["pister"], "regles": ["Pister"], "scores": ["Pistage"]},
+    {"mots": ["escalad*", "grimpe", "grimper", "saute", "sauter", "nage", "nager"], "actions": ["grimper", "sauter", "nager"], "regles": ["Grimper"], "scores": ["Athlétisme"]},
+    {"mots": ["crochet*", "serrure", "pickpocket", "vide sa poche", "vole sa bourse"], "actions": ["crocheter", "voler"], "regles": ["Vider une poche"], "scores": ["Pickpocket / Crochetage"]},
+    {"mots": ["mens", "mentir", "bluff*", "baratin*", "me fais passer pour"], "actions": ["mentir"], "regles": ["Mentir"], "scores": ["Manipulation"]},
+    {"mots": ["convainc*", "persuad*"], "actions": ["convaincre"], "regles": ["Convaincre"], "scores": ["Persuasion"]},
+    {"mots": ["sédui*", "charme", "charmer"], "actions": ["seduire"], "regles": ["Séduire"], "scores": ["Séduction"]},
+    {"mots": ["marchand*", "négoci*", "acheter", "vendre"], "actions": ["marchander"], "regles": ["Marchander"], "scores": ["Commerce"]},
+    {"mots": ["lance un sort", "lancer un sort", "mon sort", "sortilège", "magie"], "actions": ["magie", "invoquer"], "regles": ["Jet : Essence", "Coût :"]},
+    {"mots": ["pierre de sang", "pierres de sang"], "regles": ["Pierre de Sang"]},
+    {"mots": ["soign*", "bander", "panse"], "actions": ["soigner"], "regles": ["Médecine :", "Potion de soin"], "scores": ["Médecine"]},
+    {"mots": ["dors", "dormir", "me repose", "me reposer"], "actions": ["dormir"], "regles": ["Dormir :"]},
+    {"mots": ["médite", "méditer"], "regles": ["Méditation :"]},
+    {"mots": ["torture", "torturer", "exécute", "achève", "achever", "égorge"], "regles": ["Un point par"]},
+    {"mots": ["destin"], "regles": ["Destin (Humain)"]},
+    {"mots": ["vide", "tombe", "précipice"], "actions": ["sauter"], "regles": ["Chute :"], "scores": ["Acrobatie"]},
+    {"mots": [], "actions": ["lutter"], "regles": ["Attaquer :"], "scores": ["Art Martial"]},
+    {"mots": [], "actions": ["forcer"], "regles": ["Briser une porte"], "scores": ["Destruction"]},
+    {"mots": [], "actions": ["psychologie"], "regles": ["Lire quelqu'un"], "scores": ["Perception des Emotions"]},
+    {"mots": [], "actions": ["conduire"], "regles": ["Monter une bête", "Piloter, s'orienter"], "scores": ["Equitation", "Navigation"]},
+    {"mots": [], "actions": ["savoir"], "regles": ["Savoir une légende"], "scores": ["Erudition"]},
+    {"mots": [], "actions": ["reparer"], "regles": ["Forge, artisanat"], "scores": ["Artisanat"]}
   ],
   "rappels_temps": [
     {"jours": 1, "texte": "une journée : dehors, un jet de Survie ; repas et logis à payer."},

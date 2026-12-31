@@ -443,12 +443,41 @@ function pourModele({ rappel, point, pointRate, session, depassee, archivee, cam
     .replace(/^([ \t]*[—–][ \t]*)(?![ \t]*\**\[)(.*)$/gm, (_, tiret, suite) => `${tiret}[${glossaire.get(parleurDevine(`— ${suite.replace(/\*/g, "")}`)?.cle)?.titre || "Quelqu'un"}] ${suite}`) };
   return m;
 }
-async function rappeler(texte, signal) {
+// Ce que tente le personnage, dit en un mot par le modèle choisi avant que Hemji réponde : memoire.py en tire la règle et
+// le score utiles. Sans réponse à temps, le rappel s'en remet à ses mots-clés.
+const DELAI_ACTION = 3000, ESSAIS_ACTION = 3;
+const echecsAction = new Map();  // modèle -> échecs de suite : un modèle trop lent ne fait pas attendre à chaque message
+let consigneAction = "";
+async function reconnaitre(texte, signal) {
+  const modele = choixModele.value, echecs = echecsAction.get(modele) || 0;
+  if (!enJeu() || parleHorsJeu() || texte.trim().length < 12 || echecs >= ESSAIS_ACTION) return "";
+  try {
+    const actions = JSON.parse(await shell.readFile(`${ACCUEIL}/outils/actions.json`));
+    consigneAction ||= "Un joueur de jeu de rôle écrit à son maître de jeu. Dis quelle action tente son personnage, dans cette liste :\n" +
+      Object.entries(actions).map(([nom, sens]) => `${nom} : ${sens}`).join("\n") +
+      "\nRéponds seulement par le nom de l'action, ou deux noms séparés par une virgule s'il en tente vraiment deux. Dans le doute : aucune.";
+    const avant = enClair(conversation.slice(0, -1)).at(-1)?.slice(-600) || "";
+    const r = compterJetons(await json("/api/ia/chat", {
+      model: modele, max_tokens: 300, reflexion: false,
+      messages: [
+        { role: "system", content: consigneAction },
+        { role: "user", content: `${avant && `Juste avant, pour comprendre le message :\n${avant}\n\n`}Message du joueur :\n${texte}` },
+      ],
+    }, AbortSignal.any([signal, AbortSignal.timeout(DELAI_ACTION)])));
+    const dites = (r.choices?.[0]?.message?.content || "").toLowerCase().match(/[a-z_]+/g)?.filter(a => Object.hasOwn(actions, a)) || [];
+    echecsAction.set(modele, dites.length ? 0 : echecs + 1);
+    return dites.slice(0, 2).join(",");
+  } catch {
+    if (!signal.aborted) echecsAction.set(modele, echecs + 1);
+    return "";
+  }
+}
+async function rappeler(texte, actions, signal) {
   try {
     const session = conversation[0].session ??= String(Date.now());
     const echange = conversation.filter(m => m.role === "user").length;
     const fin = `FIN_${crypto.getRandomValues(new Uint32Array(2)).join("")}`;
-    const r = await executer(`python3 -B outils/memoire.py rappel --session ${session.replace(/\D/g, "")} --echange ${echange} <<'${fin}'\n${texte}\n${fin}`, { signal });
+    const r = await executer(`python3 -B outils/memoire.py rappel --session ${session.replace(/\D/g, "")} --echange ${echange}${actions && ` --actions ${actions}`} <<'${fin}'\n${texte}\n${fin}`, { signal });
     return r.exit_code === 0 ? r.stdout.trim() : "";
   } catch {
     return "";  // jamais au prix de la partie
@@ -883,6 +912,10 @@ async function envoyer(texte) {
   let panne = null;
   try {
     await pret;
+    const question = conversation.at(-1);
+    // Une reprise garde le rappel déjà fait, et n'en refait pas au milieu d'une réponse.
+    const neuf = question.role === "user" && !question.rappel;
+    const action = neuf ? reconnaitre(question.content, enCours.signal) : "";  // pendant que le reste se prépare
     // Hemji joue la campagne « active » : que ce soit celle de cette conversation.
     if (campagne && await campagneActive() !== campagne) {
       const r = await executer(`python3 -B outils/partie.py reprendre ${guillemets(campagne)}`);
@@ -891,10 +924,7 @@ async function envoyer(texte) {
     await rafraichirNotes();
     await rafraichirCombat();
     const consignes = await shell.readFile(`${ACCUEIL}/.claude/agents/hemji.md`);
-    // Une reprise garde le rappel déjà fait, et n'en refait pas au milieu d'une réponse.
-    const question = conversation.at(-1);
-    const neuf = question.role === "user" && !question.rappel;
-    const rappel = neuf ? await rappeler(question.content, enCours.signal) : "";
+    const rappel = neuf ? await rappeler(question.content, await action, enCours.signal) : "";
     const rattrapage = conversation[0].depassee ? "La partie a continué dans une autre conversation depuis le message précédent : " +
       "ce que tu lis plus haut peut être dépassé. Lance d'abord « python3 outils/memoire.py reprise » : les fichiers font foi." : "";
     delete conversation[0].depassee;
