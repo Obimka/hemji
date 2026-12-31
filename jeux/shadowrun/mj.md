@@ -115,4 +115,4 @@ python3 outils/des.py chance --bonus Chance --raison "Forcer le destin"
 
 ## Expérience et chapitres
 
-Un chapitre est un contrat. À la fin : paiement, puis karma (REGLES.md, section 10), 4 ou 5 en moyenne, 10 au plus, et dépense avec le joueur. `reputation` vaut `karma_total` / 10. Note aussi l'infamie, une faveur due, un contact gagné ou perdu. Entre deux contrats, une ou deux semaines : soins, loyer, achats, entraînement, et une scène ordinaire avec quelqu'un qui compte.
+Un chapitre est un contrat. À la fin : paiement, puis karma (`experience.py pj survie objectifs role=2`, 4 ou 5 en moyenne, 10 au plus), et dépense avec le joueur. L'outil tient aussi `reputation`. Guérison et Chance : `--temps 1j --repos` pour une journée entière au lit, `--temps 8h --repos` pour une nuit. Note aussi l'infamie, une faveur due, un contact gagné ou perdu. Entre deux contrats, une ou deux semaines : soins, loyer, achats, entraînement, et une scène ordinaire avec quelqu'un qui compte.

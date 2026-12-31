@@ -146,7 +146,7 @@
       ],
       "regles": [
         "Jet en opposition"
-      ]
+      ], "scores": ["Dérobée+Discrétion"]
     },
     {
       "mots": [
@@ -173,7 +173,7 @@
       "regles": [
         "Premiers soins",
         "Guérison"
-      ]
+      ], "scores": ["Dextérité+Chirurgie"]
     },
     {
       "mots": [
@@ -220,7 +220,7 @@
       "regles": [
         "Appel à la chance",
         "Destinée"
-      ]
+      ], "scores": ["Points de chance"]
     },
     {
       "mots": [
@@ -244,12 +244,7 @@
       ]
     }
   ],
-  "rappels_temps": [
-    {
-      "jours": 1,
-      "texte": "une aube : dans cet ordre, jet de stress, faim et soif, guérison des blessures, points de vie, jet de moral, 1 point de chance pour un vrai-rêvant, 1 point de rêve perdu au-dessus du seuil. Nouveau nombre astral. (REGLES.md, sections 4, 6 et 7)"
-    }
-  ],
+  "rappels_temps": [],
   "calendrier": {
     "mois": [
       [
@@ -727,5 +722,18 @@
         ]
       }
     ]
+  },
+  "experience": {
+    "jauge": "stress",
+    "max": 20,
+    "une_fois": false,
+    "quand": "Après une épreuve : du stress, 20 points au plus par situation. Il devient de l'expérience à l'aube.",
+    "cases": {
+      "facile": {"nom": "combat facile", "min": 6, "max": 8},
+      "difficile": {"nom": "combat difficile", "min": 10, "max": 12},
+      "desastre": {"nom": "désastre", "min": 18, "max": 20},
+      "emotion": {"nom": "grande peur ou belle découverte", "min": 1, "max": 20},
+      "etape": {"nom": "grande étape de l'histoire", "points": 1, "jauge": "destinee"}
+    }
   }
 }

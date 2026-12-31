@@ -55,7 +55,7 @@ Ce qu'on joue ici : **une mission**, confiée par un supérieur ou son contact, 
 
 - `pf` : fatigue. Sous 0, elle continue d'être comptée pour un ange ou un démon (-5 : assommé).
 - **Blessures** : dans `blessures` de la fiche, `[{"gravite": "BG", "lieu": "épaule", "etat": "ouverte"}]`. Le malus s'affiche seul. Refermée : `"etat": "fermée"`.
-- **PA** : jamais sur la fiche ni dans la conversation. Total et historique dans `secrets/`, notes de la campagne. Le joueur ne reçoit qu'une appréciation.
+- **PA** : jamais sur la fiche ni dans la conversation. Total et historique dans `secrets/`, tenus par `experience.py`. Le joueur ne reçoit qu'une appréciation.
 
 ## Dés
 
@@ -93,6 +93,10 @@ python3 outils/des.py tirage corrupteur --camp mal
 - Un combat dure quelques secondes ; ses conséquences (police, témoins, rapport à rendre), des jours.
 - Calendrier réel. Commence au printemps 2003, sauf envie contraire du joueur.
 
+## Récupération
+
+`tour.py --temps` rend les PP (1 toutes les 6 heures sans pouvoir), la fatigue et les blessures refermées. Un pouvoir payé depuis la dernière avance remet les six heures à zéro. Si le PJ est dans les conditions propres à son supérieur (`superieurs.md`, « PP x2 », « x3 ») : `--faveur 2` ou `3`. Le sommeil des serviteurs de Beleth, Blandine et Nog est reconnu avec `--repos`.
+
 ## Expérience et chapitres
 
-Un chapitre correspond à une étape de la mission. À la fin de la **mission** : rapport, PA secrets, appréciation, puis récompense ou blâme (`REGLES.md`, section 5). C'est une scène à jouer, avec le contact ou un secrétariat.
+Un chapitre correspond à une étape de la mission. À la fin de la **mission** : rapport, PA secrets (`experience.py pj mission=2 superieur=-1` ; l'outil garde le total, `--total N` pour reprendre celui de tes notes), appréciation, puis récompense ou blâme (`REGLES.md`, section 5). C'est une scène à jouer, avec le contact ou un secrétariat.

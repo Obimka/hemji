@@ -780,10 +780,15 @@ class Combat:
             **({"plan": plan} if plan else {})})
 
     def fin(self, resume):
+        """Clôt le combat et renvoie ce qu'il faut dire au MJ : les vaincus retenus pour l'expérience."""
+        import experience
+        lignes = experience.retenir_vaincus(self.c, [
+            (x["nom"], self.fiche(x)[1], x["camp"], x["sorti"] or self.vie(x)[0] == 0) for x in self.d["combattants"]])
         self.secret.unlink()
         self.public.unlink(missing_ok=True)
         if resume:
             noter(self.c, self.c.scenario(), resume)
+        return lignes
 
     def afficher(self):
         print(f"{self.d['titre']} - round {self.d['round'] or 'pas commencé'}")
@@ -981,8 +986,8 @@ def principal():
     elif a.cmd == "nommer":
         k.nommer(a.qui, a.nom)
     elif a.cmd == "fin":
-        k.fin(a.resume)
-        print("Combat terminé.")
+        lignes = k.fin(a.resume)
+        print("\n".join(["Combat terminé.", *lignes]))
         return
     if a.cmd:
         k.enregistrer()

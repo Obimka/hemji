@@ -53,6 +53,9 @@
       ],
       "regles": [
         "Se défendre :"
+      ],
+      "scores": [
+        "Défense"
       ]
     },
     {
@@ -105,6 +108,9 @@
       "regles": [
         "Menacer",
         "Intimider en combat"
+      ],
+      "scores": [
+        "Intimidation"
       ]
     },
     {
@@ -147,6 +153,9 @@
       "regles": [
         "Se déplacer",
         "Courir longtemps"
+      ],
+      "scores": [
+        "Course de Fond"
       ]
     },
     {
@@ -160,6 +169,9 @@
       ],
       "regles": [
         "Se cacher"
+      ],
+      "scores": [
+        "Furtivité"
       ]
     },
     {
@@ -169,6 +181,9 @@
       ],
       "regles": [
         "Fouiller"
+      ],
+      "scores": [
+        "Recherche"
       ]
     },
     {
@@ -180,6 +195,10 @@
       ],
       "regles": [
         "Guetter"
+      ],
+      "scores": [
+        "Vigilance",
+        "Sixième Sens"
       ]
     },
     {
@@ -190,6 +209,9 @@
       ],
       "regles": [
         "Pister"
+      ],
+      "scores": [
+        "Pistage"
       ]
     },
     {
@@ -204,6 +226,9 @@
       ],
       "regles": [
         "Grimper"
+      ],
+      "scores": [
+        "Athlétisme"
       ]
     },
     {
@@ -216,6 +241,9 @@
       ],
       "regles": [
         "Vider une poche"
+      ],
+      "scores": [
+        "Pickpocket / Crochetage"
       ]
     },
     {
@@ -228,6 +256,9 @@
       ],
       "regles": [
         "Mentir"
+      ],
+      "scores": [
+        "Manipulation"
       ]
     },
     {
@@ -237,6 +268,9 @@
       ],
       "regles": [
         "Convaincre"
+      ],
+      "scores": [
+        "Persuasion"
       ]
     },
     {
@@ -247,6 +281,9 @@
       ],
       "regles": [
         "Séduire"
+      ],
+      "scores": [
+        "Séduction"
       ]
     },
     {
@@ -258,6 +295,9 @@
       ],
       "regles": [
         "Marchander"
+      ],
+      "scores": [
+        "Commerce"
       ]
     },
     {
@@ -291,6 +331,9 @@
       "regles": [
         "Médecine :",
         "Potion de soin"
+      ],
+      "scores": [
+        "Médecine"
       ]
     },
     {
@@ -342,18 +385,15 @@
       ],
       "regles": [
         "Chute :"
+      ],
+      "scores": [
+        "Acrobatie"
       ]
     }
   ],
   "rappels_temps": [
-    {
-      "jours": 1,
-      "texte": "une nuit de six heures : « des.py guerir QUI --nuit » (PV, magie, foi) ; compteur Destin remis à neuf ; dehors, un jet de Survie ; repas et logis à payer."
-    },
-    {
-      "jours": 7,
-      "texte": "une semaine : un jet pour une bête en dressage, une maladie, une foi refusée."
-    }
+    {"jours": 1, "texte": "une journée : dehors, un jet de Survie ; repas et logis à payer."},
+    {"jours": 7, "texte": "une semaine : un jet pour une bête en dressage, une maladie, une foi refusée."}
   ],
   "theme": {
     "fond": "#0e1413",
@@ -755,5 +795,14 @@
         ]
       }
     ]
+  },
+  "experience": {
+    "jauge": "xp",
+    "quand": "À la fin d'un chapitre, vingt à trente XP en moyenne.",
+    "cases": {
+      "soiree": {"nom": "soirée de jeu", "points": 5, "fois": 6},
+      "but": {"nom": "but atteint", "points": 5, "fois": 6},
+      "idee": {"nom": "belle idée ou beau revers", "min": 1, "max": 5}
+    }
   }
 }

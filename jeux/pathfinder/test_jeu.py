@@ -126,5 +126,41 @@ class Regles(unittest.TestCase):
         self.assertEqual(en_texte(page), "Forét\n\n- un")
 
 
+class Repos(unittest.TestCase):
+    def pretire(self, **k):
+        import json
+        return {**json.loads(next((ICI / "pretires").glob("*/personnage.json")).read_text(encoding="utf-8")), **k}
+
+    def passer(self, f, minutes, repos=0, memo=None, faveur=1, instant=0):
+        """Laisse passer du temps sur cette fiche ; renvoie la récupération."""
+        from commun import Jeu
+        from recuperation import Recuperation
+        essai = Jeu(ICI.name)
+        r = Recuperation(essai, f, {} if memo is None else memo, minutes, repos, faveur, instant)
+        jeu.recuperer(f, r)
+        r.compteurs()
+        return r
+
+    def test_recuperer(self):
+        f = self.pretire(niveau=2, pv={"max": 12, "actuels": 3}, nonletal=5, compteurs={
+            "Sorts de niveau 1": {"reste": 0, "max": 2}, "Baguette de toucher glacial": {"reste": 1, "max": 9}})
+        self.passer(f, 480, 420)
+        self.assertEqual((f["pv"]["actuels"], f["nonletal"], f["compteurs"]["Sorts de niveau 1"]["reste"]), (3, 0, 0))
+        self.passer(f, 480, 480)
+        self.assertEqual((f["pv"]["actuels"], [x["reste"] for x in f["compteurs"].values()]), (5, [2, 1]))
+        self.passer(f, 1440, 1440)
+        self.assertEqual(f["pv"]["actuels"], 9)
+
+    def test_experience(self):
+        f = {"niveau": 1, "px": 1300}
+        self.assertEqual(jeu.points_experience(f, "fp", "1/3", 2, [])[0], 67)
+        self.assertEqual(jeu.points_experience(f, "objectif", "2", None, [])[0], 200)
+        self.assertEqual(jeu.points_experience({"niveau": 4}, "objectif", "", None, [])[0], 400)
+        self.assertEqual(jeu.points_experience(f, "vaincus", "", None, [{"nom": "Gob", "valeur": "1/3", "allies": 1}])[0], 135)
+        self.assertIn("NIVEAU 2", jeu.apres_experience(f)[0])
+        self.assertIn("3300", jeu.apres_experience(f)[0])
+        self.assertIn("1300", jeu.apres_experience({"niveau": 1, "px": 1299})[0])
+
+
 if __name__ == "__main__":
     unittest.main()

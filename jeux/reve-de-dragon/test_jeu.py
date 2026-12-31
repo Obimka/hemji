@@ -225,5 +225,54 @@ class Regles(unittest.TestCase):
                 jeu.arme(f, a["nom"])
 
 
+class Repos(unittest.TestCase):
+    def pretire(self, **k):
+        import json
+        return {**json.loads(next((ICI / "pretires").glob("*/personnage.json")).read_text(encoding="utf-8")), **k}
+
+    def passer(self, f, minutes, repos=0, memo=None, faveur=1, instant=0):
+        """Laisse passer du temps sur cette fiche ; renvoie la récupération."""
+        from commun import Jeu
+        from recuperation import Recuperation
+        essai = Jeu(ICI.name)
+        r = Recuperation(essai, f, {} if memo is None else memo, minutes, repos, faveur, instant)
+        jeu.recuperer(f, r)
+        r.compteurs()
+        return r
+
+    def test_recuperer(self):
+        def f(**k):
+            return self.pretire(endurance={"max": 26, "actuels": 2}, fatigue={"cochees": 9, "max": 52}, reve={"actuels": 5, "seuil": 9},
+                                points_chance={"actuels": 3, "max": 8}, haut_revant=False, **k)
+        a = f()
+        self.passer(a, 60)
+        self.assertEqual((a["endurance"]["actuels"], a["fatigue"]["cochees"]), (13, 9))
+        a = f(stress=20, vie={"max": 13, "actuels": 11, "en_dessous": 0})
+        with patch.object(jeu, "de", return_value=1):
+            r = self.passer(a, 480, 480)
+        self.assertEqual((a["endurance"]["actuels"], a["fatigue"]["cochees"], a["reve"]["actuels"], a["points_chance"]["actuels"]), (22, 0, 9, 4))
+        self.assertEqual((a["stress"], a["vie"]["actuels"], a["moral"]), (0, 13, 1))
+        self.assertEqual([j[0] for j in r.jets], ["stress", "test", "seuil"])
+        for commande, _, x, _ in r.jets:
+            self.assertTrue(jeu.animation(commande, x))
+        a = f(blessures=[{"gravite": "grave", "soignee": True}])
+        with patch.object(jeu, "de", return_value=1):
+            self.passer(a, 480, 480)
+            self.assertEqual(a["endurance"]["actuels"], 13)
+            self.passer(a, 4 * 1440, 0)
+        self.assertEqual(a["blessures"][0]["gravite"], "légère")
+        a = f(blessures=[{"gravite": "grave"}])
+        self.passer(a, 480, 480)
+        self.assertEqual(a["endurance"]["actuels"], 2)
+
+    def test_apprendre(self):
+        import argparse
+        f = {"armes": [{"nom": "Dague", "competence": "Dague"}]}
+        self.assertTrue(jeu.apprendre(f, argparse.Namespace(commande="test"), {"nom": "Agilité + Escalade", "experience": 3}))
+        jeu.apprendre(f, argparse.Namespace(commande="attaque"), {"attaque": {"nom": "Berthe, Dague", "experience": 1}, "touche": True})
+        self.assertEqual(f["experience"], {"Escalade": 2, "Agilité": 1, "Dague": 1})
+        self.assertEqual(jeu.apprendre(f, argparse.Namespace(commande="attaque"), {"attaque": {"nom": "B, Dague", "experience": 2}, "touche": False}), [])
+
+
 if __name__ == "__main__":
     unittest.main()

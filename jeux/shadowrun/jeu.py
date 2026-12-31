@@ -190,6 +190,39 @@ def initiative(f):
     return -blessures(f), carac(f, "chance") * 10 + carac(f, "reaction")
 
 
+def apres_experience(f):
+    """La réputation de rue suit le karma total (p. 265)."""
+    f["reputation"] = (f.get("karma_total") or 0) // 10
+    return [f"Réputation de rue : {f['reputation']}. Karma à dépenser avec le joueur (REGLES.md, section 10)."]
+
+
+def recuperer(f, r):
+    """Guérison par le repos et Chance (p. 74 et 252). Seules comptent les heures et les journées entières de repos."""
+    c, v = carac(f, "constitution"), carac(f, "volonte")
+    for piste, pas, nom, n in (("etourdissant", 60, "Constitution + Volonté", c + v), ("physique", 1440, "Constitution × 2", 2 * c)):
+        if not r.lu(piste) or not perdues(f, piste):
+            r.oublier(piste)
+            continue
+        if piste == "physique" and perdues(f, "etourdissant"):
+            break                    # l'étourdissant d'abord
+        attente = r.memo.setdefault("attente", {})
+        for _ in range(r.periodes(piste, pas, r.repos)):
+            if not perdues(f, piste):
+                break
+            if attente.get(piste):   # complication au jet précédent : ce repos-ci compte pour rien
+                attente[piste] -= 1
+                continue
+            j = jet((nom, n))
+            r.changer(piste, min(j["succes"], perdues(f, piste)))
+            r.jet("test", "Récupération" if piste == "etourdissant" else "Guérison", j, texte_jet(j))
+            if j["critique"]:
+                r.dire("échec critique : la blessure s'aggrave, à décider (p. 252)")
+            if j["complication"]:
+                attente[piste] = 1
+    if r.nuits:
+        r.remplir("chance")
+
+
 def controler(f):
     err = [f"caracs.{n} absente ou incorrecte" for n in CARACS
            if not isinstance(f.get("caracs", {}).get(n), int) or not 0 <= f["caracs"][n] <= 60]

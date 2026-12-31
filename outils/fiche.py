@@ -2,7 +2,7 @@
 """Tient les fiches de la campagne en cours. QUI = 'pj' ou l'identifiant d'un PNJ.
 
   fiche.py ajuster QUI JAUGE=N…  exemple : ajuster pj sante=-3
-  fiche.py compteur QUI NOM N    munitions, charges… : 6/6 fixe, -1 dépense, +2 ajoute
+  fiche.py compteur QUI NOM N    munitions, charges… : 6/6 fixe, -1 dépense, +2 ajoute ; --nuit : rendu par une nuit de repos
   fiche.py bonus QUI "Tir à bout portant" toucher=1 degats=1 [--arme Arc] [--genre distance] [--distance-max 9]
                                  [--contre gobelin,orque] [--avantage] [--au-choix] [--options "--sournoise 1d6"]
                                  don ou pouvoir que des.py ajoute seul quand ses conditions sont remplies ;
@@ -170,7 +170,7 @@ def compter(f, nom, valeur):
     compteurs = f.setdefault("compteurs", {})
     m = re.fullmatch(r"(\d+)/(\d+)", valeur)
     if m and int(m[1]) <= int(m[2]):
-        compteurs[nom] = {"reste": int(m[1]), "max": int(m[2])}
+        compteurs[nom] = {**compteurs.get(nom, {}), "reste": int(m[1]), "max": int(m[2])}
         return
     if not re.fullmatch(r"[+-]\d+", valeur):
         raise Erreur("Valeur attendue : 6/6, -1 ou +2.")
@@ -287,6 +287,7 @@ def principal():
     s.add_argument("qui")
     s.add_argument("nom")
     s.add_argument("valeur")
+    s.add_argument("--nuit", action="store_true", help="rendu entier après une nuit de repos")
     s = sp.add_parser("bonus")
     s.add_argument("qui")
     s.add_argument("nom")
@@ -327,6 +328,8 @@ def principal():
     elif a.cmd == "compteur":
         chemin, f = c.charger_fiche(a.qui)
         compter(f, a.nom, a.valeur)
+        if a.nuit:
+            f["compteurs"][a.nom]["nuit"] = True
         ecrire_json(chemin, f)
         print(f"{f['nom']}, {a.nom} : {f['compteurs'][a.nom]['reste']}/{f['compteurs'][a.nom]['max']}")
     elif a.cmd == "bonus":

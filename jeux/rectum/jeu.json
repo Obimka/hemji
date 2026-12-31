@@ -45,7 +45,7 @@
       "regles": [
         "Le Jet en Triple Exemplaire",
         "L'opposition"
-      ]
+      ], "scores": ["Bluff Absurde"]
     },
     {
       "mots": [
@@ -56,7 +56,7 @@
       ],
       "regles": [
         "Le Shoot au Jus de Réf"
-      ]
+      ], "scores": ["Métabolisme du Jus"]
     },
     {
       "mots": [
@@ -412,6 +412,16 @@
       "Fanatiques Ancestraux": "An adult human, big round nose, small half-closed eyes, pop-culture cultist in a homemade costume built from scavenged junk.",
       "Vermine": "A giant mutant rat, an animal, not human.",
       "Flore": "A mutant plant creature, not human, no human face."
+    }
+  },
+  "experience": {
+    "jauge": "pa",
+    "quand": "Débriefing Réglementaire, à la fin d'un chapitre.",
+    "cases": {
+      "survie": {"nom": "Survie de Base", "points": 1},
+      "zele": {"nom": "Zèle ou Subversion", "points": 1},
+      "genie": {"nom": "Génie de l'Absurde", "points": 1},
+      "echec": {"nom": "Prix de l'Échec", "points": 1}
     }
   }
 }

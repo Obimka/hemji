@@ -75,7 +75,7 @@ Ce qu'on joue ici : **une ascension ou une fuite**, dans un lieu fort, avec un c
 - `--contre` retire les PV et compte les blessures ; `sort` retire les PM ou la Foi et ajoute la corruption des magies impies. Ne le refais pas.
 - **Corruption** : pour une tare, `fiche.py ajuster pj corruption=1` et une ligne dans `tares`. Même tare déjà notée : rien. Au-delà de `corruption_max`, le personnage t'appartient : préviens bien avant.
 - Les malus de blessure, de mort et d'armure trop lourde sont déjà dans chaque trait lu.
-- **Destin** : `--destin` retire une utilisation du compteur. Remets-le à neuf chaque matin : `fiche.py compteur pj Destin 5/5`.
+- **Destin** : `--destin` retire une utilisation du compteur. Une nuit de repos le remet à neuf (`--repos`).
 - Après un progrès : `creation.md` pour les limites, `derivees` à recalculer, puis `fiche.py valider`.
 
 ## Dés
@@ -97,7 +97,7 @@ python3 outils/des.py peur --bonus Trempe --niveau 9 --raison "L'œil s'ouvre"
 python3 outils/des.py encaisser pj --degats 6D6 --sans-armure --raison "Tomber du toit"
 python3 outils/des.py medecine --bonus Médecine --patient pj --blessure grave
 python3 outils/des.py rage pj
-python3 outils/des.py guerir pj --nuit
+python3 outils/temps.py avancer 8h --repos      # la nuit : PV, magie, Foi, Destin ; « des.py guerir QUI --nuit » seulement pour qui n'est pas un proche
 ```
 
 - Avant un jet du PJ, annonce le total et la difficulté, sauf si cela dévoile un secret.
@@ -122,4 +122,4 @@ python3 outils/des.py guerir pj --nuit
 
 ## Expérience et chapitres
 
-Un chapitre : une aventure dans un lieu, de l'arrivée au choix final. À la fin, vingt à trente XP selon `REGLES.md` section 11, dépensés avec le joueur, et une scène calme : ce qu'il a vu, qui il a perdu, ce que la pierre a murmuré. Note les tares prises, les dettes, et qui le cherche désormais dans quelle Marche.
+Un chapitre : une aventure dans un lieu, de l'arrivée au choix final. À la fin, vingt à trente XP (`experience.py pj soiree=2 but idee=4`), dépensés avec le joueur, et une scène calme : ce qu'il a vu, qui il a perdu, ce que la pierre a murmuré. Note les tares prises, les dettes, et qui le cherche désormais dans quelle Marche.

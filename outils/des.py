@@ -24,13 +24,16 @@ Les jets s'enregistrent dans le scénario en cours : visibles sur le site, sauf 
 """
 import argparse
 import copy
+import hashlib
 import json
 import re
 import shlex
 import sys
+import tempfile
+from pathlib import Path
 
 import tactique
-from commun import Campagne, Erreur, de, id_active, jeu_courant, maintenant, trouver_nom
+from commun import Campagne, Erreur, de, ecrire_json, id_active, jeu_courant, lire_json, maintenant, trouver_nom
 
 
 TRAITS = ("--bonus", "--trait", "--a", "--b")   # options dont la valeur peut venir d'une fiche
@@ -211,6 +214,8 @@ def reporter(ctx, c, a, resultat, cible):
                     f.setdefault("compteurs", {}).setdefault(nom, dict(x))
                 return ctx.payer(f, couts)
             lignes.append("Décompté : " + ", ".join(ctx.ecrire(c, ctx.acteur_id, payer)) + ". Ne pas le refaire.")
+    if ctx.acteur_id == "pj" and getattr(jeu.module, "apprendre", None):
+        lignes += ctx.ecrire(c, "pj", lambda f: jeu.appeler("apprendre", f, a, resultat))
     if ctx.x and a.commande == "attaque":
         ctx.x["arme_genre"] = ctx.genre
         if ctx.y and ctx.genre == "melee":   # au corps à corps : s'éloigner s'expose à une riposte
@@ -334,6 +339,27 @@ def montrer():
     print(f"Montré au joueur : {entree['texte']}")
 
 
+REDIRE_APRES = 12   # jets avant de redire la même règle
+
+
+def regles_du_jet(jeu, argv):
+    """La règle des traits lancés, dite avec le jet : le MJ ne compte pas sur sa mémoire. Ne gêne jamais le jet."""
+    import regles
+    noms = [m.strip() for x, v in zip(argv, argv[1:]) if x in TRAITS and ":" not in v for m in (v.rpartition("/")[2], *v.rpartition("/")[2].split("+"))]
+    if not noms or not id_active():
+        return []
+    try:
+        fichier = Path(tempfile.gettempdir()) / f"hemji-regles-{hashlib.sha256(str(Campagne('active').secrets).encode()).hexdigest()[:16]}.json"
+        dites = lire_json(fichier) or {"n": 0, "vues": {}}
+        dites["n"] += 1
+        nouvelles = [(cle, t) for cle, t in regles.du_trait(jeu, noms) if dites["n"] - dites["vues"].get(cle, -REDIRE_APRES) >= REDIRE_APRES][:2]
+        dites["vues"].update({cle: dites["n"] for cle, _ in nouvelles})
+        ecrire_json(fichier, dites)
+        return [f"Règle : {t}" for _, t in nouvelles]
+    except (OSError, ValueError, Erreur):
+        return []
+
+
 def principal(argv=None, riposte=True):
     jeu = jeu_courant()
     argv = sys.argv[1:] if argv is None else argv
@@ -394,6 +420,8 @@ def principal(argv=None, riposte=True):
     for x in (*suites, tour):
         if x:
             print(x)
+    for x in regles_du_jet(jeu, ecrit):
+        print(x)
     if annonce:
         print(f"{annonce}\nLe joueur ne sait rien d'autre : ne donne ni les chiffres ni la raison. "
               "S'il s'agit d'une action de son personnage : « des.py montrer », sans relancer.")

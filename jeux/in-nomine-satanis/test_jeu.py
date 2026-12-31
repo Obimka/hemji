@@ -123,5 +123,38 @@ class Regles(unittest.TestCase):
                 self.assertTrue(f"| {nom}" in texte, t)
 
 
+class Repos(unittest.TestCase):
+    def pretire(self, **k):
+        import json
+        return {**json.loads(next((ICI / "pretires").glob("*/personnage.json")).read_text(encoding="utf-8")), **k}
+
+    def passer(self, f, minutes, repos=0, memo=None, faveur=1, instant=0):
+        """Laisse passer du temps sur cette fiche ; renvoie la récupération."""
+        from commun import Jeu
+        from recuperation import Recuperation
+        essai = Jeu(ICI.name)
+        r = Recuperation(essai, f, {} if memo is None else memo, minutes, repos, faveur, instant)
+        essai.appeler("recuperer", f, r)
+        r.compteurs()
+        return r
+
+    def test_recuperer(self):
+        def demon(**k):
+            return self.pretire(superieur="Malphas, Prince", espece="Démon", pp={"max": 11, "actuels": 0}, pf={"max": 6, "actuels": 0, "en_dessous": 2}, **k)
+        f = demon(blessures=[{"gravite": "BG", "etat": "ouverte"}, {"gravite": "BL", "etat": "fermée"}])
+        self.passer(f, 1440)
+        self.assertEqual((f["pp"]["actuels"], f["pf"]["actuels"], f["pf"]["en_dessous"], len(f["blessures"])), (4, 4, 0, 2))
+        self.passer(f, 1440)
+        self.assertEqual([b["gravite"] for b in f["blessures"]], ["BG"])
+        for sup, repos, faveur, pp in (("Malphas", 360, 3, 3), ("Nog, Prince", 360, 1, 3), ("Beleth", 360, 1, 2), ("Beleth", 0, 1, 1)):
+            f = demon(blessures=[])
+            f["superieur"] = sup
+            self.passer(f, 360, repos, faveur=faveur)
+            self.assertEqual(f["pp"]["actuels"], pp, sup)
+        f = {**demon(), "espece": "Humain", "blessures": []}
+        self.passer(f, 600, 180)
+        self.assertEqual((f["pp"]["actuels"], f["pf"]["actuels"]), (0, 1))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -195,5 +195,35 @@ class Fichiers(unittest.TestCase):
             jeu.valeur(f, "Médecine")
 
 
+class Repos(unittest.TestCase):
+    def pretire(self, **k):
+        import json
+        return {**json.loads(next((ICI / "pretires").glob("*/personnage.json")).read_text(encoding="utf-8")), **k}
+
+    def passer(self, f, minutes, repos=0, memo=None, faveur=1, instant=0):
+        """Laisse passer du temps sur cette fiche ; renvoie la récupération."""
+        from commun import Jeu
+        from recuperation import Recuperation
+        essai = Jeu(ICI.name)
+        r = Recuperation(essai, f, {} if memo is None else memo, minutes, repos, faveur, instant)
+        jeu.recuperer(f, r)
+        r.compteurs()
+        return r
+
+    def test_recuperer(self):
+        def f():
+            return self.pretire(physique={"max": 10, "actuels": 7}, etourdissant={"max": 10, "actuels": 9}, chance={"max": 4, "actuels": 0})
+        with patch.object(jeu, "de", return_value=5):
+            a = f()
+            self.passer(a, 480, 480)
+            self.assertEqual((a["physique"]["actuels"], a["etourdissant"]["actuels"], a["chance"]["actuels"]), (7, 10, 4))
+            self.passer(a, 1440, 1440)
+            self.assertEqual(a["physique"]["actuels"], 10)
+        with patch.object(jeu, "de", return_value=1):      # complication : l'heure suivante ne compte pas
+            r = self.passer(f(), 120, 120)
+            self.assertEqual(len(r.jets), 1)
+        self.assertEqual(jeu.apres_experience(x := {"karma_total": 27}) and x["reputation"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()

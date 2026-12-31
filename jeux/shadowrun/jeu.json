@@ -24,39 +24,35 @@
     },
     {"mots": ["vise la tête", "vise l'œil", "désarme", "désarmer"], "regles": ["Coup visé"]},
     {"mots": ["couvre-moi", "tir de couverture", "tir de suppression"], "regles": ["Tir de couverture"]},
-    {"mots": ["grenade"], "regles": ["Grenade :"]},
-    {"mots": ["m'enfuis", "m'enfuir", "je fuis", "recule", "reculer", "cours vers", "je cours", "fonce sur"], "regles": ["Se déplacer", "Interception"]},
-    {"mots": ["maîtrise", "maîtriser", "immobilise", "immobiliser", "plaque au sol", "agrippe"], "regles": ["Maîtriser", "Renverser"]},
-    {"mots": ["embuscade", "par surprise"], "regles": ["Surprise : tous"]},
-    {"mots": ["me cache", "me cacher", "sans bruit", "discrètement", "me faufile", "m'infiltre", "m'infiltrer"], "regles": ["Se cacher"]},
-    {"mots": ["en filature", "je suis cet homme", "file cette voiture"], "regles": ["Filature ;"]},
-    {"mots": ["fouill*", "écoute à la porte", "tends l'oreille", "aux aguets", "guette", "observe les lieux"], "regles": ["Perception ;"]},
-    {"mots": ["négoci*", "marchand*", "avance sur le paiement"], "regles": ["Négocier ;"]},
-    {"mots": ["mens", "mentir", "bluff*", "baratin*", "me fais passer pour"], "regles": ["Mentir"]},
-    {"mots": ["intimid*", "menace", "menacer"], "regles": ["Intimider ;"]},
-    {"mots": ["crochet*", "serrure"], "regles": ["Crocheter"]},
-    {"mots": ["maglock", "passe-partout"], "regles": ["Ouvrir un maglock"]},
-    {"mots": ["pirat*", "hacke", "hacker", "entre dans le nœud", "entrer dans le système"], "regles": ["Pirater à la volée", "Alerte :"]},
-    {"mots": ["cherche sur la matrice", "recherche sur la matrice", "cherche des informations"], "regles": ["Chercher une donnée"]},
+    {"mots": ["grenade"], "regles": ["Grenade :"], "scores": ["Armes de jet"]},
+    {"mots": ["m'enfuis", "m'enfuir", "je fuis", "recule", "reculer", "cours vers", "je cours", "fonce sur"], "regles": ["Se déplacer", "Interception"], "scores": ["Course"]},
+    {"mots": ["maîtrise", "maîtriser", "immobilise", "immobiliser", "plaque au sol", "agrippe"], "regles": ["Maîtriser", "Renverser"], "scores": ["Combat à mains nues"]},
+    {"mots": ["embuscade", "par surprise"], "regles": ["Surprise : tous"], "scores": ["Surprise"]},
+    {"mots": ["me cache", "me cacher", "sans bruit", "discrètement", "me faufile", "m'infiltre", "m'infiltrer"], "regles": ["Se cacher"], "scores": ["Infiltration"]},
+    {"mots": ["en filature", "je suis cet homme", "file cette voiture"], "regles": ["Filature ;"], "scores": ["Filature"]},
+    {"mots": ["fouill*", "écoute à la porte", "tends l'oreille", "aux aguets", "guette", "observe les lieux"], "regles": ["Perception ;"], "scores": ["Perception"]},
+    {"mots": ["négoci*", "marchand*", "avance sur le paiement"], "regles": ["Négocier ;"], "scores": ["Négociation"]},
+    {"mots": ["mens", "mentir", "bluff*", "baratin*", "me fais passer pour"], "regles": ["Mentir"], "scores": ["Escroquerie"]},
+    {"mots": ["intimid*", "menace", "menacer"], "regles": ["Intimider ;"], "scores": ["Intimidation"]},
+    {"mots": ["crochet*", "serrure"], "regles": ["Crocheter"], "scores": ["Crochetage"]},
+    {"mots": ["maglock", "passe-partout"], "regles": ["Ouvrir un maglock"], "scores": ["Électronique"]},
+    {"mots": ["pirat*", "hacke", "hacker", "entre dans le nœud", "entrer dans le système"], "regles": ["Pirater à la volée", "Alerte :"], "scores": ["Piratage+Exploitation"]},
+    {"mots": ["cherche sur la matrice", "recherche sur la matrice", "cherche des informations"], "regles": ["Chercher une donnée"], "scores": ["Recherche de données+Navigation"]},
     {"mots": ["caméra", "caméras", "faux ordre"], "regles": ["Modifier un fichier", "Donner un faux ordre"]},
-    {"mots": ["lance un sort", "lancer un sort", "mon sort", "sortilège"], "regles": ["Lancer un sort", "Drain : après"]},
-    {"mots": ["invoqu*", "appelle un esprit", "mon esprit"], "regles": ["Invoquer", "Services"]},
-    {"mots": ["astral", "aura"], "regles": ["Perception astrale : action", "Projection"]},
-    {"mots": ["soign*", "premiers secours", "medkit", "stabilis*"], "regles": ["Premiers secours + Logique", "Physique plein"]},
+    {"mots": ["lance un sort", "lancer un sort", "mon sort", "sortilège"], "regles": ["Lancer un sort", "Drain : après"], "scores": ["Lancement de sorts", "Drain"]},
+    {"mots": ["invoqu*", "appelle un esprit", "mon esprit"], "regles": ["Invoquer", "Services"], "scores": ["Invocation", "Drain"]},
+    {"mots": ["astral", "aura"], "regles": ["Perception astrale : action", "Projection"], "scores": ["Perception astrale"]},
+    {"mots": ["soign*", "premiers secours", "medkit", "stabilis*"], "regles": ["Premiers secours + Logique", "Physique plein"], "scores": ["Premiers secours"]},
     {"mots": ["dors", "dormir", "me repose", "me reposer"], "regles": ["Repos, étourdissant", "Repos, physique"]},
-    {"mots": ["escalad*", "grimpe", "grimper"], "regles": ["Escalader"]},
-    {"mots": ["saute", "sauter"], "regles": ["Sauter"]},
+    {"mots": ["escalad*", "grimpe", "grimper"], "regles": ["Escalader"], "scores": ["Escalade"]},
+    {"mots": ["saute", "sauter"], "regles": ["Sauter"], "scores": ["Gymnastique"]},
     {"mots": ["mon contact", "appelle mon fixeur", "appeler mon fixeur", "service à demander"], "regles": ["Service rendu", "Savoir : il jette"]},
-    {"mots": ["acheter", "acheter une arme", "trouver du matériel"], "regles": ["Trouver du matériel"]},
+    {"mots": ["acheter", "acheter une arme", "trouver du matériel"], "regles": ["Trouver du matériel"], "scores": ["Négociation"]},
     {"mots": ["vendre", "revendre", "fourgu*"], "regles": ["Revendre du butin"]},
     {"mots": ["faux sin", "contrôle d'identité"], "regles": ["Faux SIN"]},
-    {"mots": ["poursuite", "accélère", "au volant", "percute", "percuter"], "regles": ["Test de pilotage", "Poursuite", "Percuter"]}
+    {"mots": ["poursuite", "accélère", "au volant", "percute", "percuter"], "regles": ["Test de pilotage", "Poursuite", "Percuter"], "scores": ["Pilotage (terrestre)"]}
   ],
   "rappels_temps": [
-    {
-      "jours": 1,
-      "texte": "un jour de repos : jet de guérison physique (Constitution × 2) une fois l'étourdissant soigné ; Chance rendue si la nuit a été tranquille (REGLES.md, sections 2 et 8)."
-    },
     {"jours": 30, "texte": "train de vie du mois à payer (REGLES.md, section 10)."}
   ],
   "theme": {"fond": "#0b0e14", "panneau": "#131a24", "trait": "#2a3a4d", "texte": "#e3ecf2", "discret": "#93a7b8", "accent": "#2fd3c4", "perte": "#6b1d45"},
@@ -211,5 +207,20 @@
       {"titre": "Histoire", "contenu": [{"champ": "histoire", "type": "recit"}]},
       {"titre": "Notes", "contenu": [{"champ": "notes", "type": "texte"}]}
     ]
+  },
+  "experience": {
+    "jauge": "karma",
+    "max": 10,
+    "quand": "À la fin d'un contrat, 4 ou 5 en moyenne.",
+    "cases": {
+      "survie": {"nom": "avoir survécu", "points": 1},
+      "objectifs": {"nom": "objectifs atteints aux deux tiers", "points": 1},
+      "dur": {"nom": "affaire vraiment dure", "points": 1},
+      "courage": {"nom": "courage ou astuce", "min": 1, "max": 2},
+      "role": {"nom": "personnage bien joué", "min": 1, "max": 2},
+      "histoire": {"nom": "avoir fait avancer l'histoire", "points": 1},
+      "competence": {"nom": "la bonne compétence au bon moment", "points": 1},
+      "emotion": {"nom": "avoir fait rire ou frémir", "min": 1, "max": 2}
+    }
   }
 }

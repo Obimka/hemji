@@ -234,6 +234,115 @@ def initiative(f):
     return 0, f.get("derivees", {}).get("melee", 0)
 
 
+DELAIS = {"légère": 2, "grave": 4, "critique": 6}      # jours avant le jet de guérison
+
+
+def effacer_segment(cochees, endurance):
+    """Fatigue après une heure draconique de sommeil : le segment entamé s'efface."""
+    debut = 0
+    for s in segments(endurance):
+        if cochees <= debut + s:
+            break
+        debut += s
+    return min(cochees, debut)
+
+
+def recuperer(f, r):
+    """Endurance, fatigue, rêve, puis la suite de l'aube (REGLES.md, sections 2, 4, 6 et 7). Appelé quand le temps passe."""
+    heures = r.periodes("sommeil", 120, r.repos)       # heures draconiques
+    plaies = f.setdefault("blessures", []) if f.get("blessures") else []
+    con, vie = f.get("caracs", {}).get("constitution", 10), f.get("vie") or {}
+    manque = max(0, vie.get("max", 0) - vie.get("actuels", vie.get("max", 0))) + (vie.get("en_dessous") or 0)
+    if end := r.lu("endurance"):
+        if any(b.get("gravite") in GRAVITES[1:] and not b.get("soignee") for b in plaies):
+            if end[0] < end[1]:
+                r.dire("l'endurance ne revient pas tant qu'une blessure grave ou critique n'est pas soignée")
+        else:
+            graves = {b.get("gravite") for b in plaies}
+            plafond = max(0, end[1] - 2 * manque)
+            plafond = min(plafond, 1) if "critique" in graves else plafond // 2 if "grave" in graves else plafond
+            but = plafond if heures else min(plafond, end[1] // 2, end[0] + r.periodes("endurance", 5, r.veille))
+            r.changer("endurance", max(0, but - end[0]))
+        if r.lu("fatigue"):
+            cochees = f["fatigue"]["cochees"]
+            for _ in range(min(heures, 12)):
+                cochees = effacer_segment(cochees, end[1])
+            r.changer("fatigue", cochees - f["fatigue"]["cochees"])
+    reve = f.get("reve") or {}
+    for _ in range(heures):
+        if reve.get("actuels", 0) >= reve.get("seuil", 0):
+            break
+        d, texte = faire_ddr()
+        r.changer("reve", min(d["total"], reve["seuil"] - reve["actuels"]))
+        r.dire(f"sommeil, {texte[0].lower()}{texte[1:]}")
+    gueries = guerir_blessures(f, r, plaies, con, manque)
+    for _ in range(r.nuits):
+        aube(f, r, con, gueries)
+    if r.nuits:
+        r.dire("reste à voir : faim et soif, nouveau nombre astral")
+
+
+def apprendre(f, a, r):
+    """Expérience d'exercice (p. 72) : une réussite particulière sous un ajustement négatif, notée sur la fiche."""
+    jet = r.get("attaque") if a.commande == "attaque" else r
+    n = (jet or {}).get("experience")
+    if not n or a.commande == "attaque" and not r.get("touche"):
+        return []
+    nom = jet["nom"].rpartition(", ")[2]
+    carac, *comp = [x.strip() for x in nom.split("+")]
+    if not comp:
+        arme = next((x for x in f.get("armes", []) if x["nom"] == carac), {})
+        carac, comp = "Caractéristique au choix", [arme.get("competence", carac)]
+    x = f.setdefault("experience", {})
+    for cle, gain in ((comp[-1], n - n // 2), (carac, n // 2)):
+        if gain:
+            x[cle] = x.get(cle, 0) + gain
+    return [f"Expérience notée sur la fiche : {comp[-1]} +{n - n // 2}" + (f", {carac} +{n // 2}" if n > 1 else "") + ". Ne pas la refaire."]
+
+
+def guerir_blessures(f, r, plaies, con, manque):
+    """Un jet de Constitution par délai écoulé. Vrai s'il ne reste aucune blessure."""
+    for b in list(plaies):
+        if b.get("gravite") not in DELAIS:
+            continue
+        b["age"] = b.get("age", 0) + r.minutes
+        while b["gravite"] in DELAIS and b["age"] >= (delai := DELAIS[b["gravite"]] * 1440 * (1 if b.get("soignee") else 3)):
+            b["age"] -= delai
+            x, texte = lancer("Constitution", con, b.get("bonus", 0) - manque)
+            r.jet("test", f"Guérison d'une blessure {b['gravite']}", x, texte)
+            if x["reussi"]:
+                rang = GRAVITES.index(b["gravite"])
+                if not rang:
+                    plaies.remove(b)
+                    break
+                b["gravite"] = GRAVITES[rang - 1]
+    return not any(b.get("gravite") in DELAIS for b in plaies)
+
+
+def aube(f, r, con, gueries):
+    """Stress, points de vie, moral, chance, rêve au-dessus du seuil : dans l'ordre du livre."""
+    reve, vie = f.get("reve") or {}, f.get("vie") or {}
+    if f.get("stress"):
+        x, texte = faire_stress(argparse.Namespace(trait=("Rêve actuel", reve.get("actuels", 0)), points=f["stress"]))
+        r.changer("stress", x["reste"] - f["stress"])
+        r.jet("stress", "Aube, stress", x, texte)
+    manque = max(0, vie.get("max", 0) - vie.get("actuels", 0)) + (vie.get("en_dessous") or 0)
+    if manque and gueries:
+        x, texte = lancer("Constitution", con, -manque)
+        r.jet("test", "Aube, points de vie", x, texte)
+        r.changer("vie", 2 if x["rang"] == 5 else 1 if x["reussi"] else -1 if x["rang"] == 0 else 0)
+    if isinstance(f.get("moral"), int):
+        x, texte = faire_seuil(argparse.Namespace(trait=("Moral", 10 + f["moral"])))
+        n = -1 if f["moral"] > 0 and not x["reussi"] else 1 if f["moral"] <= 0 and x["reussi"] else 0
+        if n:
+            f["moral"] += n
+        r.jet("seuil", "Aube, moral", x, f"{texte} Moral : {signe(f['moral'])}.")
+    if f.get("haut_revant") is False and not r.baisse("chance"):
+        r.changer("chance", 1)
+    if reve.get("actuels", 0) > reve.get("seuil", 99):
+        r.changer("reve", -1)
+
+
 def controler(f):
     err, pj, c = [], f.get("type") == "pj", f.get("caracs", {})
     err += [f"caracs.{n} : nombre attendu" for n, v in c.items() if not isinstance(v, int) or isinstance(v, bool) or not 0 <= v <= 40]

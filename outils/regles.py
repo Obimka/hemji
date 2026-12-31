@@ -2,7 +2,7 @@
 
 Deux déclencheurs, volontairement étroits : une recherche libre dans les livres sur une phrase de joueur ramène
 surtout du bruit, et des passages de scénario.
-- les « reperes » de jeu.json : des mots du joueur, et les lignes de regles/ qu'ils appellent ;
+- les « reperes » de jeu.json : des mots du joueur, les lignes de regles/ qu'ils appellent, et les traits du PJ à joindre ;
 - le nom d'une entrée de regles/ (pouvoir, supérieur…), avec son texte complet si un livre en a la notice.
 """
 import re
@@ -90,6 +90,36 @@ def notice(jeu, nom):
 
 def couper(texte, maximum):
     return texte if len(texte) <= maximum else texte[:maximum].rsplit(" ", 1)[0] + "…"
+
+
+def attendus(jeu, message):
+    """Traits que l'action du message met à l'épreuve : là où la règle demande d'ordinaire un jet."""
+    dit = aplatir(message)
+    return list(dict.fromkeys(t for r in jeu.manifeste.get("reperes", []) if r.get("scores") and appele(r["mots"], dit) for t in r["scores"][:1]))
+
+
+def du_trait(jeu, noms):
+    """[(clé, texte)] des règles attachées à ces traits par les « scores » des reperes, pour les redire quand on les lance."""
+    cherches, toutes, trouve = {aplatir(n) for n in noms}, None, {}
+    for r in jeu.manifeste.get("reperes", []):
+        if cherches & {aplatir(t) for t in r.get("scores", [])}:
+            toutes = toutes or entrees(jeu)
+            for debut in r["regles"]:
+                trouve.update([(cle, couper(texte, EXTRAIT)) for cle, _, texte in toutes if texte.startswith(debut)][:1])
+    return list(trouve.items())
+
+
+def scores(jeu, message, fiche):
+    """« Infiltration : 8 » : ce que vaut le PJ dans les traits que son action appelle (« scores » des reperes)."""
+    dit, trouves = aplatir(message), {}
+    for r in jeu.manifeste.get("reperes", []) if fiche else []:
+        for trait in r.get("scores", []) if appele(r["mots"], dit) else []:
+            try:
+                nom, valeur = jeu.appeler("valeur", fiche, trait)
+            except Exception:  # noqa: BLE001 : le PJ n'a pas ce trait, ou sa fiche est incomplète ; le reste du rappel compte plus
+                continue
+            trouves[trait] = f"{nom} : {valeur}"
+    return list(dict.fromkeys(trouves.values()))
 
 
 def utiles(jeu, message, fiche):

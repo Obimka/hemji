@@ -262,5 +262,33 @@ class Manifeste(unittest.TestCase):
         self.assertEqual([d for r in essai.manifeste["reperes"] for d in r["regles"] if not any(t.startswith(d) for t in textes)], [])
 
 
+class Repos(unittest.TestCase):
+    def pretire(self, **k):
+        import json
+        return {**json.loads(next((ICI / "pretires").glob("*/personnage.json")).read_text(encoding="utf-8")), **k}
+
+    def passer(self, f, minutes, repos=0, memo=None, faveur=1, instant=0):
+        """Laisse passer du temps sur cette fiche ; renvoie la récupération."""
+        from commun import Jeu
+        from recuperation import Recuperation
+        essai = Jeu(ICI.name)
+        r = Recuperation(essai, f, {} if memo is None else memo, minutes, repos, faveur, instant)
+        jeu.recuperer(f, r)
+        r.compteurs()
+        return r
+
+    def test_recuperer(self):
+        f = self.pretire(pv={"actuels": 100, "max": 120}, pm={"actuels": 0, "max": 6}, foi={"actuels": 0, "max": 5}, compteurs={"Destin": {"reste": 0, "max": 5}})
+        memo = {}
+        with patch.object(jeu, "de", return_value=20):     # Foi : maladresse, une semaine d'attente
+            self.passer(f, 480, 480, memo)
+            self.assertEqual((f["pv"]["actuels"], f["pm"]["actuels"], f["compteurs"]["Destin"]["reste"]), (120, 6, 5))
+            self.assertEqual(memo["foi"], 7 * 1440)
+        with patch.object(jeu, "de", return_value=1):
+            r = self.passer(f, 1440, 480, memo, instant=1440)
+            self.assertNotIn("Foi", r.jets[0][3])
+            self.assertTrue(jeu.animation(r.jets[0][0], r.jets[0][2]))
+
+
 if __name__ == "__main__":
     unittest.main()

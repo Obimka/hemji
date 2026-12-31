@@ -22,10 +22,12 @@
 import argparse
 import hashlib
 import json
+import math
 import re
 import sys
 import tempfile
 import unicodedata
+from collections import Counter
 from pathlib import Path
 
 import combat
@@ -62,6 +64,41 @@ def ajouter_fait(c, texte, sujets, connu):
     return faits[-1]
 
 
+PROCHES_MAX = 3   # anciens faits montrés pour un fait nouveau
+PROCHE = 0.25     # ressemblance de 0 à 1 ; plus bas, presque chaque fait en rappelle d'autres, et on ne les lit plus
+
+
+def mots_utiles(textes):
+    return {m for t in textes for m in re.findall(r"\w{3,}", simplifier(t)) if m not in COMMUNS}
+
+
+def mots_du_fait(f):
+    return mots_utiles(f["sujets"]), {m for m in mots_utiles([f["texte"]]) if len(m) > 3}
+
+
+def faits_proches(faits, nouveau):
+    """Les anciens faits qu'un nouveau pourrait contredire : un sujet commun et des mots semblables, les plus proches d'abord.
+
+    Un mot compte d'autant plus qu'il est rare : le nom du PJ, présent partout, ne rapproche presque rien.
+    """
+    anciens = [(f, *mots_du_fait(f)) for f in faits if f["n"] < nouveau["n"]]
+    frequence = Counter(m for _, s, t in anciens for m in s | t)
+    poids = lambda mots: sum(math.log((2 + len(anciens)) / (1 + frequence[m])) ** 2 for m in mots)
+    sujets, texte = mots_du_fait(nouveau)
+    notes = [(poids((sujets | texte) & (s | t)) / math.sqrt(poids(sujets | texte) * poids(s | t)), f["n"], f)
+             for f, s, t in anciens if sujets & s]
+    return [f for note, _, f in sorted(notes, key=lambda x: x[:2], reverse=True)[:PROCHES_MAX] if note >= PROCHE]
+
+
+def a_comparer(c, apres):
+    """Ce que Hemji doit relire après avoir inscrit des faits (ceux dont le numéro dépasse `apres`), ou []."""
+    faits = lire_faits(c)
+    vus = {f["n"]: f for x in faits if x["n"] > apres and OBJET not in x["sujets"] for f in faits_proches(faits, x) if f["n"] <= apres}
+    return [COMPARER, *(f"  {ligne_fait(f)}" for f in vus.values())] if vus else []
+
+
+COMPARER = ("- Déjà établi sur les mêmes sujets. Si le fait nouveau en contredit un sans cause jouée, corrige celui qui est faux "
+            "(memoire.py corriger N \"…\") avant de raconter ; sinon, ne fais rien :")
 OBJET = "objet"   # sujet des faits qui décrivent un objet
 
 
@@ -398,6 +435,9 @@ EN_TETE = ("Rappel automatique, que le joueur ne voit pas. Il sert à ne rien co
 EN_TETE_REGLES = ("Règles que ce message peut appeler, à appliquer telles quelles plutôt que de mémoire. Elles n'obligent pas à "
                   "lancer un dé, et le joueur ne les voit pas :")
 
+SCORES = ("- Fiche de {nom} : {valeurs}. Pour lancer, donne à des.py le nom du trait, sans chiffre : il relit la fiche et ajoute "
+          "ce qui s'applique.")
+
 
 def mots_du_nom(nom):
     """Les mots qui désignent à eux seuls : « Frère Anselme » donne anselme."""
@@ -463,15 +503,40 @@ def gestes_du_joueur(c, dits, echange):
 
 def regles_du_message(c, message, dits, echange, nouveau):
     """Les règles que l'action du joueur appelle, sans redonner celles qu'il vient de recevoir."""
-    lignes = []
-    for cle, nom, ligne in regles.utiles(c.jeu, message, lire_json(c.fiche_connue("pj"))):
+    lignes, pj = [], lire_json(c.fiche_connue("pj"))
+    for cle, nom, ligne in regles.utiles(c.jeu, message, pj):
         if len(lignes) == REGLES_MAX:
             break
         if nouveau(f"regle/{cle}"):
             dits[f"regle/{cle}"] = echange
             notice = regles.notice(c.jeu, nom) if nom else ""
             lignes.append(ligne + (f"\n{notice}" if notice else ""))
+    # La clé contient la valeur : un score qui a changé (blessure, progrès) est redonné aussitôt.
+    if valeurs := [x for x in regles.scores(c.jeu, message, pj) if nouveau(f"score/{x}")]:
+        dits.update({f"score/{x}": echange for x in valeurs})
+        lignes.append(SCORES.format(nom=pj.get("nom") or "du PJ", valeurs=" ; ".join(valeurs)))
     return [EN_TETE_REGLES, *lignes] if lignes else []
+
+
+SANS_JET_ENCORE = 4    # messages avant de signaler de nouveau une action sans jet
+
+
+def nombre_de_jets(c, dossier):
+    return sum(len(f.read_text(encoding="utf-8").splitlines()) for f in (dossier / "jets.jsonl", c.secrets / "scenarios" / dossier.name / "jets.jsonl")
+               if f.is_file())
+
+
+def action_sans_jet(c, message, etat, echange, dossier):
+    """Le message d'avant tentait une action que le jeu tranche aux dés, et rien n'a été lancé depuis. Retient aussi celle de ce message."""
+    jets, avant = nombre_de_jets(c, dossier), etat.get("attendu") or {}
+    attendus = regles.attendus(c.jeu, message)
+    etat["attendu"] = {"echange": echange, "jets": jets, "traits": attendus}
+    if (not avant.get("traits") or avant["echange"] != echange - 1 or jets != avant["jets"] or (dossier / "combat.json").exists()
+            or echange - etat.get("sans_jet", -SANS_JET_ENCORE) < SANS_JET_ENCORE):
+        return []
+    etat["sans_jet"] = echange
+    return [f"- Au message précédent, le joueur tentait une action que le jeu tranche aux dés ({', '.join(avant['traits'][:3])}), et aucun jet "
+            "n'a été fait. Si l'issue était incertaine et pèse encore, joue le jet maintenant. Sinon, ne fais rien."]
 
 
 def rappeler(c, message, etat, echange):
@@ -480,6 +545,7 @@ def rappeler(c, message, etat, echange):
     if not d.get("scenario") or (c.secrets / ".sans-rappel").exists():
         return ""
     dossier = c.scenario()
+    oubli = action_sans_jet(c, message, etat, echange, dossier)
     empreinte = empreinte_notes(c, dossier)
     if etat.get("empreinte") != empreinte:
         etat.update(empreinte=empreinte, note=echange)
@@ -504,7 +570,7 @@ def rappeler(c, message, etat, echange):
     faits = [f for f in reversed(lire_faits(c)) if nouveau(f"fait/{f['n']}")
              and any(m in sujets and len(m) > 2 and m not in COMMUNS for s in f["sujets"] for m in re.findall(r"\w+", simplifier(s)))]
     faits.sort(key=lambda f: OBJET not in f["sujets"])  # d'abord ce qu'est l'objet, puis ce qui lui est arrivé
-    lignes, taille = [], 0
+    lignes, taille = oubli, 0
     for cle, ligne in ([(x[0], presenter_fiche(x[1], x[2])) for x in fiches]
                        + [(f"fait/{f['n']}", "- Fait " + ligne_fait(f)) for f in faits[:FAITS_MAX]]):
         if taille + len(ligne) > RAPPEL_MAX:
@@ -613,7 +679,8 @@ def principal():
             print("Rien d'établi ici. Essayer un autre mot. Les règles résumées ne couvrent pas tout le livre : "
                   "si le sujet touche à l'univers officiel, vérifier avec livre.py ou page_livre.py. Sinon, inventer, puis l'inscrire comme fait.")
     elif a.cmd == "fait":
-        print(ligne_fait(ajouter_fait(c, a.texte, [x.strip() for x in a.sujets.split(",") if x.strip()], a.connu)))
+        f = ajouter_fait(c, a.texte, [x.strip() for x in a.sujets.split(",") if x.strip()], a.connu)
+        print("\n".join([ligne_fait(f), *a_comparer(c, f["n"] - 1)]))
     elif a.cmd == "objet":
         if a.description is None and a.etat is None:
             raise Erreur("Donner la description de l'objet, ou --etat.")

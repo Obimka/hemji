@@ -13,8 +13,10 @@
           --lieu "Le ruisseau"                                      où l'on est, si le lieu n'a pas de fiche (sinon : lieu.py aller)
           --presents tobie,anselme                                 PNJ dans la scène ; "" si le PJ est seul
           --temps 10min                                            temps écoulé (10min, 3h, 1j6h) ; inutile en combat
+          --repos [8h]                                             part de ce temps passée à dormir ou se reposer (sans durée : tout)
+          --faveur 2                                               points rendus 2 ou 3 fois plus vite, si le jeu le prévoit
 
-Tout est facultatif, dans n'importe quel ordre. Finit par le contrôle de memoire.py : traiter ce qu'il signale.
+Tout est facultatif, dans n'importe quel ordre. Montre les anciens faits proches des nouveaux, puis finit par le contrôle de memoire.py : traiter ce qu'il signale.
 """
 import argparse
 import re
@@ -38,7 +40,7 @@ def sujets(texte):
     return [x.strip() for x in texte.split(",") if x.strip()]
 
 
-def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), objectifs=(), presents=None, duree=None, objets=(), etats=(), lieu=None, chapitre=None):
+def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), objectifs=(), presents=None, duree=None, objets=(), etats=(), lieu=None, chapitre=None, repos=None, faveur=1):
     """Vérifie tout avant d'écrire : une erreur ne laisse pas un tour à moitié enregistré."""
     dossier = c.scenario()
     s = lire_json(dossier / "scenario.json")
@@ -79,13 +81,15 @@ def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), object
         corps["objectifs"] = liste
     if duree:
         temps.exiger(c)
-        temps.duree(duree)
+        temps.lire_repos(temps.duree(duree), repos)
+    elif repos is not None or faveur != 1:
+        raise Erreur("--repos et --faveur vont avec --temps.")
     if corps:
         import serveur   # l'API du site contrôle ce qu'on écrit
         code, reponse = serveur.appeler("PATCH", f"/api/campagnes/{c.id}/scenarios/actif", corps)
         if code != 200:
             raise Erreur(reponse["erreur"])
-    alertes = temps.avancer(c, duree) if duree else []
+    alertes = temps.avancer(c, duree, repos, faveur) if duree else []
     for texte in journal:
         noter(c, dossier, texte.strip())
     for liste, connu in ((faits, True), (caches, False)):
@@ -130,11 +134,13 @@ def principal(argv=None):
     p.add_argument("--lieu")
     p.add_argument("--presents")
     p.add_argument("--temps")
+    temps.options_repos(p)
     a = p.parse_args(argv)
-    if not any(v is not None and v != [] for cle, v in vars(a).items() if cle != "connu"):
+    if not any(v is not None and v != [] for cle, v in vars(a).items() if cle not in ("connu", "faveur")):
         p.error("rien à enregistrer.")
     c = Campagne("active")
-    for m in enregistrer(c, a.scene, a.journal, a.fait, a.fait_cache, a.note, a.objectif, a.presents, a.temps, a.objet, a.etat_objet, a.lieu, a.chapitre):
+    dernier = max((f["n"] for f in memoire.lire_faits(c)), default=0)
+    for m in enregistrer(c, a.scene, a.journal, a.fait, a.fait_cache, a.note, a.objectif, a.presents, a.temps, a.objet, a.etat_objet, a.lieu, a.chapitre, a.repos, a.faveur):
         print(">>", m)
     print("Enregistré.", f"Il est maintenant : {temps.presenter(c)['texte']}." if a.temps else "")
     if any(CHIFFRES.search(x) for x in (a.scene or "", *a.journal, *(t for t, _ in a.fait))):
@@ -142,6 +148,8 @@ def principal(argv=None):
     if a.scene or a.journal or a.note:
         if debout := rendus(c, " ".join([a.scene or "", *a.journal, *a.note])):
             print(f"- Quelqu'un se rend ou s'enfuit ? Le combat le compte encore : combat.py sortir QUI (debout : {', '.join(debout)}).")
+    for x in memoire.a_comparer(c, dernier):
+        print(x)
     # Un combat ouvert est normal en cours de partie.
     for x in memoire.controler(c):
         if not x.startswith("Combat encore ouvert"):

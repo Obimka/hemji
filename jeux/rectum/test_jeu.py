@@ -145,5 +145,26 @@ class Textes(unittest.TestCase):
             self.assertIn(f"\n## {titre}\n", texte)
 
 
+class Repos(unittest.TestCase):
+    def pretire(self, **k):
+        import json
+        return {**json.loads(next((ICI / "pretires").glob("*/personnage.json")).read_text(encoding="utf-8")), **k}
+
+    def passer(self, f, minutes, repos=0, memo=None, faveur=1, instant=0):
+        """Laisse passer du temps sur cette fiche ; renvoie la récupération."""
+        from commun import Jeu
+        from recuperation import Recuperation
+        essai = Jeu(ICI.name)
+        r = Recuperation(essai, f, {} if memo is None else memo, minutes, repos, faveur, instant)
+        jeu.recuperer(f, r)
+        r.compteurs()
+        return r
+
+    def test_recuperer(self):
+        f = self.pretire(conformite={"actuels": 4, "max": 10}, transit={"actuels": 3, "max": 10})
+        self.passer(f, 480, 480)
+        self.assertEqual((f["conformite"]["actuels"], f["transit"]["actuels"]), (5, 2))
+
+
 if __name__ == "__main__":
     unittest.main()

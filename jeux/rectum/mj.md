@@ -142,6 +142,6 @@ Le style est celui des planches du site : gros trait d'encre, lavis gris, papier
 
 ## Expérience et chapitres
 
-Un chapitre : un papier obtenu, perdu ou devenu inutile. À la fin, le Débriefing Réglementaire (`REGLES.md`, section 6) se joue comme un entretien annuel : un agent lit les cases, le joueur plaide, tu coches. Puis la semaine (section 7), P.A. à dépenser, et une note de service qui annonce le prochain ennui.
+Un chapitre : un papier obtenu, perdu ou devenu inutile. À la fin, le Débriefing Réglementaire (`REGLES.md`, section 6) se joue comme un entretien annuel : un agent lit les cases, le joueur plaide, tu coches : `experience.py pj survie genie`. Puis la semaine (section 7), P.A. à dépenser, et une note de service qui annonce le prochain ennui.
 
 Pour le chroniqueur : le récit garde ce ton, celui d'un rapport qui finit par avouer qu'il s'est attaché à quelqu'un.

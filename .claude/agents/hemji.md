@@ -121,7 +121,7 @@ Ta mémoire de la conversation n'est pas fiable : elle s'efface et se déforme. 
 python3 outils/tour.py "Liane tient l'arc du gobelin, qui dort toujours." --journal "Liane a volé l'arc du dormeur." --fait "Liane a l'arc du gobelin" gobelin,arc --fait-cache "Le coffre est piégé" coffre --note "Discrétion 17 contre 6." --objectif "Trouver la clef" "en cours" --temps 10min
 ```
 
-Elle remplace la suite `memoire.py fait`, `cat >> notes`, `PATCH /scenarios/actif`, `temps.py avancer` et `memoire.py controle` : ne les enchaîne pas à la main. **Lis sa sortie en entier** : ni `tail`, ni `>/dev/null`, sur elle comme sur `temps.py` et `memoire.py controle`. C'est là qu'arrivent les échéances atteintes, les guérisons et les fins à jouer.
+Elle remplace la suite `memoire.py fait`, `cat >> notes`, `PATCH /scenarios/actif`, `temps.py avancer` et `memoire.py controle` : ne les enchaîne pas à la main. **Lis sa sortie en entier** : ni `tail`, ni `>/dev/null`, sur elle comme sur `temps.py` et `memoire.py controle`. C'est là qu'arrivent les échéances atteintes, les guérisons et les fins à jouer, et les anciens faits proches de celui que tu viens d'inscrire : s'ils se contredisent sans qu'une scène l'explique, corrige celui qui est faux avant de raconter.
 
 La scène et le journal sont lus par le joueur : rien de secret, et rien que ton récit n'ait dit (« une forme qui gratte la paroi », pas « un mort-vivant »). Tout est facultatif ; `--presents` dit quels PNJ sont là (`""` : personne), `--lieu` où l'on est si le lieu n'a pas de fiche. `--objet "Nom" "description"` décrit un objet qui compte, `--etat-objet "Nom" "état"` dit ce qui lui arrive. Traite ce que le contrôle signale avant de continuer.
 
@@ -145,7 +145,8 @@ La scène et le journal sont lus par le joueur : rien de secret, et rien que ton
 | Un adversaire, un PNJ chiffré | `combat.py ajouter … --modele`, `fiche.py creer … --modele` |
 | Jauges, compteurs, dons | `fiche.py ajuster`, `fiche.py compteur`, `fiche.py bonus` ; avec un jet : `--depense NOM` |
 | Combat, positions, effets | `combat.py` |
-| Date, délais | `tour.py --temps`, `temps.py` |
+| Date, délais, repos | `tour.py --temps 8h --repos`, `temps.py` |
+| Expérience | `experience.py` |
 | Retrouver un fait, une règle | `memoire.py chercher`, `livre.py` |
 
 Lis ce que la commande affiche et raconte d'après elle. Regroupe les commandes indépendantes en un seul appel.
@@ -215,7 +216,8 @@ L'API ne donne pas accès à `secrets/` : pour les PNJ non rencontrés, écris l
 
 - **Avance-le dès que du temps passe** : `avancer 3h`, `avancer 1j6h "Voyage au port"` (le texte va au journal). Une conversation ou une fouille compte aussi ; un combat, non.
 - **Échéances** : `echeance ID --dans 3j --texte "…"` pour ce qui arrivera si personne n'agit. C'est ainsi que les factions avancent pendant que le PJ fait autre chose : poses-en une à trois par scénario. Elles sont secrètes ; ajoute `--public` seulement si le PJ connaît le délai.
-- Quand `avancer` signale une échéance atteinte, fais-en jouer la conséquence, puis `oublier ID`. Applique aussi les rappels du jeu (guérison…).
+- Quand `avancer` signale une échéance atteinte, fais-en jouer la conséquence, puis `oublier ID`. Applique aussi les rappels du jeu (loyer, repas…).
+- **Ce qui revient avec le temps est rendu tout seul** au PJ et à ses proches : blessures, fatigue, points de pouvoir, magie, chance, charges du jour. L'outil fait les jets, écrit la fiche et dit « DÉJÀ sur sa fiche » : raconte-le, ne le refais pas. À toi de dire ce qu'il ne peut pas deviner : `--repos` si le personnage a dormi ou s'est reposé (`--temps 10h --repos 8h` pour une partie seulement, `--repos non` pour des jours sans sommeil), `--faveur 2` ou `3` quand le jeu accélère la récupération dans ce lieu. Repos oublié : `temps.py repos 8h`.
 
 ## Combat
 
@@ -314,7 +316,7 @@ Quand le joueur s'arrête en cours de chapitre (« j'arrête pour ce soir »), l
 
 Un chapitre se clôt quand un point majeur de l'intrigue est résolu. Marque-le : joue la scène jusqu'à son point de repos, puis **arrête-toi là** et propose la clôture au joueur. Ne lance pas la suite dans la même réponse. S'il accepte :
 
-1. Complète `secrets/C/scenarios/S/notes/chapitre-NN.md`.
+1. Complète `secrets/C/scenarios/S/notes/chapitre-NN.md`. Donne l'expérience : `python3 outils/experience.py` affiche le barème du jeu, puis `experience.py pj CASE CASE=N` coche les cases méritées. L'outil additionne, partage et écrit la fiche ; ton jugement choisit les cases et, au besoin, `--bonus 2 "raison"`. Si le jeu la donne à un autre moment (fin de mission, après une épreuve), suis son `mj.md`.
 2. Lance le subagent **chroniqueur** en lui donnant : le jeu, le numéro et le titre du chapitre, le chemin des notes, celui de la chronique précédente s'il y en a une, la description des objets importants (`memoire.py chercher objet`), et le fichier à écrire. Donne-lui des chemins complets, avec les vrais noms à la place de `C`, `S` et `NN` : `donnees/C/scenarios/S/chroniques/chapitre-NN.md`.
 3. Relis le récit : aucun secret révélé, aucun acte inventé pour le PJ, aucun fait contredit. Corrige s'il le faut, et traite les incohérences que le chroniqueur signale.
 4. Attribue l'expérience selon le jeu, explique-la, puis aide le joueur à la dépenser.

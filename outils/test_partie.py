@@ -19,9 +19,10 @@ import fiche  # noqa: E402
 import lieu  # noqa: E402
 import memoire  # noqa: E402
 import partie  # noqa: E402
+import regles  # noqa: E402
 import serveur  # noqa: E402
 import temps  # noqa: E402
-from commun import Campagne, Erreur, ecrire_json, lire_json  # noqa: E402
+from commun import Campagne, Erreur, Jeu, charger_module, ecrire_json, lire_json  # noqa: E402
 
 MANIFESTE = {"nom": "Jeu d'essai", "jauge_astre": "pv", "rappels_temps": [{"jours": 7, "texte": "repos"}], "jauges": {
     "pv": {"nom": "PV", "valeur": "pv.a", "max": "pv.m", "perte_bornee": True},
@@ -136,6 +137,40 @@ class Partie(unittest.TestCase):
             shutil.rmtree(c.donnees)
             shutil.rmtree(c.secrets)
             ecrire_json(BASE / "donnees/actif.json", {"campagne": "une"})
+
+    def test_scores_du_rappel(self):
+        """Les scores du PJ accompagnent la règle, et reviennent dès qu'ils changent."""
+        def valeur(f, nom):
+            return nom, f["talents"][nom]
+        module = type("Module", (), {"valeur": staticmethod(valeur)})
+        jeu = type("JeuFictif", (), {"module": module, "appeler": Jeu.appeler, "manifeste": {"reperes": [
+            {"mots": ["me cache"], "regles": [], "scores": ["Discrétion", "Magie"]}, {"mots": ["ombre"], "regles": [], "scores": ["Discrétion"]}]}})()
+        ada = {"nom": "Ada", "talents": {"Discrétion": 4}}
+        self.assertEqual(regles.scores(jeu, "Je me cache dans l'ombre", ada), ["Discrétion : 4"])   # une fois, sans le trait absent
+        self.assertEqual(regles.scores(jeu, "J'attends", ada), [])
+        self.assertEqual(regles.scores(jeu, "Je me cache", None), [])
+        c = type("CampagneFictive", (), {"jeu": jeu, "fiche_connue": lambda self, qui: qui})()
+        dits, nouveau = {}, lambda cle: cle not in dits
+        with mock.patch.object(regles, "utiles", return_value=[]), mock.patch.object(memoire, "lire_json", side_effect=lambda _: ada):
+            dire = lambda: " ".join(memoire.regles_du_message(c, "Je me cache", dits, 2, nouveau))
+            self.assertIn("Fiche de Ada : Discrétion : 4.", dire())
+            self.assertEqual(dire(), "")
+            ada["talents"]["Discrétion"] = 3
+            self.assertIn("Discrétion : 3", dire())
+
+    def test_scores_des_jeux(self):
+        """Chaque trait nommé dans jeu.json existe pour au moins un personnage prêt à jouer."""
+        for f in sorted((RACINE / "jeux").glob("*/jeu.json")):
+            manifeste, module = json.loads(f.read_text(encoding="utf-8")), charger_module(f.parent / "jeu.py")
+            fiches = [json.loads(x.read_text(encoding="utf-8")) for x in f.parent.glob("pretires/*/personnage.json")]
+            for trait in {t for r in manifeste.get("reperes", []) for t in r.get("scores", [])}:
+                def lisible(fiche):
+                    try:
+                        return bool(module.valeur(fiche, trait))
+                    except Erreur:
+                        return False
+                with self.subTest(jeu=f.parent.name, trait=trait):
+                    self.assertTrue(any(map(lisible, fiches)))
 
     def test_cadre(self):
         d = self.c.lire()

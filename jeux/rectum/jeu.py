@@ -285,6 +285,12 @@ def presentation(f):
     return {"alerte": ". ".join(alertes)} if alertes else {}
 
 
+def recuperer(f, r):
+    """Une vraie nuit (REGLES.md, section 3). Le bon moment entre amis et les toilettes tranquilles restent au MJ."""
+    r.changer("conformite", r.nuits)
+    r.changer("transit", -r.nuits)
+
+
 def controler(f):
     err, caracs = [], f.get("caracs") or {}
     if set(caracs) != set(CARACS):

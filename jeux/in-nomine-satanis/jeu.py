@@ -239,6 +239,42 @@ def presentation(f):
     return {"alerte": ". ".join(alertes)} if alertes else {}
 
 
+# Supérieurs dont les PP reviennent plus vite en dormant (superieurs.md). Les autres conditions : --faveur 2 ou 3.
+SOMMEIL = {"Beleth": 2, "Blandine": 2, "Nog": 3}
+GUERISON = {"BL": 2, "BG": 7, "BF": 30}   # jours, pour une Force de 2 (p. 45)
+
+
+def recuperer(f, r):
+    """PP, fatigue et blessures refermées (p. 44-45 et 53). Appelé quand le temps passe."""
+    esprit, sup = f.get("espece") in ("Ange", "Démon"), f.get("superieur", "")
+    if r.lu("pp") and f.get("espece") != "Humain":
+        if r.baisse("pp"):
+            r.oublier("pp")          # il a usé d'un pouvoir : les six heures repartent de zéro
+        sommeil = max([r.faveur, *(n for nom, n in SOMMEIL.items() if re.match(rf"{nom}\b", sup))])
+        n = r.periodes("pp", 360, r.veille * r.faveur + r.repos * sommeil)
+        if re.match(r"Dominique\b", sup):
+            n += r.periodes("dominique", 1440)
+        r.changer("pp", n)
+    if v := r.lu("pf"):
+        perte = {code: n for code, _, n, _ in BLESSURES}
+        ouvertes = sum(perte.get(b.get("gravite"), 0) for b in f.get("blessures", []) if b.get("etat", "ouverte") == "ouverte")
+        manque = v[1] - ouvertes - v[0] + (f["pf"].get("en_dessous") or 0)
+        n = r.minutes if esprit else r.periodes("pf", 60, r.repos)
+        r.changer("pf", max(0, min(n, manque)))
+        if ouvertes and manque <= 0:
+            r.dire("fatigue bloquée par les blessures ouvertes, à refermer d'abord")
+    force, restent = rangs(f.get("caracs", {}).get("force", 2)) // 2, []
+    for b in f.get("blessures", []):
+        if b.get("etat", "ouverte") != "ouverte" and b.get("gravite") in GUERISON:
+            b["guerie_depuis"] = b.get("guerie_depuis", 0) + r.minutes
+            if b["guerie_depuis"] >= GUERISON[b["gravite"]] * 1440 / 2 ** max(0, force - 2):
+                r.dire(f"blessure {b['gravite']} guérie, plus aucune trace")
+                continue
+        restent.append(b)
+    if "blessures" in f:
+        f["blessures"] = restent
+
+
 def controler(f):
     err, limite = [], f.get("espece") in ("Ange", "Démon") and f.get("grade") == "Sans grade"
     groupes = [("caracs", {c: f.get("caracs", {}).get(c) for c in CARACS}, 11), ("talents", f.get("talents", {}), 15)]

@@ -59,7 +59,7 @@ Ce qu'on joue ici : **une aventure** qui part d'un problème local et concret, e
 `pv`, `heros`, `nonletal`, `px`, `po`. Exemple : `{"pv": -6, "po": 25}`.
 
 - **pv négatifs** : retire les dégâts tels quels. La fiche s'arrête à 0, compte le reste dans `pv.agonie`, et affiche « Mourant : -4, mort à -14 ». Les soins remontent d'abord ce négatif.
-- Pouvoirs quotidiens et emplacements de sorts : `--depense "Canalisation"` sur le jet, ou `fiche.py compteur pj "Canalisation" -1` s'il n'y en a pas. Après une nuit de repos, les remettre au maximum, par exemple `2/2`.
+- Pouvoirs quotidiens et emplacements de sorts : `--depense "Canalisation"` sur le jet, ou `fiche.py compteur pj "Canalisation" -1` s'il n'y en a pas. Une nuit de repos (`--repos`, 8 h) les renouvelle seule, d'après leur nom ; pour un nom inhabituel, crée-le avec `--nuit` : `fiche.py compteur pj "Œil du faucon" 3/3 --nuit`.
 - Une arbalète, un arc : `fiche.py compteur pj "Flèches" 20/20`. Chaque tir en retire une tout seul.
 
 ## Dés
@@ -99,8 +99,8 @@ python3 outils/des.py stabiliser pj                      # mourant : son test ; 
 - Avec un plan, `deplacer` permet une action de mouvement par round (la vitesse de la fiche ; figurants : 9 m, sinon `ajouter … --vitesse 6`). Double mouvement : `--max` et le double de la vitesse ; course ou charge : `--max` selon les règles ; pas de placement : `--max 1,5`. L'outil ne gère ni la portée, ni l'allonge, ni les attaques d'opportunité.
 - Adversaires : `combat.py ajouter gobelin --modele gobelin --nombre 2`. **Tout monstre du wiki** devient un modèle de la campagne en une ligne : `python3 jeux/pathfinder/wiki.py "Ogre" --modele | python3 outils/fiche.py modele ogre -`. Lis ensuite sa page pour ses capacités spéciales. Une réduction de dégâts, écrite dans `defenses`, se donne avec `--reduction`. Figurant sans modèle : `--vie` = pv de sa page. Un PNJ nommé à 0 sort du combat ; s'il est utile, il est mourant, pas mort.
 - Un ennemi doué de raison fuit ou se rend quand il perd.
-- Durées de sorts : `temps.py`. Nouvelle journée : préparer les sorts, renouveler les compteurs.
+- Durées de sorts : `temps.py`. Nouvelle journée : préparer les sorts.
 
 ## Expérience et chapitres
 
-Un chapitre correspond à une étape de l'aventure. À la fin : PX des rencontres, réussies par n'importe quel moyen, et des objectifs (autant qu'une rencontre moyenne), un point héroïque si le chapitre est accompli. Progression **rapide**. Niveau gagné : `REGLES.md`, section 9, avec le joueur, pendant un repos. Mets à jour `niveau` et `px_suivant`.
+Un chapitre correspond à une étape de l'aventure. À la fin : PX des rencontres, réussies par n'importe quel moyen, et des objectifs (autant qu'une rencontre moyenne), un point héroïque si le chapitre est accompli : `experience.py pj vaincus fp=1/2 objectif chapitre`. `combat.py fin` retient les adversaires battus ou en fuite ; `fp=` compte ceux qu'on a contournés ou convaincus ; `--participants 2` avec un compagnon. Progression **rapide**. Niveau gagné : `REGLES.md`, section 9, avec le joueur, pendant un repos. Mets à jour `niveau` et `px_suivant`.

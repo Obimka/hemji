@@ -9,22 +9,21 @@
     {"mots": ["attaqu*", "frappe", "frapper", "cogne", "cogner", "poignard*", "tire sur", "tirer sur", "tire dessus", "tire une balle", "ouvre le feu", "fais feu", "coup de poing", "coup de pied", "coup d'épée"], "regles": ["Attaque : 1d20", "Critique : si le dé", "Attaque d'opportunité"]},
     {"mots": ["je charge", "charger", "fonce sur"], "regles": ["Charge (ligne droite"]},
     {"mots": ["recule", "reculer", "m'enfuis", "m'enfuir", "je fuis", "prends la fuite", "bats en retraite", "battre en retraite", "m'éloigne", "tourne les talons"], "regles": ["Attaque d'opportunité"]},
-    {"mots": ["embuscade", "par surprise"], "regles": ["Surprise : ceux"]},
-    {"mots": ["désarme", "désarmer", "croc-en-jambe", "bouscule", "bousculer", "plaque au sol", "lutte", "agrippe", "agripper"], "regles": ["Manœuvres : 1d20"]},
-    {"mots": ["me cache", "me cacher", "discrètement", "sans bruit", "sans me faire voir", "me faufile", "en filature"], "regles": ["Discrétion", "Test opposé"]},
-    {"mots": ["écoute à la porte", "tends l'oreille", "aux aguets", "fouill*", "guette", "guetter"], "regles": ["Perception"]},
-    {"mots": ["convaincre", "convaincs", "persuad*", "négoci*", "amadou*"], "regles": ["Diplomatie"]},
-    {"mots": ["mens", "mentir", "bluff*", "baratin*"], "regles": ["Bluff, Psychologie"]},
-    {"mots": ["demande un service", "demander un service"], "regles": ["Demander un service"]},
-    {"mots": ["crochet*", "désamorc*", "serrure"], "regles": ["Sabotage"]},
-    {"mots": ["soign*", "stabilis*", "premiers secours"], "regles": ["Premiers secours", "On stabilise"]},
+    {"mots": ["embuscade", "par surprise"], "regles": ["Surprise : ceux"], "scores": ["Discrétion", "Perception"]},
+    {"mots": ["désarme", "désarmer", "croc-en-jambe", "bouscule", "bousculer", "plaque au sol", "lutte", "agrippe", "agripper"], "regles": ["Manœuvres : 1d20"], "scores": ["Manœuvre"]},
+    {"mots": ["me cache", "me cacher", "discrètement", "sans bruit", "sans me faire voir", "me faufile", "en filature"], "regles": ["Discrétion", "Test opposé"], "scores": ["Discrétion"]},
+    {"mots": ["écoute à la porte", "tends l'oreille", "aux aguets", "fouill*", "guette", "guetter"], "regles": ["Perception"], "scores": ["Perception"]},
+    {"mots": ["convaincre", "convaincs", "persuad*", "négoci*", "amadou*"], "regles": ["Diplomatie"], "scores": ["Diplomatie"]},
+    {"mots": ["mens", "mentir", "bluff*", "baratin*"], "regles": ["Bluff, Psychologie"], "scores": ["Bluff"]},
+    {"mots": ["demande un service", "demander un service"], "regles": ["Demander un service"], "scores": ["Diplomatie"]},
+    {"mots": ["crochet*", "désamorc*", "serrure"], "regles": ["Sabotage"], "scores": ["Sabotage"]},
+    {"mots": ["soign*", "stabilis*", "premiers secours"], "regles": ["Premiers secours", "On stabilise"], "scores": ["Premiers secours"]},
     {"mots": ["dors", "dormir", "nuit de repos", "me repose", "me reposer", "monte le camp", "monter le camp"], "regles": ["Nuit de 8 h"]},
     {"mots": ["lance un sort", "lancer un sort", "lance le sort", "lancer le sort", "incant*", "mon sort"], "regles": ["Un emplacement", "Lancer un sort au contact", "Concentration"]},
-    {"mots": ["escalad*", "grimpe", "grimper", "force la porte", "forcer la porte", "défonc*"], "regles": ["Difficile"]}
+    {"mots": ["escalad*", "grimpe", "grimper"], "regles": ["Difficile"], "scores": ["Escalade"]},
+    {"mots": ["force la porte", "forcer la porte", "défonc*"], "regles": ["Difficile"], "scores": ["Force"]}
   ],
-  "rappels_temps": [
-    {"jours": 1, "texte": "une nuit de repos (8 h) : pv rendus égaux au niveau, 1 point par caractéristique affaiblie, sorts et pouvoirs quotidiens renouvelés (REGLES.md, section 5)."}
-  ],
+  "rappels_temps": [],
   "calendrier": {
     "mois": [["abadius", 31], ["calistril", 28], ["pharast", 31], ["gozran", 30], ["desnus", 31], ["sarénith", 30],
              ["érastus", 31], ["arodus", 31], ["rova", 30], ["lamashan", 31], ["neth", 30], ["kuthona", 31]]
@@ -103,5 +102,15 @@
       {"titre": "Histoire", "contenu": [{"champ": "histoire", "type": "recit"}]},
       {"titre": "Notes", "contenu": [{"champ": "notes", "type": "texte"}]}
     ]
+  },
+  "experience": {
+    "jauge": "px",
+    "quand": "À la fin d'un chapitre. Une rencontre réglée sans combat vaut autant.",
+    "cases": {
+      "vaincus": {"nom": "adversaires vaincus", "calcul": "retenus par combat.py"},
+      "fp": {"nom": "rencontre réglée autrement", "calcul": "fp=1/3, répétable"},
+      "objectif": {"nom": "objectif atteint", "calcul": "autant qu'une rencontre moyenne ; objectif=2 pour deux"},
+      "chapitre": {"nom": "chapitre accompli", "points": 1, "jauge": "heros"}
+    }
   }
 }

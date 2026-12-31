@@ -106,6 +106,62 @@ def initiative(f):
     return 0, f.get("initiative", 0)
 
 
+FP = ["1/8", "1/6", "1/4", "1/3", "1/2", *map(str, range(1, 13))]
+PX = dict(zip(FP, [50, 65, 100, 135, 200, 400, 600, 800, 1200, 1600, 2400, 3200, 4800, 6400, 9600, 12800, 19200]))
+NIVEAUX = [0, 1300, 3300, 6000, 10000, 15000, 23000, 34000, 50000, 71000]      # progression rapide
+
+
+def valeur_vaincu(f):
+    """Facteur de puissance d'un adversaire battu, ou None."""
+    fp = str(f.get("fp", ""))
+    return fp if fp in PX else None
+
+
+def points_experience(f, case, n, participants, vaincus):
+    """PX d'une case du barème (REGLES.md, section 8), partagés entre les participants."""
+    if case == "vaincus":
+        total = sum(PX[v["valeur"]] // (participants or v["allies"]) for v in vaincus)
+        return total, ", ".join(f"{v['nom']} FP {v['valeur']}" for v in vaincus)
+    p = participants or 1
+    if case == "fp":
+        if n not in PX:
+            raise Erreur(f"Facteur de puissance attendu : fp=1/3. Connus : {', '.join(FP)}.")
+        return PX[n] // p, f"FP {n}, {p} participant(s)"
+    if n and not re.fullmatch(r"[1-9]", n):
+        raise Erreur("Nombre d'objectifs attendu : objectif=2.")
+    rang = FP.index("1") + max(1, f.get("niveau") or 1) - 1 - (3 if p == 1 else 2)
+    fp = FP[max(0, min(rang, len(FP) - 1))]
+    return PX[fp] // p * int(n or 1), f"{n or 1} fois une rencontre moyenne, FP {fp}"
+
+
+def apres_experience(f):
+    niveau, px = f.get("niveau") or 1, f.get("px") or 0
+    atteint = sum(px >= x for x in NIVEAUX)
+    if atteint > niveau:
+        return [f"NIVEAU {niveau + 1} ATTEINT : à passer avec le joueur, pendant un repos (REGLES.md, section 9). Puis niveau et px_suivant"
+                + (f" ({NIVEAUX[niveau + 1]})." if niveau + 1 < len(NIVEAUX) else ".")]
+    return [f"Niveau {niveau + 1} à {NIVEAUX[niveau]} PX."] if niveau < len(NIVEAUX) else []
+
+
+NUIT = 480
+# Compteurs renouvelés chaque jour, reconnus à leur nom. Un autre : fiche.py compteur QUI NOM N/N --nuit.
+QUOTIDIENS = r"^sorts? |^canalisation|^toucher |^férocité|^projectile de force|^rage|imposition|châtiment|par jour|quotidien|représentation"
+
+
+def recuperer(f, r):
+    """Points de vie et dégâts non létaux (REGLES.md, section 5). Appelé quand le temps passe."""
+    niveau, pv = max(1, f.get("niveau") or 1), f.get("pv", {})
+    if r.lu("nonletal") and f.get("nonletal"):
+        r.changer("nonletal", -min(f["nonletal"], niveau * r.periodes("nonletal", 60)))
+    if r.nuits and r.lu("pv"):
+        if pv.get("agonie") and not pv.get("stable"):
+            r.dire("mourant : le stabiliser d'abord, le repos ne rend rien")
+        else:
+            r.changer("pv", niveau * r.nuits * (2 if r.alite else 1))
+    if r.nuits and f.get("type") == "pj":
+        r.dire(f"caractéristiques affaiblies : +{r.nuits} chacune, à reporter s'il y en a. Sorts à préparer de nouveau")
+
+
 def controler(f):
     err = [f"caracs.{n} absente ou incorrecte" for n in CARACS
            if not isinstance(f.get("caracs", {}).get(n), int) or not 0 <= f["caracs"][n] <= 60]

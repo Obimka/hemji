@@ -33,25 +33,22 @@
   "style_carte": "Bird's-eye view city map seen straight from above, stark black and white ink illustration, heavy solid blacks, precise hatching, one single accent color, blood red. No text, no letters, no labels, no frame.",
   "reperes": [
     {"mots": ["attaqu*", "frappe", "frapper", "cogne", "cogner", "poignard*", "tire sur", "tirer sur", "tire dessus", "tire une balle", "ouvre le feu", "fais feu", "coup de poing", "coup de pied", "coup d'épée"], "regles": ["Attaque = test résisté", "Dommage = MR finale", "Une idée ou une belle description"]},
-    {"mots": ["je vise", "viser"], "regles": ["Viser 1, 2, 3 secondes"]},
-    {"mots": ["embuscade", "par surprise", "dégaine", "dégainer"], "regles": ["Premier tour"]},
+    {"mots": ["je vise", "viser"], "regles": ["Viser 1, 2, 3 secondes"], "scores": ["Tir"]},
+    {"mots": ["embuscade", "par surprise", "dégaine", "dégainer"], "regles": ["Premier tour"], "scores": ["Agilité"]},
     {"mots": ["en courant", "je charge", "fonce sur"], "regles": ["Se déplacer et agir"]},
-    {"mots": ["me cache", "me cacher", "discrètement", "sans bruit", "sans me faire voir", "me faufile", "prends en filature", "en filature", "mens", "mentir", "bluff*", "baratin*", "convaincre", "convaincs", "persuad*", "négoci*", "intimid*", "séduire", "séduis"], "regles": ["Test en opposition"]},
-    {"mots": ["fouill*", "crochet*", "escalad*", "grimpe", "grimper", "pirat*", "force la porte", "forcer la porte", "défonc*"], "regles": ["Difficulté"]},
+    {"mots": ["me cache", "me cacher", "discrètement", "sans bruit", "sans me faire voir", "me faufile", "prends en filature", "en filature", "mens", "mentir", "bluff*", "baratin*", "convaincre", "convaincs", "persuad*", "négoci*", "intimid*", "séduire", "séduis"], "regles": ["Test en opposition"], "scores": ["Discrétion"]},
+    {"mots": ["fouill*"], "regles": ["Difficulté"], "scores": ["Fouille"]},
+    {"mots": ["crochet*"], "regles": ["Difficulté"], "scores": ["Intrusion"]},
+    {"mots": ["escalad*", "grimpe", "grimper"], "regles": ["Difficulté"], "scores": ["Athlétisme"]},
+    {"mots": ["pirat*"], "regles": ["Difficulté"], "scores": ["Informatique"]},
+    {"mots": ["force la porte", "forcer la porte", "défonc*"], "regles": ["Difficulté"], "scores": ["Force"]},
     {"mots": ["soign*", "guéri*", "hémorragie", "referme ma blessure", "refermer ma blessure", "refermer mes blessures", "referme mes blessures"], "regles": ["Récupération", "Graves et pires", "Guérison naturelle"]},
-    {"mots": ["invoqu*", "invocation"], "regles": ["Invocation"]},
+    {"mots": ["invoqu*", "invocation"], "regles": ["Invocation"], "scores": ["Foi"]},
     {"mots": ["mon pouvoir", "mes pouvoirs", "un pouvoir"], "regles": ["Activer prend", "PP = Volonté"]},
     {"mots": ["récompense*"], "regles": ["Demander une récompense", "Exiger une récompense"]}
   ],
   "rappels_temps": [
-    {
-      "jours": 1,
-      "texte": "un jour de plus : 4 PP pour un ange ou un démon qui n'utilise aucun pouvoir (1 toutes les 6 h ; davantage selon son supérieur, superieurs.md). PF revenus, sauf ceux des blessures ouvertes."
-    },
-    {
-      "jours": 7,
-      "texte": "une semaine de plus : guérison naturelle (REGLES.md, section 3) ; réponse à une demande de récompense."
-    }
+    {"jours": 7, "texte": "une semaine de plus : réponse à une demande de récompense."}
   ],
   "theme": {
     "fond": "#120d0e",
@@ -278,5 +275,14 @@
         ]
       }
     ]
+  },
+  "experience": {
+    "jauge": "pa",
+    "secret": true,
+    "quand": "À la fin d'une mission. Points d'administration : le total reste secret.",
+    "cases": {
+      "mission": {"nom": "réussite ou échec de la mission", "min": -3, "max": 3},
+      "superieur": {"nom": "goûts du supérieur et ses primes", "min": -2, "max": 2}
+    }
   }
 }

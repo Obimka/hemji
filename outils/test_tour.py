@@ -280,6 +280,33 @@ class Tour(Base):
 
 
 
+class SansOubli(Base):
+    """La règle vient avec le jet ; une action sans jet est signalée au message suivant."""
+    def setUp(self):
+        super().setUp()
+        d = commun.JEUX / "essai"
+        commun.ecrire_json(d / "jeu.json", {**lire_json(d / "jeu.json"), "reperes": [
+            {"mots": ["me cache"], "regles": ["Se cacher"], "scores": ["Discrétion"]}, {"mots": ["regarde"], "regles": ["Voir"]}]})
+        (d / "regles").mkdir()
+        (d / "regles/REGLES.md").write_text("- **Se cacher** : contre Perception, -2 en courant.\n- **Voir** : rien.\n", encoding="utf-8")
+
+    def test_regle_avec_le_jet(self):
+        jet = ("opposer", "--a", "Discrétion", "--b", "Garde:1")
+        self.assertIn("Règle : Se cacher : contre Perception", self.lancer(*jet))
+        self.assertNotIn("Règle :", self.lancer(*jet))
+        self.assertNotIn("Règle :", self.lancer("opposer", "--a", "Tir", "--b", "Garde:1"))
+
+    def test_action_sans_jet(self):
+        def dire(etat, n, texte):
+            return "aucun jet" in memoire.rappeler(self.c, texte, etat, n)
+        etat = {}
+        self.assertEqual([dire(etat, n, t) for n, t in enumerate(["Bonjour", "Je me cache", "Je regarde", "Et alors ?"], 1)], [False, False, True, False])
+        etat = {}
+        dire(etat, 2, "Je me cache")
+        self.lancer("opposer", "--a", "Discrétion", "--b", "Garde:1")
+        self.assertFalse(dire(etat, 3, "Bon"))
+
+
 class Fil(Base):
     """Objets décrits une fois, fins marquées."""
     def test_enjeu_sous_un_titre(self):
@@ -325,6 +352,20 @@ class Fil(Base):
         self.assertEqual([n for n, x in vus.items() if "La garde arrive" in x], [3, 8])
         temps.oublier(self.c, "garde")
         self.assertNotIn("La garde arrive", memoire.rappeler(self.c, "J'attends.", etat, 13))
+
+    def test_faits_a_comparer(self):
+        """Un fait nouveau fait relire ceux qu'il pourrait contredire, et eux seuls."""
+        for texte, mots in (("Le frère Anselme boite de la jambe gauche", ["anselme", "jambe"]), ("Le pont de Vire est coupé", ["pont", "vire"]),
+                            ("Liane doit dix pièces au passeur", ["liane", "dette"]), ("Liane a vendu son cheval", ["liane", "cheval"])):
+            memoire.ajouter_fait(self.c, texte, mots, True)
+        sortie = io.StringIO()
+        with contextlib.redirect_stdout(sortie):
+            tour.principal(["--fait", "Anselme boite de la jambe droite", "anselme,jambe"])
+        self.assertIn("1. Le frère Anselme boite de la jambe gauche", sortie.getvalue())
+        self.assertNotIn("pont de Vire", sortie.getvalue())
+        self.assertEqual(memoire.a_comparer(self.c, 5), [])                    # rien de neuf
+        memoire.ajouter_fait(self.c, "La lune est rouge", ["lune"], False)
+        self.assertEqual(memoire.a_comparer(self.c, 5), [])                    # aucun sujet commun
 
     def test_objet(self):
         tour.enregistrer(self.c, objets=[("Le disque", "vinyle noir, sans étiquette")])

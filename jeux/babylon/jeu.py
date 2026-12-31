@@ -828,28 +828,52 @@ def lancer_d6(n):
     return [de(6) for _ in range(n)]
 
 
+def dormir(f, ajuster, foi_permise=True):
+    """Six heures de repos : 1D6 PV, toute la magie, un jet de Foi par jour. Renvoie (résultat, lignes)."""
+    des = lancer_d6(1)
+    ajuster("pv", des[0])
+    f.pop("endure", None)
+    f["rage"] = False
+    if (pm := f.get("pm") or {}).get("max"):
+        pm["actuels"] = pm["max"]
+    r, lignes = {"de": None, "des": des}, [f"Six heures de repos : +{des[0]} PV, magie pleine"]
+    foi, metier = f.get("foi") or {}, f.get("metier") or {}
+    if foi.get("max") and foi_permise:
+        if metier.get("nom") == "Prêtre":
+            ajuster("foi", 2 * metier.get("niveau", 1))
+        else:
+            j = jet(trait_de(f, "Foi"))
+            r |= j
+            ajuster("foi", foi["max"] if j["critique"] else 1 if j["reussi"] else 0)
+            lignes.append(f"Foi {texte_jet(j)}" + (" : une semaine avant de réessayer" if j["maladresse"] else ""))
+        lignes.append(f"Foi : {foi['actuels']}/{foi['max']}")
+    return r, lignes
+
+
+QUOTIDIENS = r"^destin$"
+
+
+def recuperer(f, r):
+    """Le repos (REGLES.md, section 7). Appelé quand le temps passe."""
+    if not r.lu("pv"):
+        return
+    r.memo["foi"] = max(0, r.memo.get("foi", 0) - r.minutes)      # minutes à attendre après une maladresse
+    for _ in range(r.nuits):
+        x, lignes = dormir(f, r.changer, not r.memo["foi"])
+        if x.get("maladresse"):
+            r.memo["foi"] = 7 * 1440
+        r.jet("guerir", "Une nuit de repos", x, ". ".join(lignes))
+    n = r.periodes("auto-guérison", 120)
+    if n and f["pv"]["actuels"] < f["pv"]["max"] and "Auto-Guérison" in {**f.get("competences", {}), **{s["nom"]: 1 for s in f.get("specialisations", [])}}:
+        r.dire(f"Auto-Guérison possible, {n} jet(s) au choix du joueur : des.py guerir")
+
+
 def faire_guerir(a):
     with Fiche(a.cible) as p:
         f = p.f
         p.nommer(a, "Une nuit de repos" if a.nuit else "Auto-Guérison")
         if a.nuit:
-            des = lancer_d6(1)
-            p.ajuster("pv", des[0])
-            f.pop("endure", None)
-            f["rage"] = False
-            f["pm"]["actuels"] = f["pm"]["max"]
-            r, lignes = {"de": None, "des": des}, [f"Six heures de repos : +{des[0]} PV, magie pleine"]
-            foi = f.get("foi") or {}
-            if foi.get("max"):
-                metier = f.get("metier") or {}
-                if metier.get("nom") == "Prêtre":
-                    p.ajuster("foi", 2 * metier.get("niveau", 1))
-                else:
-                    j = jet(trait_de(f, "Foi"))
-                    r |= j
-                    p.ajuster("foi", foi["max"] if j["critique"] else 1 if j["reussi"] else 0)
-                    lignes.append(f"Foi {texte_jet(j)}" + (" : une semaine avant de réessayer" if j["maladresse"] else ""))
-                lignes.append(f"Foi : {f['foi']['actuels']}/{foi['max']}")
+            r, lignes = dormir(f, p.ajuster)
         else:
             gene = lancer_d6(1)
             j = jet(trait_de(f, "Auto-Guérison"), [("1D6", -gene[0]), *a.mod])

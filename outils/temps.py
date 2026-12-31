@@ -4,11 +4,16 @@
   temps.py                                   date, échéances
   temps.py fixer 4999-05-12 20:30            date de départ (ou correction)
   temps.py avancer 1j6h ["Voyage au port"]   min, h, j, sem, mois ; le texte va au journal
+           --repos [8h]                      temps passé à dormir ou à se reposer ; sans durée : tout ce temps
+           --faveur 2                        conditions où le jeu rend ses points plus vite : 2 ou 3 fois
+  temps.py repos 8h                          repos oublié dans un temps DÉJÀ avancé : ne bouge pas l'horloge
   temps.py echeance ID --dans 3j --texte T [--public]
                                              ce qui arrivera si personne n'agit ; secret par défaut
   temps.py oublier ID                        supprime une échéance
 
-Avancer signale les échéances atteintes et les rappels du jeu (guérison…).
+Avancer rend au PJ et à ses proches ce que ce temps leur rend (blessures, fatigue, points de pouvoir, charges du jour :
+jeu.py, « recuperer »), puis signale les échéances atteintes et les rappels du jeu.
+À partir de 24 h, huit heures de sommeil par jour sont comptées si --repos n'est pas donné.
 """
 import argparse
 import re
@@ -106,10 +111,38 @@ def fixer(c, date, heure):
 RAPPELS_GARDES = 5
 
 
-def avancer(c, texte):
-    """Avance l'horloge et renvoie ce que le MJ doit savoir."""
+TOUT = "tout"
+
+
+def lire_repos(minutes, repos):
+    """Minutes de repos dans ce temps. repos : None, « tout », « non » ou une durée."""
+    if repos is None:
+        return minutes // 1440 * 480
+    n = minutes if repos == TOUT else 0 if repos == "non" else duree(repos)
+    if n > minutes:
+        raise Erreur(f"--repos {repos} dépasse le temps écoulé.")
+    return n
+
+
+def recuperer(c, secret, minutes, repos, faveur, instant):
+    import recuperation
+    return recuperation.appliquer(c, secret.setdefault("recuperation", {}), minutes, repos, faveur, instant)
+
+
+def reposer(c, texte):
+    """Repos oublié : le temps est déjà passé, seule la récupération est comptée."""
+    t, secret = exiger(c), lire_json(c.secrets / "temps.json", {"echeances": []})
+    messages = recuperer(c, secret, 0, duree(texte), 1, t["instant"])
+    ecrire_json(c.secrets / "temps.json", secret)
+    return messages or ["Rien de plus à récupérer."]
+
+
+def avancer(c, texte, repos=None, faveur=1):
+    """Avance l'horloge, rend ce que ce temps rend, et renvoie ce que le MJ doit savoir."""
     t = exiger(c)
-    avant, apres = t["instant"], t["instant"] + duree(texte)
+    minutes = duree(texte)
+    au_repos = lire_repos(minutes, repos)
+    avant, apres = t["instant"], t["instant"] + minutes
     secret = lire_json(c.secrets / "temps.json", {"echeances": []})
     messages = [f"ÉCHÉANCE{'' if public else ' SECRÈTE'} atteinte : {e['texte']} ({e['id']})"
                 for liste, public in ((t["echeances"], True), (secret["echeances"], False))
@@ -122,8 +155,11 @@ def avancer(c, texte):
             dus.append(f"Rappel{f' ({n} fois)' if n > 1 else ''} : {r['texte']}")
     if dus:  # gardés pour memoire.py rappel : la sortie de cette commande peut ne pas être lue
         secret["rappels"] = [*secret.get("rappels", []), *({"instant": apres, "texte": x} for x in dus)][-RAPPELS_GARDES:]
-        ecrire_json(c.secrets / "temps.json", secret)
         messages += dus
+    messages += recuperer(c, secret, minutes, au_repos, faveur, apres)
+    if repos is None and 300 <= minutes < 1440:
+        messages.append(f"Le personnage a dormi ou s'est reposé pendant ce temps ? temps.py repos {'8h' if minutes >= 480 else f'{minutes // 60}h'} (sans avancer de nouveau).")
+    ecrire_json(c.secrets / "temps.json", secret)
     t["instant"] = apres
     enregistrer(c, t)
     return messages
@@ -165,6 +201,11 @@ def afficher(c):
             print(f"  [{'visible' if public else 'secret'}] {en_clair(e['instant'] - t['instant'])} : {e['texte']} ({e['id']})")
 
 
+def options_repos(s):
+    s.add_argument("--repos", nargs="?", const=TOUT, metavar="DUREE", help="part passée à dormir ou se reposer ; « non » : aucune")
+    s.add_argument("--faveur", type=int, choices=(1, 2, 3), default=1, help="récupération 2 ou 3 fois plus rapide, si le jeu le prévoit")
+
+
 def principal():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = p.add_subparsers(dest="cmd")
@@ -174,6 +215,8 @@ def principal():
     s = sp.add_parser("avancer")
     s.add_argument("duree")
     s.add_argument("texte", nargs="?")
+    options_repos(s)
+    sp.add_parser("repos").add_argument("duree")
     s = sp.add_parser("echeance")
     s.add_argument("id")
     s.add_argument("--dans", required=True)
@@ -185,12 +228,15 @@ def principal():
     if a.cmd == "fixer":
         fixer(c, a.date, a.heure)
     elif a.cmd == "avancer":
-        for m in avancer(c, a.duree):
+        for m in avancer(c, a.duree, a.repos, a.faveur):
             print(">>", m)
         print("Il est maintenant :", presenter(c)["texte"])
         if a.texte:
             from fiche import noter
             noter(c, c.scenario(), a.texte)
+    elif a.cmd == "repos":
+        for m in reposer(c, a.duree):
+            print(">>", m)
     elif a.cmd == "echeance":
         poser(c, a.id, a.dans, a.texte, a.public)
     elif a.cmd == "oublier":
