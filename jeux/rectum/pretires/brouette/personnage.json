@@ -1,0 +1,57 @@
+{
+  "type": "pj",
+  "nom": "Brouette",
+  "portrait": "pj.jpg",
+  "affiliation": "Rubicon",
+  "grade": "Rubicon-Pelle, porté manquant",
+  "description": "Un colosse aux articulations boulonnées, casque de tôle de travers, un collier cassé au cou, une pelle tenue comme une main.",
+  "citation": "Un et un, ça fait nous.",
+  "portrait_description": "a gigantic gentle man with bolted joints, crooked riveted sheet-metal helmet, broken collar, patched apron, hugging a big furnace shovel, faint puzzled smile",
+  "caracs": {
+    "tampon": 1,
+    "secateur": 4,
+    "elastique": 1,
+    "transit": 5
+  },
+  "competences": {
+    "Bagarre de Cantine": 1,
+    "Bricolage de Tuyauterie": 1,
+    "Estomac en Béton": 1
+  },
+  "conformite": {
+    "actuels": 10,
+    "max": 10
+  },
+  "transit": {
+    "actuels": 0,
+    "max": 10
+  },
+  "agrafe": 1,
+  "rc": 3,
+  "pa": 0,
+  "contamination": 5,
+  "logement": "Conduit d'aération, Secteur 7",
+  "pouvoirs": [
+    {
+      "nom": "Trop Con pour Avoir Peur",
+      "cout": "permanent",
+      "notes": "Insensible à la panique, à la manipulation et au jargon ; ignore le premier point perdu à chaque combat."
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Pelle (elle s'appelle Pelle)",
+      "jet": "Bagarre de Cantine",
+      "bonus": "+1"
+    }
+  ],
+  "armure": {
+    "nom": "Bleu de travail ignifugé",
+    "points": 0
+  },
+  "equipement": [
+    "collier d'identification cassé",
+    "un gant d'enfant"
+  ],
+  "histoire": "Brouette pelletait. C'était bien.\n\nUn jour, dans le tas, il y a eu un gant. Petit, tricoté, gris. Brouette l'a regardé longtemps. Il ne l'a pas mis dans le feu. C'était la première chose qu'il ne mettait pas dans le feu.\n\nIl est monté. On lui a dit que c'était interdit, alors il a dit d'accord, et il est monté.\n\nQuelqu'un, plus haut, a froid à une main. Brouette ne sait pas qui. Il sait que c'est urgent. Au guichet, on lui a demandé son nom, et il a donné la bonne réponse du test."
+}

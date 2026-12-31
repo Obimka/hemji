@@ -1,0 +1,64 @@
+{
+  "type": "pj",
+  "nom": "Pim Delarue",
+  "portrait": "pj.jpg",
+  "affiliation": "Fan Clowns",
+  "grade": "Pitre en période d'essai",
+  "age": 28,
+  "description": "Une silhouette maigre en carreaux trop grands, le blanc mal étalé, un nez de mousse, et pas l'ombre d'un sourire.",
+  "citation": "Je ne suis pas triste. C'est le maquillage. Dessous, c'est pareil.",
+  "portrait_description": "a skinny young adult clown with no smile at all, oversized patched checkered suit, round foam nose, badly smeared white face paint, wilted plastic flower on the lapel, holding a huge mallet",
+  "caracs": {
+    "tampon": 1,
+    "secateur": 2,
+    "elastique": 5,
+    "transit": 3
+  },
+  "competences": {
+    "Bluff Absurde": 2,
+    "Bagarre de Cantine": 1,
+    "Tir à l'Élastique": 1
+  },
+  "conformite": {
+    "actuels": 10,
+    "max": 10
+  },
+  "transit": {
+    "actuels": 0,
+    "max": 10
+  },
+  "agrafe": 1,
+  "rc": 4,
+  "pa": 0,
+  "contamination": 9,
+  "logement": "Roulotte rouillée, Zone Populaire",
+  "pouvoirs": [
+    {
+      "nom": "Rire Contagieux",
+      "cout": "à volonté",
+      "notes": "Opposition d'Élastique : la cible rit 1d3 tours, sans frapper ni donner l'alerte. Pim ne rit pas."
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Marteau en mousse lesté",
+      "jet": "Bagarre de Cantine",
+      "bonus": "+1"
+    },
+    {
+      "nom": "Fleur à acide dilué",
+      "jet": "Élastique",
+      "bonus": "+1",
+      "notes": "Dissout serrures, badges et cartons"
+    }
+  ],
+  "armure": {
+    "nom": "Costume à carreaux",
+    "points": 0
+  },
+  "equipement": [
+    "nez rouge en caoutchouc durci",
+    "klaxon confisqué, puis rendu, puis confisqué"
+  ],
+  "histoire": "Pim déclenche des fous rires depuis la petite enfance. Des files entières, des enterrements, une fois un tribunal. Pim n'a jamais su pourquoi, et n'a jamais ri.\n\nLe Chapiteau Crevé y a vu un signe et l'a pris à l'essai. Le Grand Auguste a donné deux coups de klaxon. Personne n'a voulu traduire.\n\nPour être titularisé, il faut une Licence de Klaxon en Zone Grise. Pour la licence, il faut rire devant témoin. Pim fait la queue avec un certificat médical, et l'espoir qu'on lui explique enfin la blague."
+}

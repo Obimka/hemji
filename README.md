@@ -9,6 +9,7 @@ Jeux fournis :
 - **Babylon**, règles, univers, bestiaire et illustrations du site [babylon.terium.org](https://babylon.terium.org), diffusés avec autorisation ;
 - **In Nomine Satanis / Magna Veritas** (4ᵉ édition), avec les livres de base en PDF, diffusés librement sur [xxiemeciel.com](https://www.xxiemeciel.com/ins_ebookv4_01.php) ;
 - **Pathfinder** (première édition), règles résumées d'après le wiki [pathfinder-fr.org](https://www.pathfinder-fr.org) (licence OGL) ;
+- **Rectum**, règles et univers résumés d'après le site [rectum.terium.org](https://rectum.terium.org), images en noir et blanc ;
 - **Rêve de Dragon** (2ᵉ édition), règles résumées ; les livres, sous droits, ne sont pas fournis ;
 - **Shadowrun** (4ᵉ édition anniversaire), règles résumées ; les livres, sous droits, ne sont pas fournis.
 
@@ -219,6 +220,7 @@ python3 -m unittest discover -s jeux/babylon
 python3 -m unittest discover -s jeux/pathfinder
 python3 -m unittest discover -s jeux/in-nomine-satanis
 python3 -m unittest discover -s jeux/reve-de-dragon
+python3 -m unittest discover -s jeux/rectum
 python3 -m unittest discover -s jeux/shadowrun
 ```
 
@@ -233,5 +235,5 @@ Le code de Hemji et ses consignes sont publiés sous la **licence publique gén�
 Cette licence ne couvre pas ce qui appartient à d'autres :
 
 - les règles de Pathfinder, résumées d'après pathfinder-fr.org, sous licence OGL ;
-- les univers, les noms et les livres des jeux (Babylon, In Nomine Satanis / Magna Veritas, Pathfinder, Rêve de Dragon, Shadowrun), avec leurs textes, leurs images et leurs scans, qui restent à leurs ayants droit ;
+- les univers, les noms et les livres des jeux (Babylon, In Nomine Satanis / Magna Veritas, Pathfinder, Rectum, Rêve de Dragon, Shadowrun), avec leurs textes, leurs images et leurs scans, qui restent à leurs ayants droit ;
 - les composants installés par `site/preparer.py` (hardness, Python pour le navigateur), chacun sous sa propre licence.

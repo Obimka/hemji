@@ -1,0 +1,60 @@
+{
+  "type": "pj",
+  "nom": "Gontran Lacluse",
+  "portrait": "pj.jpg",
+  "affiliation": "Éboueurs",
+  "grade": "Balayeur, 2e échelon",
+  "age": 39,
+  "description": "Un grand homme voûté dans une combinaison rapiécée, le masque autour du cou, un pot de yaourt caché contre la poitrine.",
+  "citation": "C'est pas une plante. C'est une moisissure qui a de l'ambition.",
+  "portrait_description": "a tall stooped man with drooping moustache, patched heavy coverall, gas mask around his neck, tenderly hiding a tiny potted sprout against his chest",
+  "caracs": {
+    "tampon": 1,
+    "secateur": 3,
+    "elastique": 2,
+    "transit": 5
+  },
+  "competences": {
+    "Fouille de Poubelles": 2,
+    "Bagarre de Cantine": 1,
+    "Apnée Olfactive": 1
+  },
+  "conformite": {
+    "actuels": 10,
+    "max": 10
+  },
+  "transit": {
+    "actuels": 0,
+    "max": 10
+  },
+  "agrafe": 1,
+  "rc": 6,
+  "pa": 0,
+  "contamination": 8,
+  "logement": "Placard à balais, Zone Tampon",
+  "pouvoirs": [
+    {
+      "nom": "Flair de la Benne",
+      "cout": "à volonté",
+      "notes": "Fouiller un tas donne toujours un objet utile ou 1d6 R.C., sans Contamination."
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Pince télescopique géante",
+      "jet": "Bagarre de Cantine",
+      "bonus": "+1"
+    }
+  ],
+  "armure": {
+    "nom": "Combinaison pressurisée rapiécée",
+    "points": 2
+  },
+  "equipement": [
+    "bottes magnétiques usées",
+    "masque à gaz",
+    "thermos de café froid",
+    "un pot de yaourt et ce qui pousse dedans"
+  ],
+  "histoire": "Gontran a brûlé onze serres clandestines. La douzième tenait dans un pot de yaourt. Il l'a mise dans sa poche, le temps de trouver l'alinéa.\n\nC'était il y a cinq semaines. Elle a deux feuilles. Il l'appelle Maurice.\n\nIl essaie depuis de la faire enregistrer comme presse-papier. Ses collègues ont remarqué qu'il prend ses pauses seul. Son chef a remarqué qu'il sourit. Le Service Sanitaire, prévenu pour le sourire, passera jeudi."
+}

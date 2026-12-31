@@ -1,0 +1,64 @@
+{
+  "type": "pj",
+  "nom": "Odile Trombe",
+  "portrait": "pj.jpg",
+  "affiliation": "BTN",
+  "grade": "Vérificatrice des marges, niveau 2",
+  "age": 47,
+  "description": "Une petite femme droite, lunettes fêlées, chignon tenu par trois trombones, un tampon à la ceinture comme d'autres une arme.",
+  "citation": "La marge réglementaire est de deux centimètres. Vous dépassez.",
+  "portrait_description": "a small stiff woman of about fifty, cracked thick round glasses, tight bun held with giant paper clips, huge rubber stamp hanging at her belt, armful of folders",
+  "caracs": {
+    "tampon": 5,
+    "secateur": 2,
+    "elastique": 2,
+    "transit": 2
+  },
+  "competences": {
+    "Jargon Administratif": 2,
+    "Falsification & Agrafage": 1,
+    "Bagarre de Cantine": 1
+  },
+  "conformite": {
+    "actuels": 10,
+    "max": 10
+  },
+  "transit": {
+    "actuels": 0,
+    "max": 10
+  },
+  "agrafe": 1,
+  "rc": 5,
+  "pa": 0,
+  "contamination": 6,
+  "logement": "Studio gris ISO-99, Clapiers",
+  "pouvoirs": [
+    {
+      "nom": "Vice de Procédure",
+      "cout": "1 fois par scène",
+      "notes": "Exige un justificatif inexistant : opposition de Tampon, la cible perd son tour à le chercher."
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Tampon encreur lourd",
+      "jet": "Bagarre de Cantine",
+      "bonus": "+0"
+    },
+    {
+      "nom": "Circulaire 12-C, de mémoire",
+      "jet": "Jargon Administratif",
+      "bonus": "+0"
+    }
+  ],
+  "armure": {
+    "nom": "Costume gris souris",
+    "points": 0
+  },
+  "equipement": [
+    "bloc de formulaires Cerfa-99B",
+    "lunettes à double foyer fêlées",
+    "règle de deux centimètres"
+  ],
+  "histoire": "Vingt-six ans qu'Odile Trombe mesure des marges. Elle n'a jamais refusé un dossier par méchanceté. Elle les a tous refusés.\n\nLe mois dernier, elle a trouvé une marge parfaite. Deux centimètres, au dixième, sur un formulaire vierge de quatre-vingts ans, signé de sa main. Elle n'a que quarante-sept ans.\n\nElle a fait ce que prévoit le règlement : une demande d'explication, adressée à elle-même. Elle attend sa réponse. En attendant, son permis de port d'agrafeuse a expiré, et on lui dit au 42-B que la titulaire du dossier est décédée."
+}

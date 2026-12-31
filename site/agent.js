@@ -1537,6 +1537,7 @@ function presenterPretire(j, p, fermer) {
 /** Les couleurs d'un jeu, dans ce cadre seulement. Pas d'attribut style : la CSP le bloque. */
 function teindre(cadre, theme) {
   for (const [nom, couleur] of Object.entries(theme || {})) cadre.style.setProperty(`--${nom}`, couleur);
+  if (theme) cadre.style.setProperty("--images", theme.noir_et_blanc ? "grayscale(1)" : "none");
   return cadre;
 }
 /** Une liste qui se déplie, ouverte au départ. */

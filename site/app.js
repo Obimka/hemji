@@ -54,6 +54,7 @@ function teindre(element, theme) {
     const v = theme?.[c];
     v ? element.style.setProperty("--" + c, v) : element.style.removeProperty("--" + c);
   }
+  element.style.setProperty("--images", theme?.noir_et_blanc ? "grayscale(1)" : "none");
   return element;
 }
 function vueCampagnes(etat) {

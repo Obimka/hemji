@@ -1,0 +1,58 @@
+{
+  "type": "pj",
+  "nom": "G.R.E.T.A.-6",
+  "portrait": "pj.jpg",
+  "affiliation": "Automate",
+  "grade": "Unité de relances, garantie expirée",
+  "description": "Un petit dôme de tôle cabossée sur trois roulettes, dont une grince, deux yeux ronds, et une fente d'où sort un ruban de papier.",
+  "citation": "RAPPEL N° 4 118. NOUS PENSONS À VOUS.",
+  "portrait_description": "a small dented domed robot on three wheels, two tiny round eyes, slot mouth with a long blank paper ribbon coming out, one thin arm ending in a rubber stamp",
+  "caracs": {
+    "tampon": 1,
+    "secateur": 4,
+    "elastique": 1,
+    "transit": 4
+  },
+  "competences": {
+    "Bricolage de Tuyauterie": 1,
+    "Fouille de Poubelles": 1,
+    "Piratage de Guichet": 1
+  },
+  "conformite": {
+    "actuels": 10,
+    "max": 10
+  },
+  "transit": {
+    "actuels": 0,
+    "max": 10
+  },
+  "agrafe": 1,
+  "rc": 4,
+  "pa": 0,
+  "contamination": 5,
+  "logement": "Prise murale, couloir du guichet 4B",
+  "pouvoirs": [
+    {
+      "nom": "Protocole d'Exécution",
+      "cout": "1 fois par scène",
+      "notes": "Exécute un ordre à la lettre, sans jet. Insensible à la persuasion et à la panique. Un ordre contradictoire la fige."
+    }
+  ],
+  "armes": [
+    {
+      "nom": "Bras-tampon intégré",
+      "jet": "Sécateur",
+      "bonus": "+1"
+    }
+  ],
+  "armure": {
+    "nom": "Capot cabossé",
+    "points": 1
+  },
+  "equipement": [
+    "badge-lecteur de poitrine",
+    "pile « D-civique », 31 %",
+    "rouleau de rappels non distribués"
+  ],
+  "histoire": "G.R.E.T.A.-6 envoie des rappels. Elle en a envoyé 4 117 au même citoyen, au sujet d'un parapluie non restitué.\n\nIl n'a jamais répondu. Elle a consulté le dossier : matricule clos, motif « Fournaise », il y a neuf ans. La procédure ne prévoit pas ce cas. La procédure dit : relancer jusqu'à réponse.\n\nElle a donc quitté son poste pour remettre le rappel en main propre. Ce n'est pas une fugue. C'est une tournée. Sa pile est à 31 %, et le guichet 4B exige, pour la recharger, la signature du destinataire."
+}

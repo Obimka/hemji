@@ -449,3 +449,6 @@ body.en-jeu main { padding-top: 1rem; }
 .repere a:hover strong { color: var(--accent); }
 @container (min-width: 560px) { .etape.avec-image { grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); gap: 1.1rem; } }
 @container (min-width: 700px) { .carnet-corps { grid-template-columns: minmax(0, 1fr) minmax(200px, 270px); } }
+
+/* Jeu dessiné en noir et blanc (« noir_et_blanc » dans son thème) : aucune image générée ne garde de couleur. */
+img, svg image { filter: var(--images, none); }

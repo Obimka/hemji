@@ -1,0 +1,417 @@
+{
+  "nom": "Rectum",
+  "description": "C.E.R.F.A. & DÉBRIS, le jeu de rôle de l'absurde bureaucratique et scatologique. Agent, activiste, clown ou rescapé, on survit dans le Puits, un gouffre de béton où tombent les ordures de la galaxie, un formulaire en triple exemplaire à la main.",
+  "requis": [
+    "affiliation",
+    "description"
+  ],
+  "style_portrait": "Waist-up character portrait, subject centered, impassive weary expression, plain wall of patched riveted metal plates behind. Rough hand-drawn French fanzine comic art: wobbly uneven thick black brush-pen outlines, very simplified naive shapes, flat faces with almost no shading, loose diluted grey ink wash with visible brush streaks, large areas of bare white watercolor paper, very few details. Entirely monochrome, achromatic black and grey ink drawing, like a photocopied black-and-white comic page, everything in the picture is black, grey or white, skin is bare white paper. Deadpan, absurd, satirical. No text, no letters, no logo, no signature, no frame.",
+  "style_lieu": "Wide establishing shot of a place, main subject in the middle band of the image, tiny figures at most, inside a colossal vertical shaft of patched riveted metal plates, concrete and fat pipes, bits of paper falling from above. Rough hand-drawn French fanzine comic art: wobbly uneven thick black brush-pen outlines, very simplified naive shapes, flat faces with almost no shading, loose diluted grey ink wash with visible brush streaks, large areas of bare white watercolor paper, very few details. Entirely monochrome, achromatic black and grey ink drawing, like a photocopied black-and-white comic page, everything in the picture is black, grey or white, skin is bare white paper. Deadpan, absurd, satirical. No text, no letters, no logo, no signature, no frame.",
+  "style_carte": "Cross-section of a colossal vertical shaft of stacked districts and fat pipes, patched riveted metal plates. Rough hand-drawn French fanzine comic art: wobbly uneven thick black brush-pen outlines, very simplified naive shapes, flat faces with almost no shading, loose diluted grey ink wash with visible brush streaks, large areas of bare white watercolor paper, very few details. Entirely monochrome, achromatic black and grey ink drawing, like a photocopied black-and-white comic page, everything in the picture is black, grey or white, skin is bare white paper. Deadpan, absurd, satirical. No text, no letters, no logo, no signature, no frame.",
+  "reperes": [
+    {
+      "mots": [
+        "attaqu*",
+        "je frappe",
+        "je le frappe",
+        "je cogne",
+        "je lui tape",
+        "baston*",
+        "tire sur",
+        "tirer sur",
+        "tabasse*",
+        "je l'agrafe",
+        "coup de"
+      ],
+      "regles": [
+        "Le combat",
+        "Les dégâts"
+      ]
+    },
+    {
+      "mots": [
+        "bluff*",
+        "baratin*",
+        "convaincre",
+        "embobine*",
+        "jargon",
+        "intimid*",
+        "me faufile",
+        "infiltr*",
+        "sans bruit",
+        "discrètement",
+        "falsifi*"
+      ],
+      "regles": [
+        "Le Jet en Triple Exemplaire",
+        "L'opposition"
+      ]
+    },
+    {
+      "mots": [
+        "jus de réf",
+        "cellulose noire",
+        "je bois une dose",
+        "je prends une dose"
+      ],
+      "regles": [
+        "Le Shoot au Jus de Réf"
+      ]
+    },
+    {
+      "mots": [
+        "conformité",
+        "agagax",
+        "je craque"
+      ],
+      "regles": [
+        "La jauge de Conformité"
+      ]
+    },
+    {
+      "mots": [
+        "jauge de transit",
+        "colique",
+        "urgence digestive",
+        "bouillie",
+        "toilettes"
+      ],
+      "regles": [
+        "La jauge de Transit"
+      ]
+    },
+    {
+      "mots": [
+        "point d'agrafe",
+        "points d'agrafe",
+        "relance*"
+      ],
+      "regles": [
+        "Le Point d'Agrafe"
+      ]
+    },
+    {
+      "mots": [
+        "contamination",
+        "contaminé*",
+        "à recycler",
+        "scanner"
+      ],
+      "regles": [
+        "La Contamination"
+      ]
+    },
+    {
+      "mots": [
+        "magouille*",
+        "loyer",
+        "ma paie",
+        "revenu*"
+      ],
+      "regles": [
+        "La semaine"
+      ]
+    }
+  ],
+  "rappels_temps": [
+    {
+      "jours": 7,
+      "texte": "une semaine dans le Puits : revenu d'affiliation, loyer et repas en R.C., puis une magouille au choix (des.py magouille)."
+    }
+  ],
+  "theme": {
+    "fond": "#f1ede4",
+    "panneau": "#fbf9f4",
+    "trait": "#c9c2b5",
+    "texte": "#1d1b19",
+    "discret": "#5f5a53",
+    "accent": "#b3121d",
+    "perte": "#d9b3ac",
+    "succes": "#2f6b3a",
+    "echec": "#b3121d",
+    "noir_et_blanc": true
+  },
+  "plan": {
+    "mode": "zones",
+    "style": {
+      "sol": "beton",
+      "papier": "#f1ede4",
+      "hachure": "#c4bdb0",
+      "encre": "#1d1b19",
+      "mur": "#1d1b19",
+      "joint": "#1d1b19",
+      "lisere": "#fbf9f4",
+      "cartouche": "#fbf9f4",
+      "texte": "#1d1b19",
+      "case": "#7d8a93",
+      "porte": "#8d877c",
+      "montant": "#1d1b19",
+      "bois": "#cfc8bb",
+      "bois_clair": "#e9e5dc",
+      "pierre": "#bdb7ab",
+      "pierre_claire": "#dedad0",
+      "tissu": "#b9aeb0",
+      "metal": "#a9a69f",
+      "feuille": "#aab09c",
+      "feuille_claire": "#ced3c2",
+      "eau": "#a3a8a6",
+      "sols": {
+        "dalles": [
+          "#d9d4ca",
+          "#e4e0d7",
+          "#cdc7bc",
+          "#8d877c"
+        ],
+        "parquet": [
+          "#ddd5c7",
+          "#e6dfd2",
+          "#d2c9ba",
+          "#968d7f"
+        ],
+        "carrelage": [
+          "#efece5",
+          "#d3cfc6",
+          "#efece5",
+          "#a39e94"
+        ],
+        "terre": [
+          "#d3cabb",
+          "#d3cabb",
+          "#d3cabb",
+          "#968d7f"
+        ],
+        "herbe": [
+          "#d2d5c6",
+          "#d2d5c6",
+          "#d2d5c6",
+          "#8f957f"
+        ],
+        "eau": [
+          "#c3c7c5",
+          "#c3c7c5",
+          "#c3c7c5",
+          "#868c8a"
+        ],
+        "beton": [
+          "#dfdbd2",
+          "#dfdbd2",
+          "#dfdbd2",
+          "#9a958b"
+        ],
+        "tapis": [
+          "#cbc6bf",
+          "#cbc6bf",
+          "#cbc6bf",
+          "#8d877c"
+        ]
+      }
+    }
+  },
+  "jauge_astre": "conformite",
+  "clemence": {
+    "defaut": "équilibré",
+    "note": "À 0 en Conformité, crise d'Agagax sous un bureau ; à 10 en Transit, les toilettes. Ce qui coûte vraiment, c'est le dossier : amende, mutation au tri des cendres, dette, tampon « À RECYCLER ». La mort est rare et doit être bête."
+  },
+  "jauges": {
+    "conformite": {
+      "nom": "Conformité",
+      "valeur": "conformite.actuels",
+      "max": "conformite.max",
+      "perte_bornee": true,
+      "points": "rond"
+    },
+    "transit": {
+      "nom": "Jauge de Transit",
+      "valeur": "transit.actuels",
+      "max": "transit.max",
+      "points": "losange",
+      "perte_bornee": true
+    },
+    "agrafe": {
+      "nom": "Points d'Agrafe",
+      "valeur": "agrafe"
+    },
+    "rc": {
+      "nom": "Rouleaux de cellulose",
+      "valeur": "rc"
+    },
+    "contamination": {
+      "nom": "Contamination",
+      "valeur": "contamination",
+      "perte_bornee": true
+    },
+    "pa": {
+      "nom": "Points d'Ancienneté",
+      "valeur": "pa"
+    }
+  },
+  "noms": {
+    "tampon": "Tampon",
+    "secateur": "Sécateur",
+    "elastique": "Élastique",
+    "transit": "Transit"
+  },
+  "essentiel": {
+    "etat": [
+      [
+        "Contamination",
+        "{contamination} / 20"
+      ],
+      [
+        "Protection",
+        "{armure.nom}"
+      ]
+    ],
+    "listes": [
+      {
+        "titre": "Caractéristiques",
+        "champ": "caracs"
+      },
+      {
+        "titre": "Compétences",
+        "champ": "competences",
+        "signe": true
+      },
+      {
+        "titre": "Pouvoir",
+        "champ": "pouvoirs"
+      },
+      {
+        "titre": "Armes",
+        "champ": "armes",
+        "details": [
+          "{bonus}",
+          "{notes}"
+        ],
+        "combat": true
+      }
+    ]
+  },
+  "fiche": {
+    "identite": [
+      "{affiliation}",
+      "{grade}",
+      "{age} ans"
+    ],
+    "resume": [
+      "{affiliation}"
+    ],
+    "blocs": [
+      {
+        "titre": "Aptitudes",
+        "contenu": [
+          {
+            "titre": "Caractéristiques",
+            "champ": "caracs",
+            "type": "scores"
+          },
+          {
+            "titre": "Compétences",
+            "champ": "competences",
+            "type": "scores"
+          }
+        ]
+      },
+      {
+        "titre": "Dossier",
+        "pj": true,
+        "contenu": [
+          {
+            "type": "valeurs",
+            "lignes": [
+              [
+                "Contamination",
+                "{contamination} / 20"
+              ],
+              [
+                "Points d'Ancienneté",
+                "{pa}"
+              ],
+              [
+                "Protection",
+                "{armure.nom} ({armure.points})"
+              ],
+              [
+                "Logement",
+                "{logement}"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "titre": "Pouvoirs",
+        "contenu": [
+          {
+            "champ": "pouvoirs",
+            "type": "objets",
+            "format": "{nom}",
+            "details": [
+              "{cout}"
+            ],
+            "note": "{notes}"
+          }
+        ]
+      },
+      {
+        "titre": "Armes et équipement",
+        "contenu": [
+          {
+            "champ": "armes",
+            "type": "objets",
+            "format": "{nom}",
+            "details": [
+              "{bonus}",
+              "{notes}"
+            ]
+          },
+          {
+            "champ": "equipement",
+            "type": "liste"
+          }
+        ]
+      },
+      {
+        "titre": "Histoire",
+        "contenu": [
+          {
+            "champ": "histoire",
+            "type": "recit"
+          }
+        ]
+      },
+      {
+        "titre": "Notes",
+        "contenu": [
+          {
+            "champ": "notes",
+            "type": "texte"
+          }
+        ]
+      }
+    ]
+  },
+  "portrait_selon": {
+    "champs": [
+      "affiliation"
+    ],
+    "textes": {
+      "BTN": "An adult human, big round nose, small half-closed eyes, civil servant in a drab mouse-grey office suit.",
+      "SLIP": "An adult human, big round nose, small half-closed eyes, secret agent with plain white cotton briefs worn as a headband slanting over one eye, thick turtleneck sweater, long coat.",
+      "Éboueurs": "An adult human, big round nose, small half-closed eyes, garbage worker in a patched heavy coverall, gas mask hanging around the neck.",
+      "G.L.A.I.R.E.": "An adult human, big round nose, small half-closed eyes, eco-activist in stained shabby clothes, a small plant close at hand.",
+      "Fan Clowns": "An adult human, big round nose, small half-closed eyes, clown in a patched checkered costume, round foam nose, smeared white makeup.",
+      "Faux Super-Héros": "An adult human, big round nose, small half-closed eyes, amateur superhero, painted cardboard mask, shower-curtain cape.",
+      "Service Sanitaire": "An adult human, big round nose, small half-closed eyes, medical inspector in a spotless white hazmat suit.",
+      "Rubicon": "An adult human, big round nose, small half-closed eyes, hulking labourer, riveted sheet-metal helmet, bolted joints, patched apron, vacant happy look.",
+      "A.C.R.E.T.": "An adult human, big round nose, small half-closed eyes, politician in a cheap suit with a wide faded sash across the chest.",
+      "Contremerdiers": "An adult human, big round nose, small half-closed eyes, clandestine plumber in a greasy raincoat, plunger or wrench at the belt.",
+      "Noblesse": "An adult human, big round nose, small half-closed eyes, decadent aristocrat, powdered wig, white silk and embroidered cape.",
+      "Automate": "A clunky dented robot, not human, no skin, no human face: domed riveted metal body, two tiny round eyes, a grille for a mouth.",
+      "Citoyen Lambda": "An adult human, big round nose, small half-closed eyes, nobody in a worn coat, thick scarf and odd hat.",
+      "Fanatiques Ancestraux": "An adult human, big round nose, small half-closed eyes, pop-culture cultist in a homemade costume built from scavenged junk.",
+      "Vermine": "A giant mutant rat, an animal, not human.",
+      "Flore": "A mutant plant creature, not human, no human face."
+    }
+  }
+}

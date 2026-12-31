@@ -1,0 +1,398 @@
+{
+  "lambda": {
+    "nom": "Citoyen Lambda",
+    "source": "modèle maison, d'après les fiches du site",
+    "fiche": {
+      "affiliation": "Citoyen Lambda",
+      "description": "Une personne en manteau usé, tabouret pliant sous le bras, qui attend.",
+      "caracs": {
+        "tampon": 2,
+        "secateur": 1,
+        "elastique": 2,
+        "transit": 2
+      },
+      "competences": {},
+      "conformite": {
+        "max": 3
+      },
+      "armes": [
+        {
+          "nom": "Gamelle isotherme",
+          "jet": "Sécateur",
+          "bonus": "+0"
+        }
+      ]
+    }
+  },
+  "guichetier": {
+    "nom": "Fonctionnaire de guichet",
+    "source": "modèle maison, d'après les fiches du site",
+    "fiche": {
+      "affiliation": "BTN",
+      "description": "Un costume gris, une vitre, et derrière la vitre un regard posé sur la case suivante.",
+      "caracs": {
+        "tampon": 3,
+        "secateur": 1,
+        "elastique": 1,
+        "transit": 2
+      },
+      "competences": {
+        "Jargon Administratif": 1
+      },
+      "conformite": {
+        "max": 4
+      },
+      "armes": [
+        {
+          "nom": "Circulaire lue à voix haute",
+          "jet": "Jargon Administratif",
+          "bonus": "+0"
+        },
+        {
+          "nom": "Règlement intérieur relié",
+          "jet": "Sécateur",
+          "bonus": "+1",
+          "notes": "700 pages"
+        }
+      ]
+    }
+  },
+  "pt2": {
+    "nom": "PT2 de série",
+    "source": "modèle maison, d'après les fiches du site",
+    "fiche": {
+      "affiliation": "Automate",
+      "description": "Une boîte à roulettes, un lecteur de badge, un bras-tampon qui s'impatiente.",
+      "caracs": {
+        "tampon": 3,
+        "secateur": 2,
+        "elastique": 1,
+        "transit": 4
+      },
+      "competences": {
+        "Jargon Administratif": 1
+      },
+      "conformite": {
+        "max": 4
+      },
+      "armes": [
+        {
+          "nom": "Bras-tampon",
+          "jet": "Sécateur",
+          "bonus": "+1"
+        },
+        {
+          "nom": "Sommation réglementaire",
+          "jet": "Jargon Administratif",
+          "bonus": "+0"
+        }
+      ],
+      "armure": {
+        "nom": "Capot",
+        "points": 1
+      }
+    }
+  },
+  "bob": {
+    "nom": "B.O.B.",
+    "source": "modèle maison, d'après les fiches du site",
+    "fiche": {
+      "affiliation": "Automate",
+      "description": "Un dôme cabossé sur patins, un canon désactivé, une voix qui ne l'est pas.",
+      "caracs": {
+        "tampon": 2,
+        "secateur": 1,
+        "elastique": 1,
+        "transit": 4
+      },
+      "competences": {
+        "Jargon Administratif": 1
+      },
+      "conformite": {
+        "max": 3
+      },
+      "armes": [
+        {
+          "nom": "Hurlement « FORMULAIRE ! »",
+          "jet": "Jargon Administratif",
+          "bonus": "+1"
+        }
+      ],
+      "armure": {
+        "nom": "Capot",
+        "points": 1
+      }
+    }
+  },
+  "eboueur": {
+    "nom": "Éboueur de base",
+    "source": "modèle maison, d'après les fiches du site",
+    "fiche": {
+      "affiliation": "Éboueurs",
+      "description": "Une combinaison tachée de café froid, un masque à gaz, un carnet à souches.",
+      "caracs": {
+        "tampon": 2,
+        "secateur": 3,
+        "elastique": 1,
+        "transit": 3
+      },
+      "competences": {
+        "Bagarre de Cantine": 1
+      },
+      "conformite": {
+        "max": 4
+      },
+      "armes": [
+        {
+          "nom": "Sécateur tactique rouillé",
+          "jet": "Bagarre de Cantine",
+          "bonus": "+1"
+        },
+        {
+          "nom": "Carnet à souches",
+          "jet": "Tampon",
+          "bonus": "+1",
+          "notes": "Verbalise à distance",
+          "genre": "distance"
+        }
+      ]
+    }
+  },
+  "eboueur-choc": {
+    "nom": "Éboueur de choc",
+    "source": "modèle maison, d'après les fiches du site",
+    "fiche": {
+      "affiliation": "Éboueurs",
+      "description": "Large, las, un lance-flammes sur le dos et les yeux rouges de pollen.",
+      "caracs": {
+        "tampon": 2,
+        "secateur": 3,
+        "elastique": 2,
+        "transit": 3
+      },
+      "competences": {
+        "Bagarre de Cantine": 1
+      },
+      "conformite": {
+        "max": 6
+      },
+      "armes": [
+        {
+          "nom": "Sécateur tactique rouillé",
+          "jet": "Bagarre de Cantine",
+          "bonus": "+1"
+        },
+        {
+          "nom": "Lance-flammes thermique",
+          "jet": "Sécateur",
+          "bonus": "+3",
+          "notes": "Zone. Panne sèche dès qu'un 6 sort",
+          "genre": "distance",
+          "degats": 2,
+          "panne_sur_6": true
+        }
+      ],
+      "armure": {
+        "nom": "Combinaison ignifugée",
+        "points": 1
+      }
+    }
+  },
+  "inspecteur": {
+    "nom": "Inspecteur au Thermomètre",
+    "source": "modèle maison, d'après les fiches du site",
+    "fiche": {
+      "affiliation": "Service Sanitaire",
+      "description": "Une blouse d'une blancheur inquiétante, un scanner qui a déjà commencé à biper.",
+      "caracs": {
+        "tampon": 3,
+        "secateur": 2,
+        "elastique": 2,
+        "transit": 3
+      },
+      "competences": {
+        "Jargon Administratif": 1,
+        "Apnée Olfactive": 2
+      },
+      "conformite": {
+        "max": 5
+      },
+      "armes": [
+        {
+          "nom": "Matraque antiseptique",
+          "jet": "Sécateur",
+          "bonus": "+1"
+        },
+        {
+          "nom": "Seringue de tisane concentrée",
+          "jet": "Sécateur",
+          "bonus": "+0",
+          "notes": "Toxique : monte le Transit",
+          "toxique": true
+        }
+      ],
+      "armure": {
+        "nom": "Combinaison stérile",
+        "points": 1
+      }
+    }
+  },
+  "rubicon": {
+    "nom": "Rubicon-Pelle",
+    "source": "modèle maison, d'après les fiches du site",
+    "fiche": {
+      "affiliation": "Rubicon",
+      "description": "Un colosse boulonné, casque vissé sur le crâne, très content de tenir une pelle.",
+      "caracs": {
+        "tampon": 1,
+        "secateur": 4,
+        "elastique": 1,
+        "transit": 4
+      },
+      "competences": {},
+      "conformite": {
+        "max": 7
+      },
+      "armes": [
+        {
+          "nom": "Pelle de fourneau",
+          "jet": "Sécateur",
+          "bonus": "+1"
+        }
+      ],
+      "armure": {
+        "nom": "Tablier en amiante",
+        "points": 1
+      }
+    }
+  },
+  "pitre": {
+    "nom": "Pitre de Choc",
+    "source": "modèle maison, d'après les fiches du site",
+    "fiche": {
+      "affiliation": "Fan Clowns",
+      "description": "Du blanc sur les joues, des carreaux partout, un rire qui n'attend pas la blague.",
+      "caracs": {
+        "tampon": 1,
+        "secateur": 3,
+        "elastique": 3,
+        "transit": 2
+      },
+      "competences": {
+        "Bagarre de Cantine": 1
+      },
+      "conformite": {
+        "max": 4
+      },
+      "armes": [
+        {
+          "nom": "Marteau en mousse lesté",
+          "jet": "Bagarre de Cantine",
+          "bonus": "+1"
+        },
+        {
+          "nom": "Tarte à la crème bétonnée",
+          "jet": "Élastique",
+          "bonus": "+0",
+          "notes": "Touché : Plâtré",
+          "effet": "Plâtré",
+          "effet_rounds": 2
+        }
+      ]
+    }
+  },
+  "casseur": {
+    "nom": "Casseur de Tuyaux",
+    "source": "modèle maison, d'après les fiches du site",
+    "fiche": {
+      "affiliation": "Contremerdiers",
+      "description": "Un ciré poisseux, une ventouse à la ceinture, une voix qui parle d'étanchéité.",
+      "caracs": {
+        "tampon": 2,
+        "secateur": 3,
+        "elastique": 3,
+        "transit": 2
+      },
+      "competences": {
+        "Bricolage de Tuyauterie": 2,
+        "Bagarre de Cantine": 1
+      },
+      "conformite": {
+        "max": 5
+      },
+      "armes": [
+        {
+          "nom": "Clé à molette",
+          "jet": "Bagarre de Cantine",
+          "bonus": "+1"
+        },
+        {
+          "nom": "Jet de vapeur",
+          "jet": "Bricolage de Tuyauterie",
+          "bonus": "+0",
+          "notes": "Toxique : monte le Transit",
+          "toxique": true,
+          "genre": "distance"
+        }
+      ]
+    }
+  },
+  "rat": {
+    "nom": "Rat géant",
+    "source": "modèle maison, d'après les fiches du site",
+    "fiche": {
+      "affiliation": "Vermine",
+      "description": "Un rat de la taille d'un canapé, qui vous regarde comme un collègue.",
+      "caracs": {
+        "tampon": 1,
+        "secateur": 3,
+        "elastique": 3,
+        "transit": 4
+      },
+      "competences": {},
+      "conformite": {
+        "max": 4
+      },
+      "armes": [
+        {
+          "nom": "Incisives",
+          "jet": "Sécateur",
+          "bonus": "+1"
+        }
+      ]
+    }
+  },
+  "plante": {
+    "nom": "Plante mutante",
+    "source": "modèle maison, d'après les fiches du site",
+    "fiche": {
+      "affiliation": "Flore",
+      "description": "Une chose verte, haute de deux étages, qui sent le chou-fleur et se penche.",
+      "caracs": {
+        "tampon": 1,
+        "secateur": 3,
+        "elastique": 1,
+        "transit": 4
+      },
+      "competences": {},
+      "conformite": {
+        "max": 6
+      },
+      "armes": [
+        {
+          "nom": "Lianes",
+          "jet": "Sécateur",
+          "bonus": "+1"
+        },
+        {
+          "nom": "Pollen",
+          "jet": "Transit",
+          "bonus": "+0",
+          "notes": "Toxique : monte le Transit",
+          "toxique": true,
+          "genre": "distance"
+        }
+      ]
+    }
+  }
+}
