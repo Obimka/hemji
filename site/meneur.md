@@ -24,8 +24,11 @@ Le joueur attend devant une page vide. Entre son accord et la première scène, 
 python3 outils/partie.py campagne ID --jeu JEU --titre "…" --ton "…" --eviter "…" &&
 python3 outils/partie.py pretire NOM &&
 python3 outils/partie.py scenario S --titre "…" &&
+python3 outils/partie.py compagnon NOM NOM --relation "…" &&   # seulement si le joueur veut des compagnons
 python3 outils/temps.py fixer AAAA-MM-JJ HH:MM   # une date qui convient au cadre
 ```
+
+   Le joueur a demandé un personnage précis (« un paladin ») qu'aucun prêt à jouer n'est : ne lui en donne pas un autre. Propose-le en deux phrases, puis crée sa fiche avec son accord, à la place de `pretire`.
 
    Pas de chiffre dans la préparation qu'aucune règle lue ne donne. Une seule campagne : si une commande échoue, corrige celle-là, n'en recrée pas une autre.
 4. **Écris la préparation en un seul script**, avec des `cat > … <<'FIN'` : `secrets/JEU/ID/intrigue.md` (dix lignes : l'enjeu, qui veut quoi, ce qui est caché), `secrets/JEU/ID/scenarios/S/scenario.md` (une page : d'abord une ligne `Enjeu : …`, puis situation, trois ou quatre lieux, PNJ avec leur but, indices, dangers, fins possibles) et `secrets/JEU/ID/scenarios/S/notes/chapitre-01.md` (`mkdir -p` pour son dossier). Décide et écris ; tu pourras changer ce que le joueur n'a pas vu.

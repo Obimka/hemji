@@ -157,6 +157,18 @@ class Partie(unittest.TestCase):
             if avant is not None:
                 mj.write_bytes(avant)
 
+    def test_reveler_retrouve_le_bon_portrait(self):
+        (self.c.secrets / "portraits").mkdir(parents=True, exist_ok=True)
+        (self.c.secrets / "portraits" / "copie.jpg").write_bytes(b"x")
+        ecrire_json(self.c.secrets / "pnj" / "copie.json", {"nom": "Copie", "type": "pnj", "portrait": "pj.jpg"})
+        fiche.reveler(self.c, "copie")
+        self.assertEqual(lire_json(self.c.fiche_connue("copie"))["portrait"], "copie.jpg")
+        self.assertTrue((self.c.donnees / "portraits" / "copie.jpg").is_file())
+
+    def test_chercher_sans_mot(self):
+        with self.assertRaises(Erreur):
+            memoire.chercher(self.c, [""])
+
     def test_clemence(self):
         """Celle de la campagne, sinon celle du jeu ; toujours avec ses garde-fous."""
         d = self.c.lire()

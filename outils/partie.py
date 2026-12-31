@@ -10,11 +10,13 @@
   partie.py clore [terminé|abandonné] [--forcer] clôt le scénario en cours ; terminé : refuse s'il manque le
                                                  résumé ou le récit du dernier chapitre (sauf --forcer)
   partie.py pretire NOM                          donne au joueur un personnage prêt à jouer
+  partie.py compagnon NOM… [--relation "…"]      un personnage prêt à jouer accompagne le joueur : fiche et portrait de PNJ
 """
 import argparse
 import shutil
 import sys
 
+import fiche
 from commun import (CLEMENCES, RACINE, RESERVES, Campagne, Erreur, Jeu, dossiers, ecrire_json, id_active,
                     lire_json, liste_campagnes, liste_jeux, verifier_id)
 
@@ -105,6 +107,29 @@ def donner_pretire(c, nom):
     shutil.copytree(source, c.donnees, dirs_exist_ok=True)
 
 
+def ajouter_compagnon(c, nom, relation):
+    """Un personnage prêt à jouer devient un PNJ connu du joueur, qui fait route avec lui."""
+    source = c.jeu.dossier / "pretires" / verifier_id(nom)
+    f = lire_json(source / "personnage.json")
+    if not f:
+        raise Erreur(f"Personnage inconnu : {nom}.")
+    if f["nom"] == (lire_json(c.fiche_connue("pj")) or {}).get("nom"):
+        raise Erreur(f"{f['nom']} est déjà le personnage du joueur.")
+    if c.fiche_connue(nom).exists() or (c.secrets / "pnj" / f"{nom}.json").exists():
+        raise Erreur(f"{f['nom']} est déjà dans la campagne.")
+    image = source / "portraits" / (f.get("portrait") or "pj.jpg")
+    if image.is_file():
+        (c.donnees / "portraits").mkdir(parents=True, exist_ok=True)
+        f["portrait"] = nom + image.suffix
+        shutil.copyfile(image, c.donnees / "portraits" / f["portrait"])
+    else:
+        f["portrait"] = None
+    f.update(type="pnj", cercle="proche", importance=4, statut="vivant", relation=relation)
+    fiche.marquer_scenario(c, f)
+    ecrire_json(c.fiche_connue(nom), f)
+    return f["nom"]
+
+
 def court(chemin):
     return chemin.relative_to(RACINE) if chemin.is_relative_to(RACINE) else chemin
 
@@ -153,6 +178,9 @@ def principal():
     s.add_argument("etat", nargs="?", default="terminé", choices=["terminé", "abandonné"])
     s.add_argument("--forcer", action="store_true", help="clore même sans résumé ni récit")
     sp.add_parser("pretire").add_argument("nom")
+    s = sp.add_parser("compagnon")
+    s.add_argument("noms", nargs="+", metavar="NOM")
+    s.add_argument("--relation", default="compagnon de route", help="envers le personnage du joueur")
     a = p.parse_args()
     if a.cmd == "campagne":
         creer_campagne(a.id, a.titre, a.jeu, a.ton, a.eviter, a.clemence)
@@ -166,6 +194,11 @@ def principal():
               "Ne prépare ni n'ouvre le scénario suivant avant qu'il l'ait demandé.\n")
     elif a.cmd == "pretire":
         donner_pretire(Campagne("active"), a.nom)
+    elif a.cmd == "compagnon":
+        c = Campagne("active")
+        for nom in a.noms:
+            print(f"{ajouter_compagnon(c, nom, a.relation)} fait route avec le joueur, sur le site aussi.")
+        return
     afficher()
 
 

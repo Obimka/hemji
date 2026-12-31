@@ -221,10 +221,13 @@ def reveler(c, ident):
     if {"secret", "secrets"} & set(f):
         raise Erreur("La fiche contient un champ « secret » : le déplacer dans l'intrigue d'abord.")
     marquer_scenario(c, f)
+    portrait = f.get("portrait")
+    if chemin != cible and portrait and Path(portrait).stem != ident:  # fiche copiée d'un autre personnage
+        siennes = sorted((c.secrets / "portraits").glob(f"{ident}.*"))
+        portrait = f["portrait"] = siennes[0].name if siennes else None
     ecrire_json(cible, f)
     if chemin == cible:
         return f"{f['nom']} est déjà connu du joueur ; présence notée dans le scénario en cours."
-    portrait = f.get("portrait")
     if portrait and (c.secrets / "portraits" / portrait).exists():
         (c.donnees / "portraits").mkdir(parents=True, exist_ok=True)
         # Pas rename : donnees/ et secrets/ peuvent être sur deux disques (volumes Docker).
@@ -251,6 +254,8 @@ def controler(jeu, ident, f, base):
     p = f.get("portrait")
     if not p or not (base / "portraits" / p).is_file():
         err.append(f"portrait manquant : python3 outils/portrait.py {ident} \"description en anglais\"")
+    elif Path(p).stem != ident:
+        err.append(f"« portrait » désigne l'image d'un autre ({p}) : attendu {ident}{Path(p).suffix}")
     return err
 
 

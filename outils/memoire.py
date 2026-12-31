@@ -158,6 +158,8 @@ def sources(c):
 
 def chercher(c, mots):
     mots = [simplifier(m) for m in " ".join(mots).split()]
+    if not mots:
+        raise Erreur("Un mot au moins : memoire.py chercher MOT…")
     trouve = []
     for etiquette, lignes in sources(c):
         for ligne in lignes:

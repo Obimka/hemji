@@ -442,6 +442,30 @@ class Suivi(Base):
             module.principal()
         return s.getvalue()
 
+    def test_compagnon_et_portraits(self):
+        """Un prêt à jouer qui accompagne le joueur a sa propre image, et la refaire n'efface pas celle du joueur."""
+        import images
+        import partie
+        nom = next(x.parent.name for x in sorted((self.c.jeu.dossier / "pretires").glob("*/personnage.json"))
+                   if lire_json(x)["nom"] != lire_json(self.c.fiche_connue("pj"))["nom"])
+        partie.ajouter_compagnon(self.c, nom, "compagne")
+        f = lire_json(self.c.fiche_connue(nom))
+        portraits = self.c.donnees / "portraits"
+        self.assertEqual((f["type"], f["cercle"], f["portrait"].split(".")[0]), ("pnj", "proche", nom))
+        self.assertTrue((portraits / f["portrait"]).is_file())
+        self.assertEqual(fiche.controler(self.c.jeu, nom, f, self.c.donnees), [])
+        with self.assertRaises(Erreur):
+            partie.ajouter_compagnon(self.c, nom, "compagne")
+        pj = portraits / "pj.jpg"
+        pj.write_bytes(b"image du joueur")
+        f["portrait"] = "pj.jpg"  # fiche recopiée à la main
+        self.assertTrue(any("d'un autre" in e for e in fiche.controler(self.c.jeu, nom, f, self.c.donnees)))
+        images.attacher(self.c.fiche_connue(nom), f, "portrait", portraits, nom, (".png", b"neuve"), "…")
+        self.assertEqual(pj.read_bytes(), b"image du joueur")
+        self.assertEqual(f["portrait"], f"{nom}.png")
+        images.attacher(self.c.fiche_connue(nom), f, "portrait", portraits, nom, (".webp", b"neuve"), "…")
+        self.assertFalse((portraits / f"{nom}.png").exists())
+
     def test_noms_distincts(self):
         s = self.lancer(combat, "ajouter", "gobelin", "--modele", "gobelin", "--nombre", "2", "--noms", "Gobelin balafré", "Gobelin trapu")
         self.assertIn("Gobelin trapu [gobelin-2]", s)

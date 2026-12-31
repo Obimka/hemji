@@ -130,7 +130,8 @@ def attacher(chemin, fiche, cle, dossier, nom, image, description):
     ancien, fichier = fiche.get(cle), nom + extension
     dossier.mkdir(parents=True, exist_ok=True)
     (dossier / fichier).write_bytes(octets)
-    if ancien and ancien != fichier:
+    # Seulement l'ancienne image de cette fiche : une fiche copiée peut encore porter le nom de celle d'un autre.
+    if ancien and ancien != fichier and Path(ancien).stem == nom:
         (dossier / ancien).unlink(missing_ok=True)
     fiche[cle] = fichier
     fiche[f"{cle}_description"] = description
