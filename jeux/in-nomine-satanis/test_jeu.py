@@ -126,7 +126,7 @@ class Regles(unittest.TestCase):
 class Repos(unittest.TestCase):
     def pretire(self, **k):
         import json
-        return {**json.loads(next((ICI / "pretires").glob("*/personnage.json")).read_text(encoding="utf-8")), **k}
+        return {**json.loads(min((ICI / "pretires").glob("*/personnage.json")).read_text(encoding="utf-8")), **k}
 
     def passer(self, f, minutes, repos=0, memo=None, faveur=1, instant=0):
         """Laisse passer du temps sur cette fiche ; renvoie la récupération."""
@@ -152,7 +152,7 @@ class Repos(unittest.TestCase):
 
     def test_recuperer(self):
         def demon(**k):
-            return self.pretire(superieur="Malphas, Prince", espece="Démon", pp={"max": 11, "actuels": 0}, pf={"max": 6, "actuels": 0, "en_dessous": 2}, **k)
+            return self.pretire(superieur="Malphas, Prince", espece="Démon", pp={"max": 11, "actuels": 0}, pf={"max": 6, "actuels": 0, "en_dessous": 2}, caracs={"force": 2}, **k)   # la Force règle la guérison
         f = demon(blessures=[{"gravite": "BG", "etat": "ouverte"}, {"gravite": "BL", "etat": "fermée"}])
         self.passer(f, 1440)
         self.assertEqual((f["pp"]["actuels"], f["pf"]["actuels"], f["pf"]["en_dessous"], len(f["blessures"])), (4, 4, 0, 2))

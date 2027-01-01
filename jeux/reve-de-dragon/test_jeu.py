@@ -228,7 +228,7 @@ class Regles(unittest.TestCase):
 class Repos(unittest.TestCase):
     def pretire(self, **k):
         import json
-        return {**json.loads(next((ICI / "pretires").glob("*/personnage.json")).read_text(encoding="utf-8")), **k}
+        return {**json.loads(min((ICI / "pretires").glob("*/personnage.json")).read_text(encoding="utf-8")), **k}
 
     def passer(self, f, minutes, repos=0, memo=None, faveur=1, instant=0):
         """Laisse passer du temps sur cette fiche ; renvoie la récupération."""
