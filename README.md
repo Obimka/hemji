@@ -31,6 +31,19 @@ Le site affiche ce que le joueur connaît, jamais les secrets du MJ. Chaque jeu 
 
 La page « En jeu » réunit ce qui sert pendant la partie : la scène, la fiche et les derniers jets. Presque chaque scène a son plan, qui montre les pièces découvertes et les pions ; on peut le zoomer et le faire glisser. En combat, à son tour, le joueur y déplace son pion en touchant une case.
 
+### Plans, donjons et villes
+
+Hemji décrit un lieu en quelques mots, les outils et le site font le reste : murs, sols, meubles, lumière.
+
+| | |
+|---|---|
+| ![Une crypte en cours d'exploration](docs/captures/plan-crypte.jpg) | ![Une ville médiévale, avec ses quartiers encore inconnus](docs/captures/plan-ville.jpg) |
+
+- **Grands lieux** : crypte, donjon, grotte, mine, égouts, château, bunker, manoir, hôtel, bureaux, hôpital, prison, vaisseau ou navire, inventés et meublés par l'outil, jusqu'à six étages reliés par des escaliers.
+- **Villes et villages** : une carte par quartiers, de style village, médiéval, victorien, moderne ou futuriste. Elle montre où est le personnage et les adresses qu'il connaît.
+- **Ce qui est inconnu le reste** : pièces, étages et quartiers n'apparaissent qu'une fois découverts. Quand Hemji mène la partie dans le site, toucher un « ? » du plan ou « Y aller » prépare l'action dans le champ de saisie.
+- **Le récit suit le plan** : à chaque pièce, l'outil rappelle à Hemji ce qu'elle contient et où mènent ses portes.
+
 Sur téléphone, la conversation avec Hemji occupe l'écran ; le plan, la fiche et le carnet restent à portée de pouce.
 
 <img src="docs/captures/telephone.jpg" alt="La conversation avec Hemji sur téléphone, pendant un combat" width="300">
@@ -198,6 +211,8 @@ Les commandes sont aussi utilisables à la main :
 python3 outils/partie.py                 # campagnes et scénario en cours
 python3 outils/partie.py campagne demo --titre "Les Cendres de Varisie" --jeu pathfinder --clemence rude
 python3 outils/des.py --help             # dés du jeu de la campagne en cours
+python3 outils/lieu.py batir crypte --theme crypte --nom "La crypte" --description "Des marches usées." --salles 10 --etages 2
+python3 outils/lieu.py --help            # plans, grands lieux et villes
 ```
 
 ## Organisation
@@ -205,7 +220,7 @@ python3 outils/des.py --help             # dés du jeu de la campagne en cours
 | Dossier | Contenu |
 |---|---|
 | `jeux/JEU/` | Ce qui est propre à un jeu : manifeste, règles, dés, prétirés |
-| `outils/` | Outils communs : campagnes, dés, fiches, combats, temps, lieux, mémoire, portraits |
+| `outils/` | Outils communs : campagnes, dés, fiches, combats, temps, lieux, plans, villes, mémoire, portraits |
 | `site/` | Le site du joueur, Hemji intégré (`agent.js`, `meneur.py`), les comptes (`comptes.py`), Nextcloud (`nuage.py`) |
 | `deploiement/` | L'image Docker, Caddy et le guide pour héberger le site |
 | `donnees/` | Les campagnes, côté joueur, rangées par jeu : `donnees/JEU/CAMPAGNE/` (créé à la première partie, hors du dépôt) |

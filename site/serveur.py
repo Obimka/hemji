@@ -60,6 +60,7 @@ FICHIERS = {"/": ("index.html", "text/html; charset=utf-8"),
             "/app.js": ("app.js", "text/javascript; charset=utf-8"),
             "/des.js": ("des.js", "text/javascript; charset=utf-8"),
             "/plan.js": ("plan.js", "text/javascript; charset=utf-8"),
+            "/ville.js": ("ville.js", "text/javascript; charset=utf-8"),
             "/agent.js": ("agent.js", "text/javascript; charset=utf-8"),
             "/agent.css": ("agent.css", "text/css; charset=utf-8"),
             "/compte.js": ("compte.js", "text/javascript; charset=utf-8"),
@@ -414,7 +415,7 @@ def etat_campagne(c):
         d = lire_json(chemin)
         return {**{k: v for k, v in d.items() if k not in CACHES}, "id": chemin.stem,
                 "image": adresse_image(c, "lieux", d.get("image")), "carte": adresse_image(c, "lieux", d.get("carte")),
-                "plan": lire_json(chemin.with_suffix(".plan.json"))}
+                "plan": lire_json(chemin.with_suffix(".plan.json")), "ville": lire_json(chemin.with_suffix(".ville.json"))}
 
     def faits():
         """De secrets/, seulement ce que le personnage sait (voir memoire.faits_du_joueur)."""
@@ -438,7 +439,7 @@ def etat_campagne(c):
             "faits": faits(),
             "documents": [{**{k: v for k, v in lire_json(x).items() if k not in CACHES}, "id": x.stem}
                           for x in sorted((c.donnees / "documents").glob("*.json"))],
-            "lieux": [lieu(x) for x in sorted((c.donnees / "lieux").glob("*.json")) if not x.name.endswith(".plan.json")],
+            "lieux": [lieu(x) for x in sorted((c.donnees / "lieux").glob("*.json")) if x.name.count(".") == 1],
             "erreurs": erreurs}
 
 

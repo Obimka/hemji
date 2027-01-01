@@ -171,6 +171,20 @@ svg.plan { background: var(--plan-papier); }
 .commandes-carte button { margin: 0 .3rem; }
 .commandes-carte .annuler { border-color: var(--trait); }
 .plan .chemin { fill: none; stroke: var(--plan-encre); stroke-width: 5; stroke-dasharray: 10 9; }
+:is(.passage, .y-aller):is(.sans-ia *) { display: none; }
+.passage { cursor: pointer; outline: none; }
+.passage circle { fill: var(--accent); stroke: var(--plan-encre); stroke-width: 3; }
+.passage text { fill: #1a1410; font-weight: 700; }
+.passage:is(:hover, :focus-visible) circle { stroke: var(--texte); stroke-width: 6; }
+.vues-lieu { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .6rem; }
+.vues-lieu button { margin: 0; padding: .25rem .7rem; font-size: .9rem; border-color: var(--trait); }
+.vues-lieu :is([aria-pressed="true"], [aria-current]) { border-color: var(--accent); font-weight: 600; }
+/* Ville (ville.js) : ses couleurs sont celles de son époque, pas celles du jeu. */
+svg.ville { filter: var(--images); background: none; aspect-ratio: 3 / 2; }
+.ville :is(.quartier, .epingle) { cursor: pointer; outline: none; }
+.ville .quartier:is(:hover, :focus-visible) .bord { stroke: #1f8fe0; stroke-width: 4; }
+.ville .quartier.choisi .bord { stroke: #1f8fe0; stroke-width: 6; }
+.ville .epingle:is(:hover, :focus-visible, .choisi) path { stroke: #1f8fe0; stroke-width: 4; }
 .pion .ombre { fill: #000; opacity: .45; }
 .pion .fond { fill: var(--panneau); }
 .pion .anneau { fill: none; stroke: var(--camp); }

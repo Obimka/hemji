@@ -285,7 +285,7 @@ python3 outils/lieu.py creer taverne --nom "Le Chien jaune" --description "Une s
 FIN
 ```
 
-- **La taille suit le lieu** : une ou deux pièces pour une chambre ou une ruelle ; dix pièces ou plus, sur 30 à 50 unités de large, pour un entrepôt, un manoir, un donjon, un quartier, une infiltration ou un grand combat. Le joueur peut zoomer et déplacer le plan : ne serre pas un grand lieu dans un petit dessin. Une scène qui déborde agrandit le plan : réinstalle-le avec ses nouvelles pièces. Trois à huit meubles par pièce qui compte, ceux de ton récit. Dehors aussi : une clairière, un quai, une rue sont des « pièces » (`herbe`, `foret`, `route`, `paves`, `sable`, `eau`…) avec arbres, rochers, caisses. Donne à chacune son `sol` et nomme les meubles simplement (« Table », « Lit ») : le site les dessine. Liste complète : `lieu.py --help`.
+- **La taille suit le lieu** : une ou deux pièces pour une chambre ou une ruelle ; davantage, sur 30 à 50 unités de large, pour un entrepôt, une infiltration ou un grand combat. À partir de huit pièces environ, ne les écris pas : « Grand lieu », plus bas. Le joueur peut zoomer et déplacer le plan : ne serre pas un grand lieu dans un petit dessin. Une scène qui déborde agrandit le plan : réinstalle-le avec ses nouvelles pièces. Trois à huit meubles par pièce qui compte, ceux de ton récit. Dehors aussi : une clairière, un quai, une rue sont des « pièces » (`herbe`, `foret`, `route`, `paves`, `sable`, `eau`…) avec arbres, rochers, caisses. Donne à chacune son `sol` et nomme les meubles simplement (« Table », « Lit ») : le site les dessine. Liste complète : `lieu.py --help`.
 - **Chaque lieu a son allure** : varie les sols, et donne une `"ambiance"` au plan (ou à une pièce) quand elle se voit : `"abandonné, nuit"`, `"luxueux"`, `"enneigé"`… (les mots de `lieu.py --help` ; les autres sont sans effet). Ajoute ce qu'on foule dans `"decors"` : tapis, flaque, passage piéton, rails, toile d'araignée, pentacle. En `"obstacles"`, ils barreraient le passage.
 - **Dehors**, découpe en zones (route, trottoir, parc ; sous-bois, clairière, rivière) reliées par `{"entre": ["rue", "parc"], "ouvert": true}` : pas de mur, on passe et on se voit partout. Prends un sol de dehors ou un `"bord"` : `dalles`, `beton` et les autres sols d'intérieur s'entourent de murs. Une maison au bord de la rue garde une porte ordinaire.
 - **Une `"forme"`** quand la pièce n'est pas carrée : `"irreguliere"` pour une grotte, une clairière, un lac, une île ; `"pans"` pour les salles d'un vaisseau ou d'un bunker ; `"proue-est"` (ou nord, sud, ouest) pour un poste de pilotage ou une étrave, pointe vers l'avant. Une grotte : plusieurs salles irrégulières de tailles différentes, reliées par des côtés ouverts ou des passages.
@@ -295,8 +295,42 @@ FIN
 - Il change de pièce : `tour.py "…" --piece reserve`. Il revient dans un lieu connu : `lieu.py aller ID --piece PIECE`. Il voit une pièce sans y entrer : `lieu.py plan ID --decouvrir PIECE`.
 - Le lieu change (incendie, mur abattu, barricade) : réinstalle le plan avec `lieu.py plan ID - <<'FIN'`, en gardant les mêmes identifiants de pièces.
 - Quand le contrôle de `tour.py` dit « Scène sans plan », fais-le **avant** de raconter.
+- **Ton récit colle au plan.** À chaque entrée dans une pièce, l'outil te dit ce que le joueur y voit et où mènent les portes : n'invente ni porte ni meuble qui n'y est pas, et ne révèle pas ce qui est « inconnu du PJ ». Un doute : `lieu.py plan ID` relit tout. Il te manque un objet ou une pièce doit changer : `lieu.py modifier ID PIECE --objet "Autel 3 1" --retirer "Lit" --nom "…"`, avant de raconter.
 
 Ton récit ne change pas pour autant : décris l'espace par ce que le PJ perçoit, sans parler du plan.
+
+### Grand lieu
+
+Donjon, grotte, mine, égouts, château, bunker, manoir, hôtel, bureaux, hôpital, prison, vaisseau, navire : l'outil l'invente en une ligne, meublé, avec ses couloirs et un plan par étage. Choisis le thème le plus proche, puis adapte.
+
+```bash
+python3 outils/lieu.py batir crypte --theme crypte --nom "La crypte des Vernay" --description "Des marches usées, un air froid." --salles 12 --etages 2 --aller
+```
+
+1. Lis la liste des salles qu'il te rend : c'est ta préparation, secrète. Choisis-y deux ou trois salles qui comptent, retouche-les (`lieu.py modifier`), et place dans tes notes qui s'y trouve, quels indices, quels dangers. Le reste peut rester calme.
+2. Taille : 6 à 12 salles par étage suffisent à une séance ; plus, seulement si le joueur vient pour explorer.
+3. Un escalier mène au plan d'un autre étage, qui est un lieu : `lieu.py aller crypte-2` pour descendre, `lieu.py aller crypte` pour remonter.
+
+Un lieu de moins de huit pièces, ou que l'intrigue décrit précisément, s'écrit toujours à la main.
+
+### Ville et village
+
+Quand le PJ arrive dans une ville ou un village où il va se déplacer, donne-lui sa carte, une seule fois : un style (`village`, `medievale`, `victorienne`, `moderne`, `futuriste`) et une liste de quartiers, l'outil trace le reste.
+
+```bash
+python3 outils/lieu.py creer lutece --nom "Lutèce" --description "Une vieille cité au bord du fleuve." --aller --ville - <<'FIN'
+{"style": "medievale", "eau": "fleuve", "quartiers": [
+  {"id": "marche", "nom": "Place du Marché", "genre": "marche", "connu": true, "lieux": [{"id": "chien-jaune", "nom": "Le Chien jaune", "connu": true}]},
+  {"id": "port", "nom": "Le Port", "genre": "port", "connu": true},
+  {"id": "cloches", "nom": "Les Cloches", "genre": "temple"}, {"id": "forges", "nom": "Les Forges", "genre": "artisans"},
+  {"id": "haute", "nom": "Ville haute", "genre": "riche"}, {"id": "boue", "nom": "La Boue", "genre": "pauvre"}]}
+FIN
+```
+
+- Six à douze quartiers, le premier au centre ; `"connu": true` pour ce que le PJ connaît en arrivant. Genres et options : `lieu.py --help`. Un village n'a qu'un quartier, qui porte tous ses lieux.
+- Un lieu de la ville : `lieu.py creer chien-jaune … --dans lutece/marche` (`batir` aussi). Quand le PJ y entre, la carte le montre avec son quartier.
+- En chemin d'un quartier à l'autre : `lieu.py ville lutece --ici port`. Il entend parler d'un quartier : `--decouvrir forges`. Dès qu'il s'arrête quelque part (rue, quai, boutique), c'est une scène : elle a son propre plan.
+- L'outil te redonne le quartier et ses voisins : respecte-les quand tu décris un trajet.
 
 ## Vaisseau, domaine et autres grands biens
 

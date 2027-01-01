@@ -35,7 +35,8 @@ import fiche
 import regles
 import temps
 from commun import CLEMENCES, SANS_SADISME, Campagne, Erreur, clemence, ecrire_json, instant_reel, lire_json, maintenant
-from plan import rappel_scene
+import ville
+from plan import decrire, rappel_scene
 
 LIGNES_MAX = 40
 
@@ -239,6 +240,12 @@ def enjeu(c, dossier):
     return ""
 
 
+def situation(c, s):
+    """Pour le MJ : la pièce et le quartier où est le PJ, avec ce qui s'y voit et ce qui l'entoure."""
+    ident = s.get("lieu_id")
+    return [x for x in (decrire(c, ident), ville.decrire(c, ident)) if x] if ident else []
+
+
 def reprise(c):
     d, l = c.lire(), []
     cadre = d.get("cadre") or {}
@@ -268,7 +275,7 @@ def reprise(c):
         ch = s.get("chapitre") or {}
         l += ["", f"## Scénario : {s['titre']}, chapitre {ch.get('numero')} {ch.get('titre') or ''}".rstrip(),
               f"Quand : {(temps.presenter(c) or {}).get('texte', 'date non fixée')}", f"Où : {s.get('lieu') or '?'}",
-              f"Scène : {s.get('scene') or '?'}",
+              f"Scène : {s.get('scene') or '?'}", *situation(c, s),
               f"Présents sur le site : {', '.join(s.get('presents') or []) or 'personne'}",
               f"Précédemment (dernier résumé donné au joueur) : {s.get('precedemment') or 'aucun'}"]
         l += [f"- Objectif ({o.get('etat', 'en cours')}) : {o['texte']}" for o in s.get("objectifs", [])]
@@ -582,6 +589,13 @@ def rappeler(c, message, etat, echange, actions=None):
         lignes.append(ligne)
         taille += len(ligne)
         dits[cle] = echange
+
+    # Le plan de la scène, redit de temps en temps : ses détails se perdent dans une longue conversation.
+    for texte in situation(c, lire_json(dossier / "scenario.json")):
+        cle = f"plan/{hashlib.sha256(texte.encode()).hexdigest()[:16]}"
+        if nouveau(cle):
+            dits[cle] = echange
+            lignes.append(f"- Ce que le joueur voit sur son plan, à respecter dans ton récit sans en parler. {texte}")
 
     # Contrôles : jamais pendant un combat, et le plus grave seulement, répété tant qu'il n'est pas traité.
     if not (dossier / "combat.json").exists():

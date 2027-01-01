@@ -90,9 +90,11 @@ def verifier_plan(plan):
         if o.get("piece") not in pieces:
             raise Erreur(f"Obstacle dans une pièce inconnue : {o}.")
         q, l, h = pieces[o["piece"]], o.get("l", 1), o.get("h", 1)
+        if "vers" in o and not isinstance(o["vers"], str):
+            raise Erreur(f"« vers » : l'identifiant du lieu où mène cet escalier : {o}.")
         if l <= 0 or h <= 0 or o["x"] < q["x"] or o["y"] < q["y"] \
                 or o["x"] + l > q["x"] + q["l"] or o["y"] + h > q["y"] + q["h"]:
-            raise Erreur(f"L'obstacle {o.get('texte') or o} sort de la pièce {q['id']} : elle va de x={q['x']:g} à "
+            raise Erreur(f"L'objet {o.get('texte') or o} sort de la pièce {q['id']} : elle va de x={q['x']:g} à "
                          f"{q['x'] + q['l']:g} et de y={q['y']:g} à {q['y'] + q['h']:g} (coordonnées du plan entier).")
     return pieces
 
@@ -135,12 +137,15 @@ def montrer_plan(c, ident, nouvelles=(), ici=None):
     vues = a_vue(vues)
     if not vues:
         return
-    dessin = lambda cle: [{"l": 1, "h": 1, **{k: o[k] for k in ("x", "y", "l", "h", "rond", "texte", "comme") if k in o}}
+    # Un escalier ne dit où il mène que si le joueur connaît déjà cet étage.
+    connu = lambda o: (c.donnees / "lieux" / f"{o.get('vers')}.json").exists()
+    dessin = lambda cle: [{"l": 1, "h": 1, **{k: o[k] for k in ("x", "y", "l", "h", "rond", "texte", "comme") if k in o}, **({"vers": o["vers"]} if connu(o) else {})}
                           for o in plan.get(cle, []) if o["piece"] in vues]
     ecrire_json(public, {
         **({"ambiance": plan["ambiance"]} if plan.get("ambiance") else {}),
         "pieces": [{k: q[k] for k in ("id", "nom", "x", "y", "l", "h", "rond", "forme", "sol", "bord", "ambiance") if k in q} for q in plan["pieces"] if q["id"] in vues],
-        "portes": [{**placer_porte(p, pieces), **({"seuil": True} if p.get("entre") and not p.get("ouvert") else {})} for p in plan.get("portes", []) if vues & {p.get("piece"), *p.get("entre", [])}],
+        "portes": [{**placer_porte(p, pieces), **({"seuil": True} if p.get("entre") and not p.get("ouvert") else {}),
+                    **({"inconnu": True} if set(p.get("entre", [])) - vues else {})} for p in plan.get("portes", []) if vues & {p.get("piece"), *p.get("entre", [])}],
         "reperes": [{k: r.get(k) for k in ("x", "y", "texte")} for r in plan.get("reperes", []) if r["piece"] in vues],
         "obstacles": dessin("obstacles"), "decors": dessin("decors"),
         "ici": ici or (deja.get("ici") if deja.get("ici") in vues else None)})
@@ -160,6 +165,84 @@ def entrer(c, ident, piece=None):
         return
     ici = (lire_json(public) or {}).get("ici")
     montrer_plan(c, ident, ici=piece or (ici if ici in {q["id"] for q in plan["pieces"]} else plan["pieces"][0]["id"]))
+    for autre in etages(plan):   # leurs escaliers savent maintenant mener ici
+        if chemins_plan(c, autre)[1].exists():
+            montrer_plan(c, autre)
+
+
+# ---------- Le plan, pour le MJ ----------
+def etages(plan):
+    """Lieux où mènent les escaliers de ce plan."""
+    return list(dict.fromkeys(o["vers"] for cle in ("decors", "obstacles") for o in plan.get(cle, []) if o.get("vers")))
+
+
+def vers_ou(dx, dy, seuil=0):
+    """« nord-est », d'après un écart (y vers le bas) ; « centre » en deçà du seuil."""
+    return "-".join(filter(None, ("nord" if dy < -seuil else "sud" if dy > seuil else "", "ouest" if dx < -seuil else "est" if dx > seuil else ""))) or "centre"
+
+
+def objets_de(plan, q):
+    """« Autel (nord), 3 × Colonne, Tapis (centre) » : ce que le joueur voit dessiné dans la pièce."""
+    groupes = {}
+    for cle in ("obstacles", "decors", "reperes"):
+        for o in plan.get(cle, []):
+            if o["piece"] == q["id"] and o.get("texte"):
+                l, h = (o.get("l", 1), o.get("h", 1)) if cle != "reperes" else (0, 0)
+                ou = vers_ou((o["x"] + l / 2 - q["x"]) / q["l"] - .5, (o["y"] + h / 2 - q["y"]) / q["h"] - .5, .17)
+                groupes.setdefault(o["texte"] + (f" vers {o['vers']}" if o.get("vers") else ""), []).append(ou)
+    return ", ".join(f"{len(ou)} × {texte}" if len(ou) > 1 else f"{texte} ({ou[0]})" for texte, ou in groupes.items())
+
+
+def nommer(q, vues):
+    return f"{q.get('nom') or 'passage'} [{q['id']}]" + ("" if q["id"] in vues else " (inconnu du PJ)")
+
+
+def sorties(plan, pieces, q):
+    """[(côté, pièce derrière ou None pour dehors, salles desservies si c'est un passage sans nom)]"""
+    sortie = []
+    for p in plan.get("portes", []):
+        if q["id"] not in (p.get("piece"), *p.get("entre", [])):
+            continue
+        d = placer_porte(p, pieces)
+        cote = ("est" if d["x"] > q["x"] + q["l"] / 2 else "ouest") if d["sens"] == "v" else ("sud" if d["y"] > q["y"] + q["h"] / 2 else "nord")
+        if p.get("piece"):
+            sortie.append((cote, None, []))
+            continue
+        autre = pieces[next(i for i in p["entre"] if i != q["id"])]
+        suite = [pieces[i] for i in voisines(plan, autre["id"]) if i != q["id"]] if not autre.get("nom") and q.get("nom") else []
+        sortie.append((cote, autre, suite))
+    return sortie
+
+
+def decrire_piece(plan, pieces, q, vues):
+    vers = " ; ".join(f"{cote} : " + (nommer(a, vues) + (f", vers {', '.join(nommer(x, vues) for x in suite)}" if suite else "") if a else "dehors")
+                      for cote, a, suite in sorties(plan, pieces, q))
+    return (f"{nommer(q, vues)}, {q['l']:g} × {q['h']:g}" + (f", {q['sol']}" if q.get("sol") else "")
+            + f". Objets : {objets_de(plan, q) or 'aucun'}. Sorties : {vers or 'aucune'}.")
+
+
+def resumer_piece(plan, pieces, q, vues):
+    """Une ligne courte, pour relire tout un plan."""
+    vers = ", ".join(f"{cote} {'/'.join(x['id'] for x in suite) or a['id']}" if a else f"{cote} dehors" for cote, a, suite in sorties(plan, pieces, q))
+    objets = re.sub(r" \([a-z-]+\)(?=,|$)", "", objets_de(plan, q))
+    return f"- {'' if q['id'] in vues else '? '}{q['id']} ({q.get('nom') or 'passage'}) {q['l']:g}×{q['h']:g} {q.get('sol', '')} : {objets or 'vide'} → {vers or 'aucune sortie'}"
+
+
+def decrire(c, ident, piece=None, tout=False):
+    """Ce que le joueur a sous les yeux, et ce que le MJ sait de plus : la pièce du PJ, ou tout le plan. "" sans plan."""
+    secret, public = chemins_plan(c, ident)
+    plan = lire_json(secret)
+    if not plan:
+        return ""
+    pieces, vu = {q["id"]: q for q in plan["pieces"]}, lire_json(public) or {}
+    vues, ici = {q["id"] for q in vu.get("pieces", [])}, piece or vu.get("ici")
+    lignes = [f"Plan de {ident}, {len(vues & set(pieces))} pièces découvertes sur {len(pieces)} (le reste est SECRET)."]
+    if tout:
+        lignes.append("Chaque pièce : objets → sorties. « ? » : inconnue du PJ.")
+        lignes += [resumer_piece(plan, pieces, q, vues) for q in plan["pieces"] if q.get("nom") or len(pieces) < 6]
+    if ici in pieces:
+        lignes.append(f"Le PJ est ici : {decrire_piece(plan, pieces, pieces[ici], vues)}")
+    return "\n".join(lignes)
 
 
 def lieu_nomme(dossiers, texte):
@@ -167,7 +250,7 @@ def lieu_nomme(dossiers, texte):
     voulu = str(texte or "").strip().casefold()
     for d in dossiers if voulu else ():
         for f in sorted((d / "lieux").glob("*.json")):
-            if not f.name.endswith(".plan.json") and voulu in (f.stem, (lire_json(f).get("nom") or "").strip().casefold()):
+            if f.name.count(".") == 1 and voulu in (f.stem, (lire_json(f).get("nom") or "").strip().casefold()):
                 return f.stem
 
 
@@ -181,6 +264,8 @@ def rappel_scene(c, s):
         return ("Scène sans plan : ce lieu n'a pas de fiche. Tout en une commande : lieu.py creer ID --nom \"…\" --description \"…\" "
                 "--aller --plan - <<'FIN' (modèle : lieu.py --help). Seul un trajet sans arrêt s'en passe.")
     secret, public = chemins_plan(c, ident)
+    if not secret.exists() and (c.donnees / "lieux" / f"{ident}.ville.json").exists():
+        return   # en chemin d'un quartier à l'autre : la carte de la ville en tient lieu
     if not secret.exists():
         return f"Scène sans plan. Le dessiner maintenant, à la taille du lieu : lieu.py plan {ident} - <<'FIN' (modèle : lieu.py --help)"
     if not (lire_json(public) or {}).get("ici"):

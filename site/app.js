@@ -269,13 +269,79 @@ function vueJeu() {
 }
 function vueCalme(s) {
   const ici = camp.lieux.find(l => l.id === s.lieu_id), presents = enScene(s), echeances = camp.temps?.echeances || [];
-  return h("section", { class: "calme" + (ici?.plan ? " avec-carte" : ""), "aria-label": "La scène" },
+  return h("section", { class: "calme" + (vuesDuLieu(ici).length ? " avec-carte" : ""), "aria-label": "La scène" },
     ici?.image && h("a", { href: lien(camp.id, "lieux", ici.id) }, h("img", { class: "panorama", src: ici.image, alt: `Vue : ${ici.nom}` })),
     s.scene ? h("p", { class: "recit" }, s.scene) : s.precedemment && h("p", { class: "recit" }, s.precedemment),
-    ici?.plan && planScene(s, ici),
+    carteScene(s, ici),
     presents && [h("h2", {}, "Avec toi"), presents],
     echeances.length > 0 && [h("h2", {}, "Le temps presse"), h("ul", { class: "objectifs" }, echeances.map(e =>
       h("li", {}, h("span", {}, e.texte), h("span", { class: "en-cours" }, e.reste))))]);
+}
+/* Autour du lieu de la scène : ses autres étages connus, et la ville où il est. Le joueur passe de l'un à l'autre. */
+const villeDe = l => l && camp.lieux.find(v => v.ville && (v.id === l.id || v.ville.quartiers.some(q => q.lieux?.some(x => x.id === (l.etage_de || l.id)))));
+function etagesDe(l) {
+  const base = l.etage_de || l.id, rang = x => x.id === base ? 1 : Number(x.id.slice(base.length + 1)) || 99;
+  return camp.lieux.filter(x => x.plan && (x.id === base || x.etage_de === base)).sort((a, b) => rang(a) - rang(b));
+}
+function vuesDuLieu(l) {
+  if (!l) return [];
+  const etages = etagesDe(l), cite = villeDe(l);
+  return [...etages.map(x => [x.id, x.nom, x]), ...(cite && !etages.includes(cite) ? [[cite.id, cite.nom, cite]] : [])];
+}
+let vueChoisie = null;   // {ici, voir} : ce que le joueur regarde, tant que son personnage ne change pas de lieu
+function carteScene(s, ici) {
+  const vues = vuesDuLieu(ici);
+  if (!vues.length) return null;
+  if (vueChoisie?.ici !== ici.id) vueChoisie = { ici: ici.id, voir: ici.id };
+  const [voir, nom, l] = vues.find(([id]) => id === vueChoisie.voir) || vues[0];
+  const onglets = vues.length > 1 && h("div", { class: "vues-lieu", role: "group", "aria-label": "Plans" }, vues.map(([id, titre]) => {
+    const b = h("button", { type: "button", "aria-pressed": String(id === voir) }, titre);
+    b.addEventListener("click", () => { vueChoisie.voir = id; afficher(); });
+    return b;
+  }));
+  return h("div", {}, onglets, voir === ici.id && l.plan ? planScene(s, l) : h("div", { class: "plan-combat" }, l.plan ? dessinerPlan(l.plan, nom) : dessinerVille(l)));
+}
+/** Ce que le joueur touche sur un plan devient une phrase dans sa saisie, qu'il reste libre de changer. */
+const proposer = phrase => window.Meneur?.proposer(phrase);   // sans conversation (.sans-ia), style.css cache ces boutons
+/* Une porte vers une pièce inconnue : « ? », à toucher pour dire à Hemji qu'on y va. */
+function passages(p, X, Y, e) {
+  return p.portes.filter(d => d.inconnu).map(d => {
+    const pres = q => d.sens === "v" ? (d.x === q.x || d.x === q.x + q.l) && d.y > q.y && d.y < q.y + q.h : (d.y === q.y || d.y === q.y + q.h) && d.x > q.x && d.x < q.x + q.l;
+    const q = p.pieces.find(x => x.id === p.ici && pres(x)) || p.pieces.find(pres);
+    if (!q) return null;
+    const cote = d.sens === "v" ? (d.x === q.x ? "ouest" : "est") : d.y === q.y ? "nord" : "sud", r = Math.max(13, Math.min(24, e * .5));
+    const phrase = `Je prends le passage côté ${cote}${q.id === p.ici || !q.nom ? "" : ` (${q.nom})`}.`;
+    const g = trace("g", { class: "passage", role: "button", tabindex: 0, "aria-label": phrase }, trace("title", {}, "Passage inexploré"),
+      trace("circle", { cx: X(d.x), cy: Y(d.y), r }), trace("text", { x: X(d.x), y: Y(d.y) + r * .36, "font-size": r * 1.3 }, "?"));
+    g.addEventListener("click", () => proposer(phrase));
+    g.addEventListener("keydown", v => { if (v.key === "Enter" || v.key === " ") { v.preventDefault(); proposer(phrase); } });
+    return g;
+  }).filter(Boolean);
+}
+/* La ville, par quartiers. Toucher un quartier ou une épingle dit ce que c'est, et propose d'y aller. */
+let choixVille = null;   // {ville, quartier, lieu}
+function dessinerVille(l) {
+  const choix = choixVille?.ville === l.id ? choixVille : null;
+  const svg = VillePlan.dessiner(l.ville, choix, (q, x) => {
+    choixVille = { ville: l.id, quartier: q.connu === false ? null : q.id, lieu: x?.id, inconnu: q.connu === false };
+    afficher();
+  });
+  svg.classList.add("plan");
+  svg.setAttribute("aria-label", `Carte : ${l.nom}`);
+  const q = choix && l.ville.quartiers.find(x => x.id && x.id === choix.quartier), x = q?.lieux.find(y => y.id === choix.lieu);
+  const ici = l.ville.ici || {}, dedans = l.ville.quartiers.find(y => y.id && y.id === ici.quartier);
+  const aller = phrase => {
+    const b = h("button", { type: "button", class: "y-aller" }, "Y aller");
+    b.addEventListener("click", () => proposer(phrase));
+    return Boolean(enCours()) && b;
+  };
+  const village = l.ville.style === "village";
+  return h("div", {}, zoomer(svg, ["ville", l.nom]), h("div", { class: "commandes-carte", role: "status" },
+    x ? [h("p", {}, h("strong", {}, x.nom), !village && `, ${q.nom}`), ici.lieu !== x.id && aller(`Je vais à cet endroit : ${x.nom}.`),
+      camp.lieux.some(y => y.id === x.id) && h("a", { class: "lien", href: lien(camp.id, "lieux", x.id) }, "Voir le lieu")]
+      : q && !village ? [h("p", {}, h("strong", {}, q.nom), q.lieux.length > 0 && ` : ${q.lieux.map(y => y.nom).join(", ")}`), ici.quartier !== q.id && aller(`Je vais dans ce quartier : ${q.nom}.`)]
+      : choix?.inconnu ? [h("p", {}, "Un quartier que tu ne connais pas encore."), aller("J'explore un quartier que je ne connais pas encore.")]
+      : h("p", { class: "discret" }, dedans && !village ? `Tu es ici : ${dedans.nom}.` : "Touche un endroit de la carte.")));
 }
 /** Hors combat : le plan du lieu, avec le personnage et ceux qui sont dans la scène, sans cases ni déplacement. */
 const CAMP_DU_CERCLE = { proche: "allié", allie: "allié", adversaire: "ennemi" };
@@ -355,7 +421,7 @@ function telephone(id, vue) {
   bande.hidden = !s;
   if (!s) return;
   const j = camp.jeu.jauges?.[camp.jeu.jauge_astre], max = j && f && lire(f, j.max);
-  const nom = !s.combat ? (camp.lieux.find(l => l.id === s.lieu_id)?.plan ? "Plan" : "Scène") : s.combat.plan ? "Plan" : "Combat";
+  const nom = !s.combat ? (camp.lieux.find(l => l.id === s.lieu_id && (l.plan || l.ville)) ? "Plan" : "Scène") : s.combat.plan ? "Plan" : "Combat";
   const carte = h("button", { type: "button", class: "deplier-carte", "aria-expanded": String(carteOuverte()), "aria-controls": "page" }, nom);
   carte.addEventListener("click", () => {
     localStorage.setItem("hemji.carte", carteOuverte() ? "" : "1");
@@ -556,7 +622,7 @@ function planCombat(k, fiche, calme = false) {
     ...(visee?.chemin || p.chemin ? [trace("polyline", { class: "chemin", points: (visee?.chemin || p.chemin).map(([x, y]) => `${X(x + .5)},${Y(y + .5)}`).join(" ") })] : []),
     ...[...poses].sort((a, b) => b.sorti - a.sorti).map(pion),
     // Les noms par-dessus les pions, sans gêner le survol.
-    ...d.noms);
+    ...d.noms, ...(calme ? passages(p, X, Y, e) : []));
   const camps = [["pj", "Toi"], ...Object.values(CAMPS)].filter(([c]) => poses.some(x => campDe(x) === c));
   const taille = h("button", { type: "button", class: "taille-plan", "aria-pressed": String(planGrand()) }, planGrand() ? "Réduire" : "Agrandir");
   taille.addEventListener("click", () => { localStorage.setItem("hemji.plan", planGrand() ? "" : "grand"); afficher(); });
@@ -655,14 +721,17 @@ function repartir(p, poses, X, Y, e) {
 const vignette = l => l.image ? h("img", { class: "paysage", src: l.image, alt: `Vue : ${l.nom}` }) : h("div", { class: "paysage sans-portrait" }, l.nom[0]);
 const grilleLieux = liste => h("div", { class: "lieux" }, liste.map(l => h("a", { href: lien(camp.id, "lieux", l.id) }, vignette(l), h("h2", {}, l.nom))));
 function vueLieux(id) {
-  if (!id) return camp.lieux.length ? h("div", {}, h("h1", {}, "Lieux"), grilleLieux(camp.lieux))
+  if (!id) return camp.lieux.length ? h("div", {}, h("h1", {}, "Lieux"), grilleLieux(camp.lieux.filter(l => !l.etage_de || !camp.lieux.some(x => x.id === l.etage_de))))
     : vide("Aucun lieu", "Les endroits que tu découvriras apparaîtront ici, avec leur illustration et parfois leur plan.");
   const l = camp.lieux.find(x => x.id === id);
   if (!l) return vide("Lieu inconnu", "Tu n'as pas encore découvert cet endroit.");
   return h("div", {}, h("a", { class: "retour", href: lien(camp.id, "lieux") }, "Tous les lieux"),
     l.image && h("img", { class: "panorama", src: l.image, alt: `Vue : ${l.nom}` }),
     h("h1", {}, l.nom), h("p", { class: "recit scene" }, l.description),
-    l.plan && h("section", { class: "partie" }, h("h2", {}, "Plan"), dessinerPlan(l.plan, l.nom)),
+    l.ville && h("section", { class: "partie" }, h("h2", {}, l.ville.style === "village" ? "Le village" : "La ville"), dessinerVille(l)),
+    l.plan && h("section", { class: "partie" }, h("h2", {}, "Plan"),
+      etagesDe(l).length > 1 && h("p", { class: "vues-lieu" }, etagesDe(l).map(x => h("a", { class: "lien", href: lien(camp.id, "lieux", x.id), "aria-current": x.id === l.id && "page" }, x.nom))),
+      dessinerPlan(l.plan, l.nom)),
     l.carte && h("section", { class: "partie" }, h("h2", {}, "Vue de dessus"), h("img", { class: "plan", src: l.carte, alt: `Carte : ${l.nom}` })));
 }
 

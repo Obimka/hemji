@@ -227,7 +227,9 @@ async function rafraichirNotes() {
 // Pareil pour un pion que le joueur a déplacé sur la carte (site/app.js) : sans cela, la prochaine commande du
 // meneur remettrait l'ancienne position.
 let carteTouchee = false;
-window.Meneur = { occupe: () => Boolean(enCours), carteTouchee: () => { carteTouchee = true; } };
+window.Meneur = { occupe: () => Boolean(enCours), carteTouchee: () => { carteTouchee = true; },
+  /** Une phrase venue de la carte : elle s'ajoute à ce que le joueur écrivait, sans l'envoyer. */
+  proposer: texte => { saisie.value = [saisie.value.trim(), texte].filter(Boolean).join(" "); saisie.dispatchEvent(new Event("input")); saisie.focus(); } };
 async function rafraichirCombat() {
   if (stockage !== "serveur" || !carteTouchee) return;
   for (const e of (await magasinServeur.load()).entries) {

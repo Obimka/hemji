@@ -159,6 +159,8 @@ def principal(argv=None):
     if a.scene or a.journal or a.note:
         if debout := rendus(c, " ".join([a.scene or "", *a.journal, *a.note])):
             print(f"- Quelqu'un se rend ou s'enfuit ? Le combat le compte encore : combat.py sortir QUI (debout : {', '.join(debout)}).")
+    if a.piece:
+        print(plan.decrire(c, lire_json(c.scenario() / "scenario.json")["lieu_id"]))
     for x in memoire.a_comparer(c, dernier):
         print(x)
     # Un combat ouvert est normal en cours de partie.
