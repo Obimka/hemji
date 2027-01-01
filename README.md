@@ -108,6 +108,15 @@ python3 site/comptes.py ajouter VOTRE-NOM --admin --parties-du-serveur
 
 Il faut alors se connecter. Chaque compte a ses parties (`comptes/ID/`), sauf celui créé avec `--parties-du-serveur`, qui reprend `donnees/` et `secrets/`, ceux que voit Claude Code. Le bouton à son nom, en haut à droite, ouvre la page « Mon compte » : mot de passe, IA et Nextcloud personnels, et pour les administrateurs, les comptes et les jeux visibles par chacun. Les mots de passe sont hachés (scrypt), les sessions durent trente jours, `comptes/` n'est jamais publié.
 
+Dans la liste des comptes, « Voir ses parties » ouvre à un administrateur les campagnes d'un autre joueur, avec les pages habituelles et un bandeau qui rappelle de qui elles sont :
+
+- en lecture seule : le serveur refuse toute écriture, toute suppression et tout appel à l'IA dans la partie d'un autre ;
+- comme le joueur les voit : ni les secrets du MJ, ni ses notes personnelles ;
+- avec ses conversations avec Hemji : ses messages et les réponses, sans les coulisses (commandes, rappels, notes de travail du MJ) ;
+- seulement les parties gardées sur le serveur : celles du navigateur ou du Nextcloud d'un joueur n'y sont pas.
+
+Chaque joueur en est prévenu dans « Mon compte ». Un compte ordinaire ne peut pas voir les parties des autres.
+
 Claude Code continue de marcher à côté : Hemji y met le site à jour par `python3 site/serveur.py --api`, qui écrit directement les fichiers, sans connexion.
 
 ## Héberger le site

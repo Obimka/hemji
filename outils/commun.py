@@ -63,6 +63,15 @@ def utiliser_dossiers(donnees, secrets):
     _DOSSIERS.set((Path(donnees), Path(secrets)))
 
 
+# Un administrateur regarde la partie d'un autre compte : rien ne doit s'écrire, même pas un rangement.
+_LECTURE_SEULE = contextvars.ContextVar("hemji_lecture_seule", default=False)
+
+
+def lecture_seule(oui):
+    """Pour la suite du fil d'exécution courant (une requête du site)."""
+    _LECTURE_SEULE.set(oui)
+
+
 # (jeux réservés ouverts, jeux ordinaires fermés) au compte de la requête ; réservé : "reserve": true dans
 # jeu.json. None : pas de compte, tout est ouvert (outils, site d'une seule personne).
 _JEUX_OUVERTS = contextvars.ContextVar("hemji_jeux_ouverts", default=None)
@@ -109,6 +118,8 @@ def ecrire_json(chemin, valeur):
 
 
 def ecrire_texte(chemin, texte):
+    if _LECTURE_SEULE.get():
+        raise Erreur("Partie d'un autre compte : lecture seule.")
     chemin = Path(chemin)
     chemin.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=chemin.parent, prefix=".tmp-")
@@ -140,6 +151,8 @@ def _dossier_campagne(ident):
 
 def migrer(ident):
     """Range donnees/ident et secrets/ident dans le dossier de leur jeu : donnees/JEU/ident, secrets/JEU/ident."""
+    if _LECTURE_SEULE.get():
+        return  # elle se rangera quand son joueur ouvrira le site
     donnees, secrets = dossiers()
     jeu = verifier_id((lire_json(donnees / ident / "campagne.json") or {}).get("jeu") or "")
     for racine in (donnees, secrets):

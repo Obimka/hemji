@@ -141,6 +141,7 @@ def utiliser(compte):
     """Pour la suite de la requête : le compte connecté, et ses dossiers de parties."""
     import commun
     _COURANT.set(compte)
+    commun.lecture_seule(False)
     # Un jeu réservé ne s'ouvre qu'aux comptes choisis, administrateurs compris ; à personne sans connexion.
     # Un administrateur peut aussi fermer un jeu ordinaire à un compte.
     commun.ouvrir_jeux((compte.get("jeux") or []) if compte else [] if actifs() else None,
@@ -149,6 +150,21 @@ def utiliser(compte):
         commun.utiliser_dossiers(*dossiers_parties(compte))
     else:
         commun._DOSSIERS.set(None)
+
+
+def observer(ident):
+    """Un administrateur regarde les parties d'un autre compte : les dossiers et les jeux de ce compte, pour la
+    suite de la requête, sans rien pouvoir écrire. Le compte courant ne change pas : ni l'IA, ni le Nextcloud,
+    ni les réglages de l'autre ne servent."""
+    import commun
+    if not (courant() or {}).get("admin"):
+        raise Refus(403, "Réservé aux administrateurs.")
+    cible = _comptes().get(ident)
+    if cible is None:
+        raise Refus(404, f"Compte inconnu : {ident}.")
+    commun.lecture_seule(True)
+    commun.ouvrir_jeux(cible.get("jeux") or [], cible.get("jeux_fermes") or [])
+    commun.utiliser_dossiers(*dossiers_parties(cible))
 
 
 def courant():

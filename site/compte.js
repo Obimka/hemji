@@ -123,14 +123,15 @@
       liste.replaceChildren(...comptes.map(c => el("li", {},
         el("div", { class: "nom-compte" }, el("span", {}, el("strong", {}, c.id), c.admin ? " · administrateur" : "",
           c.parties === "serveur" ? " · parties du serveur" : ""),
-        c.id === moi.id ? el("span", { class: "discret" }, "toi") : el("button", {
+        c.id === moi.id ? el("span", { class: "discret" }, "toi") : el("span", { class: "actions" },
+          el("a", { href: `/joueurs/${encodeURIComponent(c.id)}/`, "aria-label": `Voir les parties de ${c.id}` }, "Voir ses parties"), el("button", {
           type: "button", class: "discret",
           onclick: async () => {
             if (!confirm(`Supprimer le compte ${c.id} ? Ses parties restent sur le serveur.`)) return;
             try { await api("DELETE", `/api/comptes/${encodeURIComponent(c.id)}`, {}); dire(ligne, `Compte ${c.id} supprimé.`); remplir(); }
             catch (x) { dire(ligne, x.message, true); }
           },
-        }, "Supprimer")), choixJeux(c, jeux))));
+        }, "Supprimer"))), choixJeux(c, jeux))));
     }
     // Un jeu réservé se coche compte par compte ; les autres sont visibles tant qu'on ne les décoche pas.
     function choixJeux(c, jeux) {
@@ -162,6 +163,8 @@
       return `Compte ${c.id} créé : donne-lui son mot de passe, il pourra le changer.`;
     });
     bloc.append(el("p", { class: "discret" }, "Cacher un jeu à un joueur cache aussi ses campagnes de ce jeu, sans rien effacer."),
+      el("p", { class: "discret" }, "« Voir ses parties » les ouvre en lecture seule, comme le joueur les voit, avec ses conversations avec Hemji, mais sans ses notes. "
+        + "Les parties gardées dans son navigateur ou son Nextcloud ne sont pas accessibles d'ici."),
       liste, ligne, el("h3", {}, "Nouveau compte"), ajout);
     try { await remplir(); } catch (x) { dire(ligne, x.message, true); }
     return bloc;
@@ -177,7 +180,7 @@
       el("section", { class: "bloc identite-compte" },
         el("p", {}, "Connecté en tant que ", el("strong", {}, moi.id), moi.admin ? " (administrateur)" : "", "."),
         el("p", { class: "discret" }, moi.parties === "serveur" ? "Tes parties sont celles du serveur (donnees/)."
-          : "Tes parties sont à toi : les autres comptes ne les voient pas."), sortir),
+          : "Tes parties sont à toi : les autres joueurs ne les voient pas. Un administrateur du site peut lire celles gardées sur le serveur, y compris tes conversations avec Hemji, sans rien y changer. Il ne voit pas tes notes."), sortir),
       ...(administration ? [administration] : []),
       formulaireMotDePasse(),
       formulaireReglages("Intelligence artificielle", moi.ia_personnelle
@@ -197,7 +200,7 @@
     if (!etat.comptes || !etat.connecte) return;
     moi = etat;
     document.querySelector("body > header")?.append(
-      el("a", { href: "#/compte", id: "ouvrir-compte", title: "Mon compte" }, moi.id));
+      el("a", { href: document.body.dataset.joueur ? "/#/compte" : "#/compte", id: "ouvrir-compte", title: "Mon compte" }, moi.id));
   })().catch(() => {});
   window.Compte = {
     page() {

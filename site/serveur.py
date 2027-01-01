@@ -30,10 +30,14 @@ FIN
 Comptes (s'il y en a) : GET /api/compte, POST /api/connexion {id, mot_de_passe}, POST /api/deconnexion,
   PATCH /api/compte/reglages, POST /api/compte/mot-de-passe {actuel, nouveau} ;
   administrateurs : GET et POST /api/comptes {id, mot_de_passe, admin}, DELETE /api/comptes/ID,
-  PATCH /api/comptes/ID {"jeux": {"JEU": true ou false}} : jeux visibles par ce compte
+  PATCH /api/comptes/ID {"jeux": {"JEU": true ou false}} : jeux visibles par ce compte ;
+  GET /api/comptes/ID/etat et /api/comptes/ID/campagnes/C : les parties de ce compte, telles que son joueur les voit,
+  en lecture seule (page /joueurs/ID/, images /joueurs/ID/campagnes/… et /joueurs/ID/jeux/…). Ni ses notes, ni les
+  secrets du MJ. Ses conversations avec Hemji, sans les coulisses : …/campagnes/C/conversations, puis …/conversations/N
 Créer ou clore une campagne ou un scénario : outils/partie.py. Combats, temps, lieux : combat.py, temps.py, lieu.py.
 """
 import argparse
+import contextvars
 import hashlib
 import json
 import os
@@ -69,6 +73,10 @@ FICHIERS = {"/": ("index.html", "text/html; charset=utf-8"),
 # Avec des comptes, sans session : la page de connexion, et ce qu'il lui faut.
 PUBLICS = {"/connexion.js", "/style.css", "/logo.svg"}
 COMPTE = re.compile(r"/api/comptes/([a-z0-9-]+)")
+# Les parties d'un autre compte, pour un administrateur : seulement ces adresses, et seulement en GET.
+OBSERVER = re.compile(r"/(api/comptes|joueurs)/([a-z0-9-]+)(/.*)")
+# Devant l'adresse des images de la partie affichée : "" pour la sienne, /joueurs/ID pour celle d'un autre.
+_PREFIXE = contextvars.ContextVar("hemji_prefixe", default="")
 VENDOR = SITE / "vendor" / "hardness"
 TYPES_VENDOR = {".js": "text/javascript; charset=utf-8", ".wasm": "application/wasm", ".gz": "application/gzip"}
 IMAGES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
@@ -322,7 +330,7 @@ def ligne_de_commande(methode, chemin):
 def adresse_image(c, dossier, nom):
     image = c.donnees / dossier / (nom or "-")
     # La date dans l'adresse force le navigateur à recharger un portrait refait.
-    return f"/campagnes/{c.id}/{dossier}/{image.name}?v={image.stat().st_mtime_ns}" if image.is_file() else None
+    return f"{_PREFIXE.get()}/campagnes/{c.id}/{dossier}/{image.name}?v={image.stat().st_mtime_ns}" if image.is_file() else None
 
 
 def presenter(c, f):
@@ -434,7 +442,7 @@ def etat_campagne(c):
     carte = manifeste.get("carte")
     return {"id": c.id, "titre": d["titre"], "resume": d.get("resume"), "scenario": d.get("scenario"),
             "jeu": {**{k: manifeste.get(k) for k in CHAMPS_JEU},
-                    "carte": carte and {"titre": carte.get("titre", "Carte"), "adresse": f"/jeux/{c.jeu.id}/carte"}},
+                    "carte": carte and {"titre": carte.get("titre", "Carte"), "adresse": f"{_PREFIXE.get()}/jeux/{c.jeu.id}/carte"}},
             "personnage": fiche(c.fiche_connue("pj")), "pnj": pnj, "scenarios": scenarios, "temps": temps.presenter(c),
             "faits": faits(),
             "documents": [{**{k: v for k, v in lire_json(x).items() if k not in CACHES}, "id": x.stem}
@@ -475,6 +483,7 @@ class Requete(BaseHTTPRequestHandler):
             nom, _, valeur = morceau.strip().partition("=")
             if nom == comptes.COOKIE:
                 self.jeton = valeur
+        _PREFIXE.set("")
         avec = comptes.actifs()
         compte = comptes.session(self.jeton) if avec else None
         comptes.utiliser(compte)
@@ -512,6 +521,8 @@ class Requete(BaseHTTPRequestHandler):
         if chemin.startswith("/api/comptes"):
             if not compte.get("admin"):
                 raise comptes.Refus(403, "Réservé aux administrateurs.")
+            if OBSERVER.fullmatch(chemin):
+                raise comptes.Refus(403, "Partie d'un autre compte : lecture seule.")
             if methode == "POST" and chemin == "/api/comptes":
                 return comptes.creer(corps.get("id"), corps.get("mot_de_passe"), corps.get("admin") is True)
             m = COMPTE.fullmatch(chemin)
@@ -608,6 +619,8 @@ class Requete(BaseHTTPRequestHandler):
                 if not compte.get("admin"):
                     return self.json(403, {"erreur": "Réservé aux administrateurs."})
                 return self.json(200, {"comptes": comptes.liste(), "jeux": comptes.catalogue()})
+            if compte and (m := OBSERVER.fullmatch(chemin)):
+                return self.observer(*m.groups())
             if chemin == "/api/espace":
                 return self.json(200, meneur.instantane())
             if chemin in ("/api/nextcloud", "/api/nextcloud/espace"):
@@ -630,24 +643,50 @@ class Requete(BaseHTTPRequestHandler):
             if chemin in FICHIERS:
                 nom, mime = FICHIERS[chemin]
                 return self.envoyer(200, mime, (SITE / nom).read_bytes())
-            m = PORTRAIT.fullmatch(chemin)
-            image = Campagne(m[1]).donnees / m[2] / m[3] if m else None
-            m = PRETIRE.fullmatch(chemin)
-            if m:
-                f = lire_json(Jeu(m[1]).dossier / "pretires" / verifier_id(m[2]) / "personnage.json") or {}
-                image = Jeu(m[1]).dossier / "pretires" / m[2] / "portraits" / Path(f.get("portrait") or "-").name
-            m = CARTE.fullmatch(chemin)
-            if m and Jeu(m[1]).manifeste.get("carte"):
-                image = Jeu(m[1]).dossier / Jeu(m[1]).manifeste["carte"]["fichier"]
-            if image and image.is_file() and image.suffix in IMAGES:
+            if image := self.image(chemin):
                 return self.envoyer(200, IMAGES[image.suffix], image.read_bytes())
         except Erreur as e:
             return self.json(404, {"erreur": str(e)})
-        except meneur.Refus as e:
+        except (meneur.Refus, comptes.Refus) as e:
             return self.json(e.code, {"erreur": str(e)})
         except (OSError, ValueError, KeyError) as e:
             return self.json(500, {"erreur": f"Lecture impossible : {e}"})
         self.envoyer(404, "text/plain; charset=utf-8", "Page introuvable".encode())
+
+    def observer(self, espace, ident, suite):
+        """Les parties d'un autre compte, pour un administrateur. Liste fermée d'adresses : tout le reste est refusé,
+        dont ses notes (/notes). Écrire est impossible : do_GET seul mène ici, et comptes.observer l'interdit."""
+        import comptes
+        comptes.observer(ident)
+        if espace == "joueurs" and suite == "/":
+            # La page habituelle sans le meneur : ni IA, ni partie gardée dans ce navigateur.
+            page = (SITE / "index.html").read_text(encoding="utf-8")
+            page = re.sub(r'<script[^>]*src="/agent\.js"></script>\n?', "", page)
+            page = page.replace("<body>", f'<body class="sans-ia" data-joueur="{ident}">')
+            return self.envoyer(200, "text/html; charset=utf-8", page.encode())
+        if espace == "joueurs":
+            image = self.image(suite) if PORTRAIT.fullmatch(suite) or CARTE.fullmatch(suite) else None
+            if image:
+                return self.envoyer(200, IMAGES[image.suffix], image.read_bytes())
+        elif suite == "/etat" or re.fullmatch(r"/campagnes/[^/]+", suite):
+            _PREFIXE.set(f"/joueurs/{ident}")
+            return self.json(*appeler("GET", "/api" + suite))
+        elif m := re.fullmatch(r"/campagnes/([^/]+)/conversations(?:/([0-9]+))?", suite):
+            import meneur
+            return self.json(200, meneur.conversations(Campagne(m[1]), m[2]))
+        raise comptes.Refus(404, "Adresse inconnue.")
+
+    def image(self, chemin):
+        """Le fichier d'un portrait, d'un lieu ou d'une carte, ou None."""
+        image = None
+        if m := PORTRAIT.fullmatch(chemin):
+            image = Campagne(m[1]).donnees / m[2] / m[3]
+        elif m := PRETIRE.fullmatch(chemin):
+            f = lire_json(Jeu(m[1]).dossier / "pretires" / verifier_id(m[2]) / "personnage.json") or {}
+            image = Jeu(m[1]).dossier / "pretires" / m[2] / "portraits" / Path(f.get("portrait") or "-").name
+        elif (m := CARTE.fullmatch(chemin)) and Jeu(m[1]).manifeste.get("carte"):
+            image = Jeu(m[1]).dossier / Jeu(m[1]).manifeste["carte"]["fichier"]
+        return image if image and image.is_file() and image.suffix in IMAGES else None
 
     def envoyer(self, code, mime, corps, cache="no-cache"):
         self.send_response(code)

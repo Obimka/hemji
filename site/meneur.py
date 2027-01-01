@@ -24,6 +24,7 @@ import http.client
 import io
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -32,6 +33,8 @@ import tarfile
 import threading
 import urllib.error
 import urllib.request
+import zlib
+from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
 from commun import JEUX, RACINE, Erreur, Jeu, dossiers, jeu_permis, liste_campagnes, verifier_id
@@ -197,6 +200,71 @@ def appliquer(changements):
                 cible[0].write_bytes(base64.b64decode(entree.get("data") or ""))
             ecrits += 1
     return {"ok": True, "ecrits": ecrits, "ignores": ignores}
+
+
+# ---------- Conversations gardées avec une campagne, lues par un administrateur ----------
+CONVERSATION_MAX = 64_000_000  # octets une fois décompressée : le fichier vient du navigateur du joueur
+TITRE = re.compile(r"^#{1,3}\s", re.M)
+
+
+def _visibles(messages):
+    """Ce que le joueur a lu : ses messages et les réponses de Hemji. Ni ses commandes et leurs sorties, ni les
+    rappels, ni les notes qu'il écrit en travaillant (« En coulisses ») : tout cela contient les secrets du MJ.
+    Mêmes règles que montrer() dans site/agent.js."""
+    sortie, note = [], ""
+    for m in messages:
+        texte = m.get("content")
+        texte = texte.strip() if isinstance(texte, str) else ""
+        if m.get("role") == "user":
+            note = ""
+            if texte:
+                sortie.append({"de": "joueur", "texte": texte})
+        elif m.get("role") == "assistant":
+            # Un titre de chapitre ouvre le récit, même écrit avant un dernier appel d'outil.
+            if m.get("tool_calls") and not TITRE.search(texte):
+                note = texte or note
+            elif texte or note:
+                # Réponse finale vide : le récit était dans la dernière note.
+                sortie.append({"de": "hemji", "texte": texte or note})
+                note = ""
+    return sortie
+
+
+@lru_cache(maxsize=32)
+def _conversation(chemin, _date):
+    """{fin, messages} d'une archive écrite par site/agent.js (JSON, gzip, base64), ou None si elle est illisible."""
+    try:
+        d = zlib.decompressobj(31)
+        texte = d.decompress(base64.b64decode(Path(chemin).read_bytes()), CONVERSATION_MAX)
+        if not d.eof:
+            return None
+        a = json.loads(texte)
+        return {"fin": a.get("fin"), "messages": _visibles(a["messages"])}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError, zlib.error):
+        return None
+
+
+def conversations(c, session=None):
+    """Les conversations d'une campagne, la plus récente d'abord, sans leurs messages ; ou une seule, avec."""
+    c.jeu  # jeu fermé à ce compte : refusé, comme le reste de la campagne
+    lues, illisibles = [], 0
+    for f in (c.secrets / ".conversations").glob("*.b64"):
+        if not re.fullmatch(r"[0-9]+", f.stem) or session not in (None, f.stem):
+            continue
+        a = _conversation(str(f), f.stat().st_mtime_ns)
+        if a is None:
+            illisibles += 1
+            continue
+        fin = a["fin"] if isinstance(a["fin"], (int, float)) else int(f.stem)
+        lues.append({"id": f.stem, "fin": fin, "messages": a["messages"]})
+    if session is not None:
+        if not lues:
+            raise Refus(404, "Conversation inconnue ou illisible.")
+        return lues[0]
+    lues.sort(key=lambda a: a["fin"], reverse=True)
+    return {"illisibles": illisibles, "conversations": [
+        {"id": a["id"], "fin": a["fin"], "nombre": len(a["messages"]),
+         "debut": next((m["texte"][:160] for m in a["messages"] if m["de"] == "joueur"), "")} for a in lues]}
 
 
 # ---------- Commandes du shell qui passent par le serveur ----------

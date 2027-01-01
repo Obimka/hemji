@@ -5,6 +5,10 @@ const page = document.getElementById("page");
 const alerte = document.getElementById("alerte");
 const THEME = ["fond", "panneau", "trait", "texte", "discret", "accent", "perte", "succes", "echec"];
 let camp = null;   // campagne affichée
+// Un administrateur regarde les parties d'un autre compte (/joueurs/ID/) : le serveur refuse toute écriture,
+// la page n'en propose aucune. Sinon, null.
+const JOUEUR = document.body.dataset.joueur || null;
+const API = JOUEUR ? `/api/comptes/${encodeURIComponent(JOUEUR)}` : "/api";
 
 function h(balise, attributs, ...enfants) {
   const e = document.createElement(balise);
@@ -58,11 +62,12 @@ function teindre(element, theme) {
   return element;
 }
 function vueCampagnes(etat) {
+  if (JOUEUR && !etat.campagnes.length) return h("div", {}, vide(`Aucune campagne de ${JOUEUR} sur ce serveur`), horsServeur());
   if (!etat.campagnes.length)
     return vide("Aucune campagne", "Parle à Hemji dans le panneau de droite (bouton « Hemji »), ou lance ",
     h("code", {}, "/jouer"), " dans Claude Code : il t'aidera à en commencer une.");
   const tri = [...etat.campagnes].sort((a, b) => (b.id === etat.active) - (a.id === etat.active));
-  return h("div", {}, h("h1", {}, "Mes campagnes"), h("div", { class: "campagnes" }, tri.map(c => {
+  return h("div", {}, h("h1", {}, TITRE), h("div", { class: "campagnes" }, tri.map(c => {
     const s = c.scenarios.find(x => x.etat === "en cours");
     // Les couleurs du jeu ne valent que dans ce cadre (compte.js).
     return teindreCadre(h("a", { href: lien(c.id) }, portrait(c.personnage || { nom: c.titre }),
@@ -70,8 +75,10 @@ function vueCampagnes(etat) {
         h("p", { class: "discret" }, enchainer(c.jeu, c.personnage?.nom, `${c.scenarios.length} scénario${c.scenarios.length > 1 ? "s" : ""}`)),
         c.resume && h("p", {}, c.resume),
         s && h("p", { class: "en-cours" }, `En cours : ${s.titre}`))), c.theme);
-  })));
+  })), JOUEUR && horsServeur());
 }
+const TITRE = JOUEUR ? `Campagnes de ${JOUEUR}` : "Mes campagnes";
+const horsServeur = () => h("p", { class: "discret hors-serveur" }, "Les parties gardées dans le navigateur ou le Nextcloud de ce joueur ne sont pas sur ce serveur : elles n'apparaissent pas ici.");
 function vueCampagne() {
   const actif = camp.scenarios.find(s => s.id === camp.scenario);
   return h("div", {}, h("h1", {}, camp.titre), h("p", { class: "identite" }, camp.jeu.nom),
@@ -90,7 +97,7 @@ function vueCampagne() {
           h("div", {}, h("h3", {}, s.titre), s.resume && h("p", { class: "discret" }, s.resume)),
           h("span", { class: "discret" }, s.etat)))))
         : h("p", { class: "discret" }, "Le premier scénario apparaîtra ici dès que Hemji l'aura commencé.")),
-    boutonSupprimer());
+    !JOUEUR && boutonSupprimer());
 }
 
 /* ---------- Suppression d'une campagne : à la corbeille, après avoir recopié son titre ---------- */
@@ -172,7 +179,7 @@ function vueScenario(id, chapitre) {
         repere("Personnages", rencontres.map(f => ["rencontres", f.id, portrait(f), f.nom, enchainer(f.relation?.replace(/\.$/, ""), !/^vivante?$/i.test(f.statut || "") && f.statut), absent(f)])),
         repere("Lieux", visites.map(l => ["lieux", l.id, l.image ? h("img", { src: l.image, alt: "" }) : h("div", { class: "portrait sans-portrait", "aria-hidden": "true" }, l.nom[0]), l.nom, l.id === s.lieu_id && actif && "tu es ici"])),
         repere("Documents", trouves.map(d => ["documents", d.id, null, d.titre, enchainer(d.type, d.provenance)])),
-        h("a", { class: "lien", href: lien(camp.id, "notes") }, "Mes notes"))),
+        !JOUEUR && h("a", { class: "lien", href: lien(camp.id, "notes") }, "Mes notes"))),
     s.jets.length > 0 && deplier(`${s.id}/jets`, `Jets de dés (${s.jets.length})`, derniersJets(s)));
 }
 const SIGNES = { reussite: ["✓", "Réussite"], triomphe: ["★", "Réussite critique"], echec: ["✗", "Échec"], desastre: ["☠\uFE0E", "Échec critique"] };
@@ -416,7 +423,7 @@ function telephone(id, vue) {
     f && bouton("perso", "Perso", vue === "personnage", lien(camp.id, "personnage")),
     bouton("carnet", "Carnet", vue === "scenarios" || vue === "campagne", s ? lien(camp.id, "scenarios", s.id) : lien(camp.id, "campagne")),
     bouton("plus", "Plus", !["", "personnage", "scenarios", "campagne"].includes(vue), null, () => ouvrirMenu(!document.body.classList.contains("menu-ouvert"))),
-  ] : [bouton("campagnes", "Campagnes", !parlerAccueil && !compte, null, accueil(false)), bouton("jouer", "Hemji", parlerAccueil && !compte, null, accueil(true))]).filter(Boolean));
+  ] : JOUEUR ? [bouton("campagnes", "Campagnes", true, "#")] : [bouton("campagnes", "Campagnes", !parlerAccueil && !compte, null, accueil(false)), bouton("jouer", "Hemji", parlerAccueil && !compte, null, accueil(true))]).filter(Boolean));
   const bande = document.getElementById("bande");
   bande.hidden = !s;
   if (!s) return;
@@ -574,7 +581,7 @@ function planCombat(k, fiche, calme = false) {
     ? { rayon: e * .42, places: new Map(poses.map(x => [x, [X(x.position.x + .5), Y(x.position.y + .5)]])) }
     : repartir(p, poses, X, Y, e);
   const accessibles = new Set((p.accessibles || []).map(String));
-  const aMoi = Boolean(p.a_toi), voisines = aMoi ? p.voisines || [] : [];
+  const aMoi = Boolean(p.a_toi) && !JOUEUR, voisines = aMoi ? p.voisines || [] : [];
   // Un trajet proposé ne vaut que pour la situation où il a été demandé.
   const situation = JSON.stringify([camp.id, k.round, k.tour, k.combattants.map(x => x.position)]);
   if (visee && visee.situation !== situation) visee = null;
@@ -628,7 +635,7 @@ function planCombat(k, fiche, calme = false) {
   taille.addEventListener("click", () => { localStorage.setItem("hemji.plan", planGrand() ? "" : "grand"); afficher(); });
   return d.habiller(h("div", { class: "plan-combat" + (planGrand() ? " grand" : "") }, zoomer(dessin, [calme ? "scene" : "combat", p.nom, calme && p.ici]),
     aMoi ? (accessibles.size > 0 || voisines.length > 0) && commandesCarte(cases, k.round)
-      : accessibles.size > 0 && h("p", { class: "commandes-carte discret" }, "Tu pourras toucher la carte quand ce sera ton tour."),
+      : accessibles.size > 0 && !JOUEUR && h("p", { class: "commandes-carte discret" }, "Tu pourras toucher la carte quand ce sera ton tour."),
     h("p", { class: "legende-plan discret" }, camps.map(([c, nom]) => h("span", { class: `camp ${c}` }, nom)),
       p.reste && h("span", { class: "camp portee" }, `Où tu peux aller (${p.reste})`), taille)));
 }
@@ -1007,8 +1014,53 @@ function vueNotes() {
 }
 
 /* ---------- Navigation et mise à jour ---------- */
+/* ---------- Conversations d'un joueur avec Hemji, pour un administrateur : à lire seulement ---------- */
+const lues = {};   // adresse -> {etat, erreur, date, attente}
+const RELIRE = 10000;
+/** La réponse gardée, relue de temps en temps : la conversation avance pendant que le joueur joue. */
+function relire(adresse) {
+  const l = lues[adresse] ??= { date: 0 };
+  if (l.attente || Date.now() - l.date < RELIRE) return l;
+  l.attente = true;
+  fetch(adresse).then(async r => {
+    const brut = await r.text(), change = brut !== l.brut;
+    if (change) Object.assign(l, r.ok ? { brut, etat: JSON.parse(brut), erreur: null } : { brut, erreur: JSON.parse(brut).erreur });
+    return change;
+  }).catch(() => { const change = !l.etat && !l.erreur; if (change) l.erreur = "Conversations inaccessibles : le site ne répond pas."; return change; })
+    .then(change => { l.attente = false; l.date = Date.now(); if (change && vueActive === "conversations") afficher(); });
+  return l;
+}
+const adresseConversations = session => `${API}/campagnes/${encodeURIComponent(camp.id)}/conversations${session ? `/${encodeURIComponent(session)}` : ""}`;
+// Les actions proposées étaient des boutons, et « [Nom] » un portrait (agent.js) : ici, du texte simple.
+const replique = t => t.replace(/(?:^|\n)[ \t>*_]*Suggestions?[*_]*[ \t\u00a0]*:[^\n]*(?:\n\s*(?:[-–—*•]|\d+[.)])[ \t]+[^\n]+)*\s*$/i, "")
+  .replace(/^([ \t]*[—–][ \t]*)\**\[([^\]\n]{1,60})\]\**[ \t]*:?[ \t]*/gm, "$1**$2** : ");
+function vueConversations(session) {
+  const { etat, erreur } = relire(adresseConversations(session));
+  const retour = session && h("a", { class: "retour", href: lien(camp.id, "conversations") }, "Toutes les conversations");
+  if (erreur) return h("div", {}, retour, vide("Conversation illisible", erreur));
+  if (!etat) return h("div", {}, retour, h("p", { class: "discret" }, "Chargement…"));
+  if (session) return h("div", {}, retour, h("article", { class: "conversation" }, h("h1", {}, `Conversation du ${quand(etat.fin)}`),
+    etat.messages.map(m => h("section", { class: m.de }, h("h2", {}, m.de === "joueur" ? JOUEUR : "Hemji"), markdown(replique(m.texte))))));
+  const illisibles = etat.illisibles > 0 && h("p", { class: "discret" }, `Conversations illisibles : ${etat.illisibles}.`);
+  if (!etat.conversations.length) return h("div", {}, vide("Aucune conversation", "Celles de cette campagne apparaîtront ici après une réponse de Hemji."), illisibles);
+  return h("div", {}, h("h1", {}, "Conversations avec Hemji"),
+    h("p", { class: "identite" }, "Ce que le joueur a écrit et ce que Hemji lui a répondu, sans les coulisses."),
+    h("ul", { class: "documents" }, etat.conversations.map(c => h("li", {},
+      h("a", { href: lien(camp.id, "conversations", c.id) }, quand(c.fin)),
+      h("div", { class: "discret" }, enchainer(`${c.nombre} message${c.nombre > 1 ? "s" : ""}`, c.debut && `« ${c.debut} »`))))), illisibles);
+}
+
 const VUES = { "": vueJeu, campagne: vueCampagne, scenarios: vueScenario, personnage: vuePersonnage, rencontres: vueRencontres, lieux: vueLieux, documents: vueDocuments, chroniques: vueChroniques, carte: vueCarte, notes: vueNotes };
-const ONGLETS = [["", "En jeu"], ["campagne", "Scénarios"], ["personnage", "Mon personnage"], ["rencontres", "Rencontres"], ["lieux", "Lieux"], ["documents", "Documents"], ["chroniques", "Chroniques"], ["carte", "Carte"], ["notes", "Mes notes"]];
+const ONGLETS = [["", "En jeu"], ["campagne", "Scénarios"], ["personnage", "Mon personnage"], ["rencontres", "Rencontres"], ["lieux", "Lieux"], ["documents", "Documents"], ["chroniques", "Chroniques"], ["carte", "Carte"], ["notes", "Mes notes"]]
+  // Ses notes personnelles lui appartiennent : le serveur ne les donne pas non plus.
+  .filter(([k]) => !JOUEUR || k !== "notes").map(([k, nom]) => [k, JOUEUR && k === "personnage" ? "Personnage" : nom]);
+if (JOUEUR) {
+  delete VUES.notes;
+  VUES.conversations = vueConversations;
+  ONGLETS.push(["conversations", "Conversations"]);
+  document.querySelector("body > header").before(h("p", { id: "observation", role: "note" },
+    h("span", {}, "Parties de ", h("strong", {}, JOUEUR), ", en lecture seule"), h("a", { href: "/" }, "Revenir à mes parties")));
+}
 const recus = {};   // dernière réponse par adresse : {brut, etat}
 let vueActive = null;
 let quittee = null;   // la campagne d'où l'on vient, pour y retourner depuis « Mon compte »
@@ -1018,7 +1070,7 @@ function route() {
   try { morceaux = decodeURIComponent(location.hash.slice(1)).split("/"); } catch { morceaux = [""]; }
   const [id, vue = "", ...suite] = morceaux;
   // « #/compte » : sans campagne, donc jamais confondu avec l'une d'elles.
-  return { id, vue: Object.hasOwn(VUES, vue) || (!id && vue === "compte") ? vue : "", suite, adresse: id ? `/api/campagnes/${encodeURIComponent(id)}` : "/api/etat" };
+  return { id, vue: Object.hasOwn(VUES, vue) || (!id && vue === "compte" && !JOUEUR) ? vue : "", suite, adresse: id ? `${API}/campagnes/${encodeURIComponent(id)}` : `${API}/etat` };
 }
 function habiller() {
   teindre(document.documentElement, camp?.jeu.theme);
@@ -1026,7 +1078,7 @@ function habiller() {
   const j = camp?.jeu.jauges?.[camp.jeu.jauge_astre], f = camp?.personnage;
   const max = j && f && lire(f, j.max);
   document.getElementById("astre").style.setProperty("--vie", max ? lire(f, j.valeur) / max : 1);
-  document.getElementById("titre").textContent = document.title = camp?.titre || "Mes campagnes";
+  document.getElementById("titre").textContent = document.title = camp?.titre || TITRE;
   document.getElementById("titre").href = camp ? lien(camp.id) : "#";
   document.getElementById("accueil").hidden = !camp;
 }
@@ -1086,6 +1138,7 @@ async function actualiser() {
       afficher();
     }
     const { erreurs } = recus[adresse].etat;
+    if (vueActive === "conversations") relire(adresseConversations(route().suite[0]));
     prevenir(erreurs.length ? "Fichier illisible : " + erreurs.join(" ; ") : "");
   } catch (e) {
     console.error(e);
