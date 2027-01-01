@@ -440,7 +440,7 @@ class Partie(unittest.TestCase):
         lieu.reveler(self.c, "fort", aller=True)
         lieu.montrer_plan(self.c, "fort", ["cour"])
         vu = serveur.etat_campagne(self.c)["lieux"][0]
-        self.assertEqual(vu["plan"]["portes"], [{"x": 6, "y": 2.5, "sens": "v"}])
+        self.assertEqual(vu["plan"]["portes"], [{"x": 6, "y": 2.5, "sens": "v", "seuil": True}])
         self.assertNotIn("cache", json.dumps(vu))
         self.assertNotIn("Or", json.dumps(vu["plan"]))
         ecrire_json(self.c.donnees / "pnj/ami.json", {"nom": "Ami", "lieu": "Le fort"})

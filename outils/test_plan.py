@@ -56,17 +56,21 @@ class Plan(unittest.TestCase):
     def test_mobilier(self):
         """Le site a un dessin pour chaque objet que lieu.py annonce."""
         js = (RACINE / "site/plan.js").read_text(encoding="utf-8")
-        liste = js.split("const MEUBLES = [")[1].split("\n  ];")[0]
-        dessins = [(re.compile(m), f) for m, f in re.findall(r"\[/(.+?)/, (\w+)\]", liste)]
+        table = lambda nom: js.split(f"const {nom} = [")[1].split("\n  ];")[0]
+        decrits = [(re.compile(m), m) for m in re.findall(r"^    \[/(.+?)/, \"", table("FORMES"), re.M)]
+        fonctions = [(re.compile(m), f) for m, f in re.findall(r"\[/(.+?)/, (\w+)\]", table("MEUBLES"))]
+        dessins = decrits + fonctions   # même ordre de recherche que le site
         def dessin(mot):
             nu = "".join(c for c in unicodedata.normalize("NFD", mot.lower()) if not unicodedata.combining(c))
-            return next((f for m, f in dessins if m.search(nu)), None)
+            return min(((m.search(nu).start(), i, f) for i, (m, f) in enumerate(dessins) if m.search(nu)), default=(0, 0, None))[2]
         noms = lieu.__doc__.split("« texte » :")[1].split(". Les autres")[0].replace("\n", " ").split(",")
-        self.assertGreater(len(noms), 30)
-        self.assertEqual([m.strip() for m in noms if not dessin(m)], [])
-        self.assertEqual([dessin(m) for m in ("Camion", "Camionnette", "Table basse", "Terminal", "Bar")],
-                         ["camion", "voiture", "table", "console", "comptoir"])
-        self.assertEqual({f for _, f in dessins if f"function {f}(" not in js}, set())
+        self.assertGreater(len(noms), 110)
+        self.assertEqual([m.strip() for m in noms if not dessin(m.strip())], [])
+        self.assertEqual([dessin(m) for m in ("Camion", "Camionnette", "Table basse", "Terminal", "Bar", "Comptoir grillagé", "Pot de fleurs")],
+                         ["camion", "voiture", "table", "console", "comptoir", "comptoir", "plante"])
+        self.assertEqual({f for _, f in fonctions if f"function {f}(" not in js and f"const {f} = o =>" not in js}, set())
+        self.assertEqual([x for x in re.findall(r'^    \[/.+?/, "[^"]*", "(.+?)"\],?$', table("FORMES"), re.M)
+                          if not all(re.fullmatch(r"[RrCcOoL]( \d+(\.\d+)?)+ [a-zB-Z]( \d+(\.\d+)?)?|[Pp] [a-zA-Z]( \d+ \d+){3,}", f.strip()) for f in x.split(";"))], [])
 
     def test_rappel_du_plan(self):
         """Un combat ouvert sans plan : l'outil dit au MJ s'il y en a un, ou comment en faire un."""
@@ -117,13 +121,38 @@ class Plan(unittest.TestCase):
         vues = commun.lire_json(plan.chemins_plan(self.c, "chapelle")[1])["pieces"]
         self.assertEqual([(q["id"], q.get("sol")) for q in vues], [("nef", "parquet")])
         with self.assertRaisesRegex(Erreur, "Sol inconnu"):
-            plan.verifier_plan({"pieces": [{**CHAPELLE["pieces"][0], "sol": "lave"}]})
+            plan.verifier_plan({"pieces": [{**CHAPELLE["pieces"][0], "sol": "nuage"}]})
 
     def test_sols_dessines(self):
         """Le site sait dessiner chaque sol que lieu.py accepte."""
         js = (RACINE / "site/plan.js").read_text(encoding="utf-8")
+        self.assertEqual([b for b in plan.BORDS if b != "mur" and f'"{b}"' not in js], [])
         sols = js[js.index("sols: {"):js.index("const style")]
         self.assertEqual([s for s in plan.SOLS if f"{s}: [" not in sols], [])
+
+    def test_cote_ouvert(self):
+        """Deux zones ouvertes l'une sur l'autre : on y passe partout, on s'y voit, et rien d'autre ne se découvre."""
+        rue = {"ambiance": "nuit", "pieces": [{"id": "rue", "x": 0, "y": 0, "l": 8, "h": 3, "sol": "route"}, {"id": "parc", "x": 0, "y": 3, "l": 5, "h": 4, "sol": "herbe", "bord": "haie"},
+                          {"id": "cave", "x": 5, "y": 3, "l": 3, "h": 4}],
+               "portes": [{"entre": ["rue", "parc"], "ouvert": True}, {"entre": ["rue", "cave"]}],
+               "obstacles": [{"piece": "parc", "x": 1, "y": 3, "texte": "Machin", "comme": "table"}], "decors": [{"piece": "rue", "x": 2, "y": 1, "l": 2, "texte": "Flaque"}]}
+        self.partie(CASES, rue)
+        g = plan.Grille(rue)
+        self.assertTrue(all(g.contact((x, 2), (x, 3)) for x in range(5)) and g.contact((2, 2), (3, 3)) and g.contact((3, 3), (2, 2)))
+        self.assertFalse(g.contact((5, 2), (5, 3)) or g.contact((4, 2), (5, 3)) or g.libre((1, 3)))
+        self.assertTrue(g.libre((2, 1)))   # un décor ne bloque pas
+        plan.entrer(self.c, "chapelle")
+        vu = commun.lire_json(plan.chemins_plan(self.c, "chapelle")[1])
+        self.assertEqual(([q["id"] for q in vu["pieces"]], vu["ambiance"], vu["obstacles"][0]["comme"], len(vu["decors"])), (["rue", "parc"], "nuit", "table", 1))
+        self.assertEqual([p.get("seuil", False) for p in vu["portes"]], [False, True])   # une porte vers l'inconnu se voit de la rue
+        k = combat.Combat(self.c, nouveau="Rixe")
+        k.lier("chapelle")
+        k.ajouter("pj", piece="rue")
+        k.enregistrer()
+        public = self.public()[0]["plan"]
+        self.assertEqual((public["ambiance"], public["portes"][0]["long"], len(public["decors"])), ("nuit", 5, 1))
+        with self.assertRaisesRegex(Erreur, "Bord inconnu"):
+            plan.verifier_plan({"pieces": [{**CHAPELLE["pieces"][0], "bord": "douves"}]})
 
     def combat(self):
         """Vala au vestibule, un garde dans la nef, une goule masquée dans la crypte encore cachée."""

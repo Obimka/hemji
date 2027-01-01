@@ -717,7 +717,7 @@ class Combat:
         pj = next((x for x in self.d["combattants"] if x["id"] == "pj"), None)
         position = (pj or {}).get("position") or {}
         sortie = {"mode": r.mode, "nom": lire_json(self.c.donnees / "lieux" / f"{self.d['plan']}.json", {}).get("nom"),
-                  **{k: vu.get(k, []) for k in ("pieces", "portes", "reperes", "obstacles")}, "ici": position.get("piece")}
+                  **{k: vu.get(k, []) for k in ("pieces", "portes", "reperes", "obstacles", "decors", "ambiance")}, "ici": position.get("piece")}
         ordre = self.d.get("ordre", [])
         joue = tour and "pj" in ordre and ordre.index(tour) > ordre.index("pj")
         immobile = not pj or pj["sorti"] or joue or self.vie(pj)[0] == 0

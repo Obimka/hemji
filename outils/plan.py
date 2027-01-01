@@ -15,7 +15,10 @@ from commun import Erreur, ecrire_json, lire_json
 COTES = {"nord": (.5, 0, "h"), "sud": (.5, 1, "h"), "ouest": (0, .5, "v"), "est": (1, .5, "v")}
 DIAGONALES = ("simple", "une-sur-deux", "interdites")
 CASES_MAX = 4000
-SOLS = ("dalles", "parquet", "carrelage", "terre", "herbe", "eau", "beton", "tapis")   # dessinés par site/plan.js
+# Sols, bordures : dessinés par site/plan.js
+SOLS = ("dalles", "parquet", "carrelage", "terre", "herbe", "eau", "beton", "tapis", "route", "paves", "sable", "neige", "glace", "boue", "roche",
+        "metal", "grille", "marbre", "moquette", "pont", "foret", "marais", "lave", "abime", "vide")
+BORDS = ("mur", "haie", "arbres", "rochers", "rive", "ouvert", "trottoir", "barriere")
 
 
 # ---------- Le plan ----------
@@ -35,7 +38,7 @@ def placer_porte(p, pieces):
             for g, d in ((a, b), (b, a)):
                 debut, fin = max(g[v], d[v]), min(g[v] + g[lv], d[v] + d[lv])
                 if abs(g[u] + g[lu] - d[u]) < 1e-6 and fin > debut:
-                    return {u: d[u], v: (debut + fin) / 2, "sens": sens}
+                    return {u: d[u], v: (debut + fin) / 2, "sens": sens, **({"ouvert": True, "long": fin - debut} if p.get("ouvert") else {})}
         raise Erreur(f"Les pièces {p['entre'][0]} et {p['entre'][1]} n'ont pas de mur commun.")
     if p.get("piece") not in pieces or p.get("cote") not in COTES:
         raise Erreur(f"Porte : « entre » deux pièces, ou « piece » et « cote » (nord, sud, est, ouest) : {p}.")
@@ -44,7 +47,9 @@ def placer_porte(p, pieces):
 
 
 def centrer_porte(d):
-    """La même porte, au milieu d'une case."""
+    """La même porte, au milieu d'une case. Un côté ouvert garde toute sa longueur."""
+    if d.get("ouvert"):
+        return d
     v = "y" if d["sens"] == "v" else "x"
     return {**d, v: floor(d[v]) + .5}
 
@@ -64,6 +69,8 @@ def verifier_plan(plan):
             raise Erreur(f"Pièce incorrecte ou en double : {q}.")
         if q.get("sol") not in (None, *SOLS):
             raise Erreur(f"Sol inconnu dans la pièce {q['id']} : {q['sol']}. Sols : {', '.join(SOLS)}.")
+        if q.get("bord") not in (None, *BORDS):
+            raise Erreur(f"Bord inconnu pour la pièce {q['id']} : {q['bord']}. Bords : {', '.join(BORDS)}.")
         for r in pieces.values():
             if min(q["x"] + q["l"], r["x"] + r["l"]) - max(q["x"], r["x"]) > 1e-6 \
                     and min(q["y"] + q["h"], r["y"] + r["h"]) - max(q["y"], r["y"]) > 1e-6:
@@ -75,7 +82,7 @@ def verifier_plan(plan):
         nombre(r, "x", "y")
         if r.get("piece") not in pieces:
             raise Erreur(f"Repère dans une pièce inconnue : {r}.")
-    for o in plan.get("obstacles", []):
+    for o in plan.get("obstacles", []) + plan.get("decors", []):
         nombre({"l": 1, "h": 1, **o}, "x", "y", "l", "h")
         if o.get("piece") not in pieces:
             raise Erreur(f"Obstacle dans une pièce inconnue : {o}.")
@@ -101,15 +108,29 @@ def montrer_plan(c, ident, nouvelles=(), ici=None):
     inconnues = {*nouvelles, *([ici] if ici else [])} - set(pieces) - {"tout"}
     if inconnues:
         raise Erreur(f"Pièces inconnues : {', '.join(sorted(inconnues))}. Pièces : {', '.join(pieces)}.")
+    def a_vue(vues):
+        """D'une zone à l'autre par un côté ouvert, rien n'arrête le regard."""
+        file = list(vues)
+        while file:
+            a = file.pop()
+            for p in plan.get("portes", []):
+                if p.get("ouvert") and a in p.get("entre", []):
+                    nouveaux = set(p["entre"]) - vues
+                    vues |= nouveaux
+                    file += nouveaux
+        return vues
     vues = set(pieces) if "tout" in nouvelles else ({q["id"] for q in deja["pieces"]} | set(nouvelles) | ({ici} if ici else set())) & set(pieces)
+    vues = a_vue(vues)
     if not vues:
         return
+    dessin = lambda cle: [{"l": 1, "h": 1, **{k: o[k] for k in ("x", "y", "l", "h", "rond", "texte", "comme") if k in o}}
+                          for o in plan.get(cle, []) if o["piece"] in vues]
     ecrire_json(public, {
-        "pieces": [{k: q[k] for k in ("id", "nom", "x", "y", "l", "h", "rond", "sol") if k in q} for q in plan["pieces"] if q["id"] in vues],
-        "portes": [placer_porte(p, pieces) for p in plan.get("portes", []) if vues & {p.get("piece"), *p.get("entre", [])}],
+        **({"ambiance": plan["ambiance"]} if plan.get("ambiance") else {}),
+        "pieces": [{k: q[k] for k in ("id", "nom", "x", "y", "l", "h", "rond", "sol", "bord", "ambiance") if k in q} for q in plan["pieces"] if q["id"] in vues],
+        "portes": [{**placer_porte(p, pieces), **({"seuil": True} if p.get("entre") and not p.get("ouvert") else {})} for p in plan.get("portes", []) if vues & {p.get("piece"), *p.get("entre", [])}],
         "reperes": [{k: r.get(k) for k in ("x", "y", "texte")} for r in plan.get("reperes", []) if r["piece"] in vues],
-        "obstacles": [{"l": 1, "h": 1, **{k: o[k] for k in ("x", "y", "l", "h", "rond", "texte") if k in o}}
-                      for o in plan.get("obstacles", []) if o["piece"] in vues],
+        "obstacles": dessin("obstacles"), "decors": dessin("decors"),
         "ici": ici or (deja.get("ici") if deja.get("ici") in vues else None)})
     # Un combat sur ce plan : ceux qui se cachaient dans les pièces découvertes apparaissent.
     import combat
@@ -215,6 +236,15 @@ class Grille:
             if "entre" not in p:
                 continue
             d = centrer_porte(placer_porte(p, pieces))
+            if d.get("ouvert"):   # tout le côté commun : on passe partout, en biais aussi
+                v, w = ("y", "x") if d["sens"] == "v" else ("x", "y")
+                rang, debut, fin = int(d[w]), int(d[v] - d["long"] / 2), int(d[v] + d["long"] / 2)
+                case = (lambda r, k: (r, k)) if d["sens"] == "v" else (lambda r, k: (k, r))
+                for k in range(debut, fin):
+                    for j in (k - 1, k, k + 1):
+                        if debut <= j < fin:
+                            self.passages |= {(case(rang - 1, k), case(rang, j)), (case(rang, j), case(rang - 1, k))}
+                continue
             x, y = floor(d["x"]), floor(d["y"])
             a, b = ((x - 1, y), (x, y)) if d["sens"] == "v" else ((x, y - 1), (x, y))
             if {a, b} & self.obstacles:

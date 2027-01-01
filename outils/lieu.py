@@ -12,17 +12,29 @@
   lieu.py plan ID --decouvrir PIECE… [--ici PIECE]       montre des pièces (« tout » pour toutes)
   lieu.py                                                liste
 
-Plan : {"pieces": [{"id": "hall", "nom": "Grand hall", "x": 0, "y": 0, "l": 8, "h": 6, "sol": "parquet"}],
-        "portes": [{"entre": ["hall", "cellier"]}, {"piece": "hall", "cote": "sud"}],
+Plan : {"ambiance": "abandonné, nuit",
+        "pieces": [{"id": "hall", "nom": "Grand hall", "x": 0, "y": 0, "l": 8, "h": 6, "sol": "parquet"}],
+        "portes": [{"entre": ["hall", "cellier"]}, {"piece": "hall", "cote": "sud"}, {"entre": ["rue", "place"], "ouvert": true}],
         "obstacles": [{"piece": "hall", "x": 4, "y": 3, "l": 2, "h": 1, "texte": "Autel"}],
+        "decors": [{"piece": "hall", "x": 2, "y": 2, "l": 3, "h": 2, "texte": "Tapis"}],
         "reperes": [{"piece": "hall", "x": 1, "y": 5, "texte": "Trappe"}]}
 La première pièce est celle par où l'on arrive : elle s'affiche avec le lieu. Les autres restent cachées ; rien de secret dans
 les obstacles et repères d'une pièce que le PJ voit.
 Coordonnées du plan entier, y vers le bas. « "rond": true » : pièce ronde ou pilier. Obstacle : on ne passe pas dessus.
-« sol », facultatif : dalles, parquet, carrelage, terre, herbe, eau, beton, tapis. Sans lui, celui du jeu.
+« decors » : comme les obstacles, mais on marche dessus. « "ouvert": true » : tout le côté commun est libre, sans mur ; on s'y voit et on y passe.
+« ambiance », pour le plan ou une pièce : abandonné, luxueux, inondé, enneigé, nuit, pluie, brume, brûlé, sanglant ; plusieurs possibles, les autres mots sont sans effet.
+« sol », facultatif (sans lui, celui du jeu) : dalles, parquet, carrelage, marbre, tapis, moquette, beton, metal, grille, pont, route, paves,
+terre, herbe, foret, sable, neige, glace, boue, marais, roche, eau, lave, abime (à-pic), vide (espace, étoiles).
+« bord », facultatif : mur, haie, arbres, rochers, rive, ouvert (rien), trottoir, barriere. Sans lui, celui qui va avec le sol.
 Obstacles dessinés d'après leur « texte » : autel, tombe, banc, coffre, tonneau, caisse, comptoir, arbre, table, chaise, lit, escalier,
 étagère, canapé, colonne, statue, puits, rochers, feu, voiture, camion, moto, conteneur, console, ordinateur, serveurs, réacteur,
-distributeur, guichet, plante, totem, nid. Les autres : un bloc avec leur nom.
+distributeur, guichet, plante, totem, nid, lampe, torche, tapis, baignoire, toilettes, évier, cuisinière, tente, barque, charrette,
+cage, piano, fauteuil, commode, télévision, réfrigérateur, machine à laver, douche, miroir, valise, sac, billard, table de jeu, ascenseur,
+casiers, rideau, aquarium, laboratoire, scène, enceinte, arcade, feu tricolore, poubelle, égout, barrière, barricade, panneau, abribus, étal,
+borne, cône, passage piéton, rails, train, grue, tracteur, maison, mur, piscine, sapin, palmier, cactus, roseaux, souche, tronc, champignons,
+fleurs, vaisseau, avion, hélicoptère, capsule, antenne, citerne, char, robot, tourelle, convoyeur, portique, hologramme, bombe, brancard,
+scanner, pentacle, squelette, cadavre, cristal, râtelier, chaudron, enclume, trésor, jarre, mât, cordage, gouvernail, ancre, passerelle, gouffre,
+juke-box, treuil, poteau, harnais, traces, cheval, flaque, sang. Les autres : un bloc avec leur nom, ou « "comme": "table" » pour le dessin d'un objet de cette liste.
 Unités libres, sauf si le jeu se bat en cases (« plan » dans jeu.json) : 1 unité = 1 case, nombres entiers.
 Combat sur ce plan : combat.py plan ID.
 """
