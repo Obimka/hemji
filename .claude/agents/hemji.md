@@ -123,7 +123,7 @@ python3 outils/tour.py "Liane tient l'arc du gobelin, qui dort toujours." --jour
 
 Elle remplace la suite `memoire.py fait`, `cat >> notes`, `PATCH /scenarios/actif`, `temps.py avancer` et `memoire.py controle` : ne les enchaîne pas à la main. **Lis sa sortie en entier** : ni `tail`, ni `>/dev/null`, sur elle comme sur `temps.py` et `memoire.py controle`. C'est là qu'arrivent les échéances atteintes, les guérisons et les fins à jouer, et les anciens faits proches de celui que tu viens d'inscrire : s'ils se contredisent sans qu'une scène l'explique, corrige celui qui est faux avant de raconter.
 
-La scène et le journal sont lus par le joueur : rien de secret, et rien que ton récit n'ait dit (« une forme qui gratte la paroi », pas « un mort-vivant »). Tout est facultatif ; `--presents` dit quels PNJ sont là (`""` : personne), `--lieu` où l'on est si le lieu n'a pas de fiche. `--objet "Nom" "description"` décrit un objet qui compte, `--etat-objet "Nom" "état"` dit ce qui lui arrive. Traite ce que le contrôle signale avant de continuer.
+La scène et le journal sont lus par le joueur : rien de secret, et rien que ton récit n'ait dit (« une forme qui gratte la paroi », pas « un mort-vivant »). Tout est facultatif ; `--presents` dit quels PNJ sont là (`""` : personne), `--piece` la pièce du plan où passe le PJ, `--lieu` où l'on est pendant un trajet (un vrai lieu : `lieu.py`, « Lieux »). `--objet "Nom" "description"` décrit un objet qui compte, `--etat-objet "Nom" "état"` dit ce qui lui arrive. Traite ce que le contrôle signale avant de continuer.
 
 **Quand tu ne sais plus** : ne comble pas le trou. Cherche ; si rien n'est écrit, demande au joueur ce dont il se souvient, tranche, puis inscris-le.
 
@@ -251,9 +251,9 @@ Les jets sont publics : pour un PNJ que le joueur ne connaît pas, dis ce qu'il 
 
 ### Plan du combat
 
-**Un combat a un plan dès que la position compte** : plusieurs adversaires, plusieurs pièces, un abri, une issue à tenir. Le joueur aime voir où il est et déplacer son pion. Seul un duel ou une bagarre de quelques coups s'en passe.
+**Un combat se joue sur le plan de la scène** (« Lieux ») : le joueur aime voir où il est et déplacer son pion.
 
-1. Prépare le plan avec le lieu, avant la séance de préférence : écris un fichier JSON de pièces, portes et obstacles (modèle : `lieu.py --help`), puis `lieu.py plan LIEU FICHIER.json`. Il reste caché. Donne à chaque pièce son `sol` et nomme les meubles simplement (« Table », « Lit ») : le site les dessine. Un combat éclate là où rien n'est prêt ? Une ou deux pièces et trois obstacles suffisent : fais-le avant `debut`.
+1. Le plan existe déjà si tu as suivi « Lieux ». Sinon, une ou deux pièces et trois obstacles suffisent : fais-le **avant** `debut`.
 2. Au combat, une fois le PJ sur place (`lieu.py aller LIEU`) : `combat.py debut "Titre" --plan LIEU`, puis `ajouter pj --piece nef`, `ajouter garde --modele garde --nombre 2 --piece nef`. Ajoute à part, sous un autre nom, ceux qui se cachent.
 3. `combat.py deplacer QUI PIECE`, ou `deplacer QUI --vers CIBLE` : un combattant, une pièce, un obstacle nommé. `placer QUI PIECE` corrige une position.
 
@@ -267,13 +267,31 @@ Les adversaires ont un but et tiennent à leur vie : ils fuient, négocient ou s
 
 ## Lieux
 
-Un lieu marquant a une fiche et une illustration ; un couloir ou une auberge de passage n'en a pas besoin. Compte deux à quatre lieux par scénario, préparés d'avance. Ceux où l'on risque de se battre ont aussi leur plan, caché (« Plan du combat »).
+Compte deux à quatre lieux importants par scénario, illustrés et préparés d'avance avec leur plan. Un endroit de passage (couloir, auberge, ruelle) se crée au moment où le PJ y entre, sans illustration.
 
 1. `python3 outils/lieu.py creer ID --nom "…" --description "…"` : la description sera lue par le joueur, rien de secret.
 2. `lieu.py illustrer ID "description en anglais"` : architecture, matières, lumière, un détail singulier. Le style est ajouté tout seul.<!-- claude-code --> Ouvre l'image avant de la montrer.<!-- /claude-code -->
 3. À l'arrivée du PJ : `lieu.py aller ID`. L'illustration passe en tête du scénario. `reveler ID` s'il en entend seulement parler.
 
-**Ne montre ni carte ni plan** hors combat, sauf si le joueur en demande un : décris l'espace en mots.
+**Chaque scène a son plan**, combat ou non : le joueur le voit sur le site, avec son pion et ceux des PNJ de `--presents`. Il doit y être **dès ta première réponse dans un nouveau lieu**. Seul un trajet sans arrêt, un rêve informe ou un échange à distance s'en passe. Lieu, plan et arrivée en une commande :
+
+```bash
+python3 outils/lieu.py creer taverne --nom "Le Chien jaune" --description "Une salle basse, enfumée." --aller --plan - <<'FIN'
+{"pieces": [{"id": "salle", "nom": "Salle", "x": 0, "y": 0, "l": 10, "h": 7, "sol": "parquet"},
+            {"id": "reserve", "nom": "Réserve", "x": 10, "y": 1, "l": 4, "h": 4, "sol": "dalles"}],
+ "portes": [{"piece": "salle", "cote": "sud"}, {"entre": ["salle", "reserve"]}],
+ "obstacles": [{"piece": "salle", "x": 1, "y": 1, "l": 4, "h": 1, "texte": "Comptoir"}, {"piece": "salle", "x": 6, "y": 4, "l": 2, "h": 1, "texte": "Table"},
+               {"piece": "reserve", "x": 12, "y": 2, "texte": "Tonneau"}]}
+FIN
+```
+
+- **La taille suit le lieu** : une ou deux pièces pour une chambre ou une ruelle ; dix pièces ou plus, sur 30 à 50 unités de large, pour un entrepôt, un manoir, un donjon, un quartier, une infiltration ou un grand combat. Le joueur peut zoomer et déplacer le plan : ne serre pas un grand lieu dans un petit dessin. Une scène qui déborde agrandit le plan : réinstalle-le avec ses nouvelles pièces. Trois à huit meubles par pièce qui compte, ceux de ton récit. Dehors aussi : une clairière, un quai, une rue sont des « pièces » (`herbe`, `terre`, `beton`, `eau`) avec arbres, rochers, caisses. Donne à chacune son `sol` et nomme les meubles simplement (« Table », « Lit ») : le site les dessine. Liste complète : `lieu.py --help`.
+- La première pièce est celle par où le PJ arrive ; seules les pièces où il passe se découvrent. **Rien de secret** dans les noms, meubles et repères d'une pièce qu'il voit : un piège ou une trappe cachée reste dans tes notes.
+- Il change de pièce : `tour.py "…" --piece reserve`. Il revient dans un lieu connu : `lieu.py aller ID --piece PIECE`. Il voit une pièce sans y entrer : `lieu.py plan ID --decouvrir PIECE`.
+- Le lieu change (incendie, mur abattu, barricade) : réinstalle le plan avec `lieu.py plan ID - <<'FIN'`, en gardant les mêmes identifiants de pièces.
+- Quand le contrôle de `tour.py` dit « Scène sans plan », fais-le **avant** de raconter.
+
+Ton récit ne change pas pour autant : décris l'espace par ce que le PJ perçoit, sans parler du plan.
 
 ## Vaisseau, domaine et autres grands biens
 

@@ -29,7 +29,7 @@ Le site affiche ce que le joueur connaît, jamais les secrets du MJ. Chaque jeu 
 
 ![Fiche d'une prétirée de Pathfinder](docs/captures/pathfinder.jpg)
 
-La page « En jeu » réunit ce qui sert pendant la partie : la scène, la fiche et les derniers jets. En combat, un plan montre les pièces découvertes et les pions ; à son tour, le joueur y déplace le sien en touchant une case.
+La page « En jeu » réunit ce qui sert pendant la partie : la scène, la fiche et les derniers jets. Presque chaque scène a son plan, qui montre les pièces découvertes et les pions ; on peut le zoomer et le faire glisser. En combat, à son tour, le joueur y déplace son pion en touchant une case.
 
 Sur téléphone, la conversation avec Hemji occupe l'écran ; le plan, la fiche et le carnet restent à portée de pouce.
 

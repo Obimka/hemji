@@ -283,10 +283,13 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
   #bande .deplier-carte::after { content: " ▾"; }
   #bande .deplier-carte[aria-expanded=true] { color: var(--fond); background: var(--accent); }
   #bande .deplier-carte[aria-expanded=true]::after { content: " ▴"; }
-  body.parler.en-jeu.carte-ouverte:not(.sans-ia):not(.clavier) > main { display: block; flex: none; max-height: 48%; padding: .5rem .7rem; border-bottom: 1px solid var(--accent); }
+  body.parler.en-jeu.carte-ouverte:not(.sans-ia):not(.clavier) > main { display: block; flex: none; max-height: 58%; padding: .5rem .7rem; border-bottom: 1px solid var(--accent); }
   body.parler:not(.sans-ia) .jeu :is(.essentiel, .table > .panneau:not(.essentiel)), body.parler:not(.sans-ia) :is(.suivi, .jeu > .lien) { display: none; }
   body.parler:not(.sans-ia) .avec-plan { border: 0; padding: 0; background: none; }
-  body.parler:not(.sans-ia) .plan-combat .plan { max-height: calc(var(--hauteur, 100dvh) * .3); }
+  body.parler:not(.sans-ia) .plan-combat .plan { max-height: calc(var(--hauteur, 100dvh) * .42); }
+  body.parler:not(.sans-ia) .calme.avec-carte { display: flex; flex-direction: column; }
+  body.parler:not(.sans-ia) .calme.avec-carte .panorama { display: none; }
+  body.parler:not(.sans-ia) .calme.avec-carte .plan-combat { order: -1; }
   body.parler:not(.sans-ia) .combat-tete { font-size: .85rem; }
   body.parler:not(.sans-ia) .combat-tete h2 { font-size: 1rem; margin: 0 0 .3rem; }
 
@@ -320,5 +323,5 @@ body.meneur-ouvert #ouvrir-meneur { background: transparent; color: var(--discre
   body.parler.carte-ouverte:not(.sans-ia, .clavier) > #bas { grid-row: 4; }
   body.parler.en-jeu.carte-ouverte:not(.sans-ia):not(.clavier) > main { grid-area: 3 / 1; max-height: none; border-bottom: 0; border-right: 1px solid var(--accent); }
   body.parler.carte-ouverte:not(.sans-ia, .clavier) #meneur { grid-area: 3 / 2; }
-  body.parler:not(.sans-ia) .plan-combat .plan { max-height: calc(var(--hauteur, 100dvh) * .5); }
+  body.parler:not(.sans-ia) .plan-combat .plan { max-height: calc(var(--hauteur, 100dvh) * .66); }
 }

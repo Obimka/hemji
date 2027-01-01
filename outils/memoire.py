@@ -35,6 +35,7 @@ import fiche
 import regles
 import temps
 from commun import CLEMENCES, SANS_SADISME, Campagne, Erreur, clemence, ecrire_json, instant_reel, lire_json, maintenant
+from plan import rappel_scene
 
 LIGNES_MAX = 40
 
@@ -397,6 +398,8 @@ def controler(c):
     if n > 1 and not (dossier / "chroniques" / f"chapitre-{n - 1:02d}.md").exists():
         pb.append(f"Chapitre {n - 1} sans récit : le faire écrire par le chroniqueur.")
     pb += [f"« {k} » est vide sur le site." for k in ("lieu", "scene", "objectifs") if not s.get(k)]
+    if s.get("lieu") and not (dossier / "combat.json").exists() and (manque := rappel_scene(c, s)):
+        pb.append(manque)
     if (dossier / "combat.json").exists():
         pb.append(f"Combat encore ouvert : {combat.Combat(c).d['titre']}.")
     # Dernière chose jouée, d'après le journal et les jets.

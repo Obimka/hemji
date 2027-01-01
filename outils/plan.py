@@ -116,6 +116,44 @@ def montrer_plan(c, ident, nouvelles=(), ici=None):
     combat.rafraichir(c, ident)
 
 
+# ---------- Le plan de la scène ----------
+def entrer(c, ident, piece=None):
+    """Le PJ est dans cette pièce. Sans la dire : là où il était déjà, sinon la première du plan, celle par où l'on arrive."""
+    secret, public = chemins_plan(c, ident)
+    plan = lire_json(secret)
+    if not plan:
+        if piece:
+            raise Erreur(f"{ident} n'a pas de plan. D'abord : lieu.py plan {ident} FICHIER.json")
+        return
+    ici = (lire_json(public) or {}).get("ici")
+    montrer_plan(c, ident, ici=piece or (ici if ici in {q["id"] for q in plan["pieces"]} else plan["pieces"][0]["id"]))
+
+
+def lieu_nomme(dossiers, texte):
+    """Identifiant du lieu qui a ce nom ou cet identifiant, cherché dans ces dossiers."""
+    voulu = str(texte or "").strip().casefold()
+    for d in dossiers if voulu else ():
+        for f in sorted((d / "lieux").glob("*.json")):
+            if not f.name.endswith(".plan.json") and voulu in (f.stem, (lire_json(f).get("nom") or "").strip().casefold()):
+                return f.stem
+
+
+def rappel_scene(c, s):
+    """Pour le MJ : ce qui manque pour que la scène ait son plan sur le site. None si elle l'a."""
+    ident = s.get("lieu_id")
+    if not ident:
+        connu = lieu_nomme((c.donnees, c.secrets), s.get("lieu"))
+        if connu:
+            return f"La scène n'est pas reliée au lieu {connu}, donc sans image ni plan : lieu.py aller {connu}"
+        return ("Scène sans plan : ce lieu n'a pas de fiche. Tout en une commande : lieu.py creer ID --nom \"…\" --description \"…\" "
+                "--aller --plan - <<'FIN' (modèle : lieu.py --help). Seul un trajet sans arrêt s'en passe.")
+    secret, public = chemins_plan(c, ident)
+    if not secret.exists():
+        return f"Scène sans plan. Le dessiner maintenant, à la taille du lieu : lieu.py plan {ident} - <<'FIN' (modèle : lieu.py --help)"
+    if not (lire_json(public) or {}).get("ici"):
+        return f"Le plan de la scène est encore caché au joueur : lieu.py aller {ident} --piece PIECE"
+
+
 # ---------- Réglages du jeu ----------
 class Reglage:
     """Clé « plan » de jeu.json. Un jeu qui ne déclare rien joue en zones."""

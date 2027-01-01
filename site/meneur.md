@@ -38,13 +38,15 @@ python3 outils/temps.py fixer AAAA-MM-JJ HH:MM   # une date qui convient au cadr
 python3 outils/fiche.py creer QUI --modele MODELE --nom "…" --description "…" --avec cercle=connaissance importance=3 relation="…" lieu="…"
 image --jeu JEU --style portrait --description "…en anglais…" > .images/derniere &&
 HEMJI_IMAGE_FICHIER=.images/derniere python3 outils/portrait.py QUI "…en anglais…"
-python3 outils/lieu.py creer OU --nom "…" --description "…"
+python3 outils/lieu.py creer OU --nom "…" --description "…" --plan - <<'FIN'
+{"pieces": […], "portes": […], "obstacles": […]}
+FIN
 image --jeu JEU --style lieu --description "…en anglais…" > .images/derniere &&
 HEMJI_IMAGE_FICHIER=.images/derniere python3 outils/lieu.py illustrer OU "…en anglais…"
 python3 outils/fiche.py valider
 ```
 
-   Si le joueur les voit dès le début : `python3 outils/fiche.py reveler QUI` et `python3 outils/lieu.py aller OU`.
+   Si le joueur les voit dès le début : `python3 outils/fiche.py reveler QUI` et `python3 outils/lieu.py aller OU`, qui affiche aussi le plan de la scène (modèle : « Lieux » dans tes consignes). La première scène en a toujours un.
 6. **Mets le site à jour**, puis écris la première scène : `python3 outils/tour.py "Ce que le PJ perçoit." --chapitre 1 "Titre" --objectif "…" "en cours"`.
 
 Ne lis pas le code des outils, ni l'aide d'une commande donnée ici. Ne relis pas ce que tu viens d'écrire, ne vérifie pas une commande qui a réussi. N'ouvre un livre ou un wiki que pour une question précise dont la première scène dépend.

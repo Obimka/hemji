@@ -53,6 +53,7 @@ from fiche import ajuster, controler, marquer_scenario, noter, valeurs  # noqa: 
 import combat  # noqa: E402
 import memoire  # noqa: E402
 import temps  # noqa: E402
+from plan import lieu_nomme  # noqa: E402
 
 FICHIERS = {"/": ("index.html", "text/html; charset=utf-8"),
             "/style.css": ("style.css", "text/css; charset=utf-8"),
@@ -151,7 +152,9 @@ def ecrire_scenario(c, ident, corps):
     fichier = c.scenario(ident) / "scenario.json"
     s = fusionner(lire_json(fichier), corps)
     if "lieu" in corps:
-        s.pop("lieu_id", None)   # lieu écrit à la main : l'illustration ne correspond plus
+        s.pop("lieu_id", None)   # lieu écrit à la main : l'illustration ne correspond plus…
+        if connu := lieu_nomme([c.donnees], s["lieu"]):   # … sauf si c'est un lieu que le joueur connaît
+            s |= {"lieu_id": connu, "lieu": lire_json(c.donnees / "lieux" / f"{connu}.json")["nom"]}
     objectifs = s.get("objectifs", [])
     presents = s.get("presents", [])
     if not isinstance(presents, list) or not all(isinstance(x, str) for x in presents):

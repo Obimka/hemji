@@ -269,13 +269,22 @@ function vueJeu() {
 }
 function vueCalme(s) {
   const ici = camp.lieux.find(l => l.id === s.lieu_id), presents = enScene(s), echeances = camp.temps?.echeances || [];
-  return h("section", { class: "calme", "aria-label": "La scène" },
+  return h("section", { class: "calme" + (ici?.plan ? " avec-carte" : ""), "aria-label": "La scène" },
     ici?.image && h("a", { href: lien(camp.id, "lieux", ici.id) }, h("img", { class: "panorama", src: ici.image, alt: `Vue : ${ici.nom}` })),
     s.scene ? h("p", { class: "recit" }, s.scene) : s.precedemment && h("p", { class: "recit" }, s.precedemment),
+    ici?.plan && planScene(s, ici),
     presents && [h("h2", {}, "Avec toi"), presents],
     echeances.length > 0 && [h("h2", {}, "Le temps presse"), h("ul", { class: "objectifs" }, echeances.map(e =>
-      h("li", {}, h("span", {}, e.texte), h("span", { class: "en-cours" }, e.reste))))],
-    ici?.plan && h("a", { class: "lien", href: lien(camp.id, "lieux", ici.id) }, "Voir le plan du lieu"));
+      h("li", {}, h("span", {}, e.texte), h("span", { class: "en-cours" }, e.reste))))]);
+}
+/** Hors combat : le plan du lieu, avec le personnage et ceux qui sont dans la scène, sans cases ni déplacement. */
+const CAMP_DU_CERCLE = { proche: "allié", allie: "allié", adversaire: "ennemi" };
+function planScene(s, ici) {
+  const p = { ...ici.plan, mode: "zones", nom: ici.nom }, position = { piece: p.ici };
+  const fiches = new Map((s.presents || []).map(id => [id, camp.pnj.find(f => f.id === id)]).filter(([, f]) => f));
+  if (camp.personnage) fiches.set("pj", camp.personnage);
+  const combattants = !p.ici ? [] : [...fiches].map(([id, f]) => ({ id, nom: f.nom, camp: CAMP_DU_CERCLE[f.cercle] || "neutre", effets: [], position }));
+  return planCombat({ plan: p, combattants }, id => fiches.get(id), true);
 }
 /* Le personnage en bref : jauges, puis ce que le jeu déclare dans « essentiel » (jeu.json). */
 function vueEssentiel(f, combat) {
@@ -346,7 +355,7 @@ function telephone(id, vue) {
   bande.hidden = !s;
   if (!s) return;
   const j = camp.jeu.jauges?.[camp.jeu.jauge_astre], max = j && f && lire(f, j.max);
-  const nom = !s.combat ? "Scène" : s.combat.plan ? "Plan" : "Combat";
+  const nom = !s.combat ? (camp.lieux.find(l => l.id === s.lieu_id)?.plan ? "Plan" : "Scène") : s.combat.plan ? "Plan" : "Combat";
   const carte = h("button", { type: "button", class: "deplier-carte", "aria-expanded": String(carteOuverte()), "aria-controls": "page" }, nom);
   carte.addEventListener("click", () => {
     localStorage.setItem("hemji.carte", carteOuverte() ? "" : "1");
@@ -411,15 +420,84 @@ function dessinerPlan(p, nom) {
   // Tout est ramené à 1000 unités de large, pour des traits et des lettres de taille constante.
   const e = 1000 / Math.max(L, H), X = x => (x - x0) * e, Y = y => (y - y0) * e;
   const d = DecorPlan.decor(p, camp.jeu, { X, Y, e, cases: camp.jeu.plan?.mode === "cases" });
-  return d.habiller(trace("svg", { class: "plan", viewBox: d.cadre, role: "img", "aria-label": `Plan : ${nom}` },
-    ...d.fond, ...p.pieces.filter(q => q.id === p.ici).map(q => contourPiece(q, "piece ici", X, Y, e)), ...d.dessus, ...d.noms));
+  return d.habiller(zoomer(trace("svg", { class: "plan", viewBox: d.cadre, role: "img", "aria-label": `Plan : ${nom}` },
+    ...d.fond, ...p.pieces.filter(q => q.id === p.ici).map(q => contourPiece(q, "piece ici", X, Y, e)), ...d.dessus, ...d.noms), ["lieu", nom]));
+}
+/* Zoom et déplacement d'un plan : molette, pincement, glissement, ou boutons. La vue est gardée quand la page se redessine. */
+const vuesPlans = new Map(), ZOOM_MAX = 6;
+function zoomer(svg, cle) {
+  const cadre = svg.getAttribute("viewBox"), [x0, y0, L, H] = cadre.split(" ").map(Number);
+  // Une pièce découverte change le cadre, donc l'échelle : la vue repart de l'ensemble.
+  const nom = JSON.stringify([camp.id, cle, cadre]), v = vuesPlans.get(nom) || { k: 1, x: x0, y: y0 };
+  vuesPlans.set(nom, v);
+  const poser = () => {
+    const l = L / v.k, h = H / v.k;
+    v.x = Math.min(x0 + L - l, Math.max(x0, v.x));
+    v.y = Math.min(y0 + H - h, Math.max(y0, v.y));
+    svg.setAttribute("viewBox", `${v.x} ${v.y} ${l} ${h}`);
+    svg.classList.toggle("proche", v.k > 1);
+  };
+  const point = (x, y) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse());
+  /** Le point `p` du plan reste où il est à l'écran. */
+  const approcher = (facteur, p = { x: v.x + L / v.k / 2, y: v.y + H / v.k / 2 }) => {
+    const k = Math.min(ZOOM_MAX, Math.max(1, v.k * facteur)), r = v.k / k;
+    Object.assign(v, { k, x: p.x - (p.x - v.x) * r, y: p.y - (p.y - v.y) * r });
+    poser();
+  };
+  const glisser = (de, a) => {
+    const p = point(...de), q = point(...a);
+    v.x -= q.x - p.x;
+    v.y -= q.y - p.y;
+    poser();
+  };
+  svg.addEventListener("wheel", e => {
+    if (v.k === 1 && e.deltaY >= 0) return;   // déjà en entier : la page défile
+    e.preventDefault();
+    const pas = e.deltaY * (e.deltaMode ? 30 : 1);
+    approcher(Math.exp(-Math.max(-120, Math.min(120, pas)) * (e.ctrlKey ? .01 : .002)), point(e.clientX, e.clientY));
+  }, { passive: false });
+  const doigts = new Map();
+  let depart = null, glisse = false;
+  svg.addEventListener("pointerdown", e => {
+    if (e.button) return;
+    if (!doigts.size) { depart = [e.clientX, e.clientY]; glisse = false; }
+    doigts.set(e.pointerId, [e.clientX, e.clientY]);
+  });
+  svg.addEventListener("pointermove", e => {
+    const avant = doigts.get(e.pointerId), ici = [e.clientX, e.clientY];
+    if (!avant) return;
+    if (e.pointerType === "mouse" && !e.buttons) return doigts.delete(e.pointerId);   // relâché hors du plan
+    // Un toucher qui tremble reste un toucher : le pion doit pouvoir bouger.
+    if (!glisse && doigts.size === 1 && (v.k === 1 || Math.hypot(ici[0] - depart[0], ici[1] - depart[1]) < 6)) return;
+    if (!glisse) { glisse = true; for (const d of doigts.keys()) svg.setPointerCapture(d); }
+    const autre = [...doigts].find(([d]) => d !== e.pointerId)?.[1];
+    doigts.set(e.pointerId, ici);
+    if (!autre) return glisser(avant, ici);
+    const milieu = p => [(p[0] + autre[0]) / 2, (p[1] + autre[1]) / 2], ecart = p => Math.max(1, Math.hypot(p[0] - autre[0], p[1] - autre[1]));
+    glisser(milieu(avant), milieu(ici));
+    approcher(ecart(ici) / ecart(avant), point(...milieu(ici)));
+  });
+  for (const fin of ["pointerup", "pointercancel"]) svg.addEventListener(fin, e => doigts.delete(e.pointerId));
+  // Deux doigts pincent le plan ; un seul fait défiler la page tant que le plan est vu en entier.
+  svg.addEventListener("touchmove", e => { if (e.cancelable && (e.touches.length > 1 || v.k > 1)) e.preventDefault(); }, { passive: false });
+  svg.addEventListener("dragstart", e => e.preventDefault());
+  // La fin d'un glissement n'est pas un clic sur une case.
+  svg.addEventListener("click", e => { if (glisse) { e.stopPropagation(); e.preventDefault(); glisse = false; } }, true);
+  const bouton = (signe, nom, action) => {
+    const b = h("button", { type: "button", "aria-label": nom, title: nom }, signe);
+    b.addEventListener("click", action);
+    return b;
+  };
+  poser();
+  return h("div", { class: "vue-plan" }, svg, h("div", { class: "zoom" }, bouton("+", "Agrandir le plan", () => approcher(1.5)),
+    bouton("−", "Réduire le plan", () => approcher(1 / 1.5)), bouton("⤢", "Voir tout le plan", () => approcher(0))));
 }
 
 /* Plan d'un combat : les pions sur les pièces découvertes. Positions, chemins et cases accessibles viennent du serveur. */
 const CAMPS = { "allié": ["allie", "Alliés"], ennemi: ["ennemi", "Adversaires"], neutre: ["neutre", "Neutres"] };
 const campDe = x => x.id === "pj" ? "pj" : (CAMPS[x.camp] || CAMPS.neutre)[0];
 const initiales = nom => (nom[0] || "?").toUpperCase() + (nom.match(/\d+$/)?.[0] || "");
-function planCombat(k, fiche) {
+function planCombat(k, fiche, calme = false) {
   const p = k.plan, cases = p.mode === "cases";
   // Un fuyard quitte le plan ; un corps y reste.
   const poses = k.combattants.filter(x => x.position && x.etat !== "sorti du combat");
@@ -445,7 +523,7 @@ function planCombat(k, fiche) {
     e.addEventListener("keydown", v => { if (v.key === "Enter" || v.key === " ") { v.preventDefault(); viserCarte(vers, nom, situation); } });
     return e;
   };
-  const d = DecorPlan.decor(p, camp.jeu, { X, Y, e, cases, occupes: [...places.values()].map(([x, y]) => [x - rayon, y - rayon, 2 * rayon, 2 * rayon]) });
+  const d = DecorPlan.decor(p, camp.jeu, { X, Y, e, cases: camp.jeu.plan?.mode === "cases", occupes: [...places.values()].map(([x, y]) => [x - rayon, y - rayon, 2 * rayon, 2 * rayon]) });
   const quadrillage = q => Array.from({ length: q.l * q.h }, (_, i) => [q.x + i % q.l, q.y + Math.floor(i / q.l)])
     .filter(([x, y]) => accessibles.has(`${x},${y}`) || !q.rond || ((x + .5 - q.x) / q.l * 2 - 1) ** 2 + ((y + .5 - q.y) / q.h * 2 - 1) ** 2 <= 1)
     .map(([x, y]) => {
@@ -466,7 +544,7 @@ function planCombat(k, fiche) {
       trace("circle", { class: "anneau", cx, cy, r, "stroke-width": Math.max(3, r * .13) })));
   };
   const dessin = trace("svg", { class: `plan ${p.mode}`, viewBox: d.cadre, role: aMoi ? "group" : "img",
-    "aria-label": `Plan du combat${p.nom ? ` : ${p.nom}` : ""}. ${poses.map(x => `${x.nom} : ${p.pieces.find(q => q.id === x.position.piece)?.nom || x.position.piece}`).join(", ")}` },
+    "aria-label": `${calme ? "Plan" : "Plan du combat"}${p.nom ? ` : ${p.nom}` : ""}. ${poses.map(x => `${x.nom} : ${p.pieces.find(q => q.id === x.position.piece)?.nom || x.position.piece}`).join(", ")}` },
     trace("defs", {}, trace("clipPath", { id: "rond-pion", clipPathUnits: "objectBoundingBox" }, trace("circle", { cx: .5, cy: .5, r: .5 }))),
     ...d.fond,
     ...p.pieces.map(q => {
@@ -482,7 +560,7 @@ function planCombat(k, fiche) {
   const camps = [["pj", "Toi"], ...Object.values(CAMPS)].filter(([c]) => poses.some(x => campDe(x) === c));
   const taille = h("button", { type: "button", class: "taille-plan", "aria-pressed": String(planGrand()) }, planGrand() ? "Réduire" : "Agrandir");
   taille.addEventListener("click", () => { localStorage.setItem("hemji.plan", planGrand() ? "" : "grand"); afficher(); });
-  return d.habiller(h("div", { class: "plan-combat" + (planGrand() ? " grand" : "") }, dessin,
+  return d.habiller(h("div", { class: "plan-combat" + (planGrand() ? " grand" : "") }, zoomer(dessin, [calme ? "scene" : "combat", p.nom, calme && p.ici]),
     aMoi ? (accessibles.size > 0 || voisines.length > 0) && commandesCarte(cases, k.round)
       : accessibles.size > 0 && h("p", { class: "commandes-carte discret" }, "Tu pourras toucher la carte quand ce sera ton tour."),
     h("p", { class: "legende-plan discret" }, camps.map(([c, nom]) => h("span", { class: `camp ${c}` }, nom)),

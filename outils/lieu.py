@@ -4,10 +4,11 @@
   lieu.py creer ID --nom "Le port" --description "…"     reste secret jusqu'à « aller » ou « reveler »
   lieu.py illustrer ID "description en anglais" [--refaire]
   lieu.py illustrer ID "…" --carte                       vue de dessus d'une ville ou d'une région
-  lieu.py aller ID                                       le PJ y est : devient le lieu de la scène
+  lieu.py creer ID --nom "…" --description "…" --aller --plan -   tout d'un coup : le lieu, son plan (lu sur l'entrée), et le PJ y est
+  lieu.py aller ID [--piece PIECE]                       le PJ y est : devient le lieu de la scène, et son plan s'affiche
   lieu.py reveler ID                                     le PJ en apprend l'existence, sans y être
   lieu.py renommer ID "Nouveau nom"                      suit aussi dans le scénario et les fiches des PNJ
-  lieu.py plan ID FICHIER.json                           installe un plan, caché au joueur
+  lieu.py plan ID FICHIER.json                           installe un plan (« - » : lu sur l'entrée) ; caché, sauf si le PJ est dans ce lieu
   lieu.py plan ID --decouvrir PIECE… [--ici PIECE]       montre des pièces (« tout » pour toutes)
   lieu.py                                                liste
 
@@ -15,6 +16,8 @@ Plan : {"pieces": [{"id": "hall", "nom": "Grand hall", "x": 0, "y": 0, "l": 8, "
         "portes": [{"entre": ["hall", "cellier"]}, {"piece": "hall", "cote": "sud"}],
         "obstacles": [{"piece": "hall", "x": 4, "y": 3, "l": 2, "h": 1, "texte": "Autel"}],
         "reperes": [{"piece": "hall", "x": 1, "y": 5, "texte": "Trappe"}]}
+La première pièce est celle par où l'on arrive : elle s'affiche avec le lieu. Les autres restent cachées ; rien de secret dans
+les obstacles et repères d'une pièce que le PJ voit.
 Coordonnées du plan entier, y vers le bas. « "rond": true » : pièce ronde ou pilier. Obstacle : on ne passe pas dessus.
 « sol », facultatif : dalles, parquet, carrelage, terre, herbe, eau, beton, tapis. Sans lui, celui du jeu.
 Obstacles dessinés d'après leur « texte » : autel, tombe, banc, coffre, tonneau, caisse, comptoir, arbre, table, chaise, lit, escalier,
@@ -32,7 +35,7 @@ from pathlib import Path
 from commun import Campagne, Erreur, ecrire_json, lire_json, verifier_id
 from fiche import marquer_scenario
 from images import attacher, generer
-from plan import Grille, Reglage, chemins_plan, montrer_plan, verifier_plan
+from plan import Grille, Reglage, chemins_plan, entrer, montrer_plan, rappel_scene, verifier_plan
 
 
 def charger(c, ident):
@@ -97,13 +100,19 @@ def reveler(c, ident, aller=False):
 
 
 # ---------- Plans (le reste est dans plan.py) ----------
-def installer_plan(c, ident, fichier):
-    charger(c, ident)
+def lire_plan(fichier):
     try:
-        plan = json.loads(Path(fichier).read_text(encoding="utf-8"))
+        plan = json.loads(sys.stdin.read() if str(fichier) == "-" else Path(fichier).read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         raise Erreur(f"Plan illisible : {e}")
     verifier_plan(plan)
+    return plan
+
+
+def installer_plan(c, ident, plan):
+    """plan : un fichier, ou un plan déjà lu."""
+    charger(c, ident)
+    plan = plan if isinstance(plan, dict) else lire_plan(plan)
     ecrire_json(chemins_plan(c, ident)[0], plan)
     montrer_plan(c, ident)
     if Reglage(c.jeu).cases:   # un simple décor peut s'en passer : on prévient sans refuser
@@ -134,12 +143,17 @@ def principal():
     s.add_argument("id")
     s.add_argument("--nom", required=True)
     s.add_argument("--description", required=True)
+    s.add_argument("--plan", metavar="FICHIER", help="installe aussi son plan ; « - » : lu sur l'entrée")
+    s.add_argument("--aller", action="store_true", help="le PJ y est déjà")
+    s.add_argument("--piece", help="où il est sur le plan")
     s = sp.add_parser("illustrer")
     s.add_argument("id")
     s.add_argument("texte")
     s.add_argument("--carte", action="store_true")
     s.add_argument("--refaire", action="store_true")
-    sp.add_parser("aller").add_argument("id")
+    s = sp.add_parser("aller")
+    s.add_argument("id")
+    s.add_argument("--piece", help="où il est sur le plan")
     sp.add_parser("reveler").add_argument("id")
     s = sp.add_parser("renommer")
     s.add_argument("id")
@@ -152,12 +166,26 @@ def principal():
     a = p.parse_args()
     c = Campagne("active")
     if a.cmd == "creer":
+        if a.piece and not (a.aller and a.plan):
+            raise Erreur("--piece va avec --aller et --plan.")
+        plan = lire_plan(a.plan) if a.plan else None   # lu d'abord : une erreur ne laisse pas un lieu à moitié créé
+        if a.piece and a.piece not in {q["id"] for q in plan["pieces"]}:
+            raise Erreur(f"Pièce inconnue : {a.piece}.")
         creer(c, a.id, a.nom, a.description)
+        if plan and (avis := installer_plan(c, a.id, plan)):
+            print(avis)
+        if a.aller:
+            reveler(c, a.id, aller=True)
+            entrer(c, a.id, a.piece)
     elif a.cmd == "illustrer":
         print(illustrer(c, a.id, a.texte, a.carte, a.refaire))
         return
     elif a.cmd in ("aller", "reveler"):
         reveler(c, a.id, aller=a.cmd == "aller")
+        if a.cmd == "aller":
+            entrer(c, a.id, a.piece)
+            if not chemins_plan(c, a.id)[0].exists():
+                print(rappel_scene(c, {"lieu_id": a.id}))
     elif a.cmd == "renommer":
         renommer(c, a.id, a.nom)
     elif a.cmd == "plan":
@@ -165,6 +193,8 @@ def principal():
             print(avis)
         if a.decouvrir or a.ici:
             montrer_plan(c, a.id, a.decouvrir, a.ici)
+        elif a.fichier and c.lire().get("scenario") and lire_json(c.scenario() / "scenario.json").get("lieu_id") == a.id:
+            entrer(c, a.id)
         if not (a.fichier or a.decouvrir or a.ici):
             raise Erreur("Donner un fichier, --decouvrir ou --ici.")
     afficher(c)

@@ -11,6 +11,7 @@
           --objectif "Trouver la clef" "en cours"                  ajoute un objectif ou change son état : en cours, atteint, perdu
           --chapitre 2 "Le gué"                                     ouvre ce chapitre sur le site, ou corrige son titre
           --lieu "Le ruisseau"                                      où l'on est, si le lieu n'a pas de fiche (sinon : lieu.py aller)
+          --piece reserve                                          le PJ passe dans cette pièce du plan de la scène, qui s'affiche
           --presents tobie,anselme                                 PNJ dans la scène ; "" si le PJ est seul
           --temps 10min                                            temps écoulé (10min, 3h, 1j6h) ; inutile en combat
           --repos [8h]                                             part de ce temps passée à dormir ou se reposer (sans durée : tout)
@@ -25,6 +26,7 @@ from pathlib import Path
 
 import combat
 import memoire
+import plan
 import temps
 from commun import Campagne, Erreur, lire_json
 from fiche import noter
@@ -40,7 +42,7 @@ def sujets(texte):
     return [x.strip() for x in texte.split(",") if x.strip()]
 
 
-def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), objectifs=(), presents=None, duree=None, objets=(), etats=(), lieu=None, chapitre=None, repos=None, faveur=1):
+def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), objectifs=(), presents=None, duree=None, objets=(), etats=(), lieu=None, chapitre=None, repos=None, faveur=1, piece=None):
     """Vérifie tout avant d'écrire : une erreur ne laisse pas un tour à moitié enregistré."""
     dossier = c.scenario()
     s = lire_json(dossier / "scenario.json")
@@ -57,6 +59,12 @@ def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), object
     for nom, etat in etats:
         if not etat.strip() or not (memoire.cle_objet(nom) in noms or memoire.trouver_objet(c, nom)):
             raise Erreur(f"--etat-objet demande un état et un objet déjà décrit (--objet) : « {nom} ».")
+    if piece:
+        if lieu or not s.get("lieu_id"):
+            raise Erreur("--piece demande un lieu qui a une fiche et un plan : lieu.py aller ID --piece PIECE.")
+        pieces = [q["id"] for q in (lire_json(plan.chemins_plan(c, s["lieu_id"])[0]) or {}).get("pieces", [])]
+        if piece not in pieces:
+            raise Erreur(f"Pièce inconnue : {piece}. Pièces du plan : {', '.join(pieces) or 'aucune, le lieu n’a pas de plan'}.")
     corps = {}
     if scene:
         corps["scene"] = scene
@@ -89,6 +97,8 @@ def enregistrer(c, scene=None, journal=(), faits=(), caches=(), notes=(), object
         code, reponse = serveur.appeler("PATCH", f"/api/campagnes/{c.id}/scenarios/actif", corps)
         if code != 200:
             raise Erreur(reponse["erreur"])
+    if piece:
+        plan.entrer(c, s["lieu_id"], piece)
     alertes = temps.avancer(c, duree, repos, faveur) if duree else []
     for texte in journal:
         noter(c, dossier, texte.strip())
@@ -132,6 +142,7 @@ def principal(argv=None):
     p.add_argument("--chapitre", nargs=2, metavar=("N", "TITRE"))
     p.add_argument("--connu", action="store_true", help=argparse.SUPPRESS)   # habitude de memoire.py : --fait est déjà connu du PJ
     p.add_argument("--lieu")
+    p.add_argument("--piece")
     p.add_argument("--presents")
     p.add_argument("--temps")
     temps.options_repos(p)
@@ -140,7 +151,7 @@ def principal(argv=None):
         p.error("rien à enregistrer.")
     c = Campagne("active")
     dernier = max((f["n"] for f in memoire.lire_faits(c)), default=0)
-    for m in enregistrer(c, a.scene, a.journal, a.fait, a.fait_cache, a.note, a.objectif, a.presents, a.temps, a.objet, a.etat_objet, a.lieu, a.chapitre, a.repos, a.faveur):
+    for m in enregistrer(c, a.scene, a.journal, a.fait, a.fait_cache, a.note, a.objectif, a.presents, a.temps, a.objet, a.etat_objet, a.lieu, a.chapitre, a.repos, a.faveur, a.piece):
         print(">>", m)
     print("Enregistré.", f"Il est maintenant : {temps.presenter(c)['texte']}." if a.temps else "")
     if any(CHIFFRES.search(x) for x in (a.scene or "", *a.journal, *(t for t, _ in a.fait))):

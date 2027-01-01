@@ -19,6 +19,7 @@ import memoire  # noqa: E402
 import partie  # noqa: E402
 import plan  # noqa: E402
 import serveur  # noqa: E402
+import tour  # noqa: E402
 from commun import Erreur, ecrire_json  # noqa: E402
 
 JAUGES = {"jauge_astre": "pv", "jauges": {"pv": {"nom": "PV", "valeur": "pv.a", "max": "pv.m", "perte_bornee": True}}}
@@ -74,6 +75,41 @@ class Plan(unittest.TestCase):
         self.assertIn("combat.py plan chapelle", k.rappel_plan())
         plan.chemins_plan(self.c, "chapelle")[0].unlink()
         self.assertIn("lieu.py plan chapelle FICHIER.json", k.rappel_plan())
+
+    def scene(self):
+        return commun.lire_json(self.c.scenario() / "scenario.json")
+
+    def test_plan_de_la_scene(self):
+        """Hors combat : le lieu s'affiche avec sa première pièce, puis celles où passe le PJ, jamais les autres."""
+        self.partie()
+        self.assertIn("aller chapelle --piece", plan.rappel_scene(self.c, self.scene()))
+        plan.entrer(self.c, "chapelle")
+        self.assertIsNone(plan.rappel_scene(self.c, self.scene()))
+        vu = lambda: serveur.etat_campagne(self.c)["lieux"][0]["plan"]
+        self.assertEqual(([q["id"] for q in vu()["pieces"]], vu()["ici"]), (["nef"], "nef"))
+        tour.enregistrer(self.c, "Vala recule.", piece="ves")
+        self.assertEqual(([q["id"] for q in vu()["pieces"]], vu()["ici"]), (["nef", "ves"], "ves"))
+        plan.entrer(self.c, "chapelle")   # revenir sans rien dire : là où il était
+        self.assertEqual(vu()["ici"], "ves")
+        with self.assertRaisesRegex(Erreur, "Pièce inconnue"):
+            tour.enregistrer(self.c, "Perdue.", piece="grenier")
+        self.assertEqual(self.scene()["scene"], "Vala recule.")
+
+    def test_rappel_de_la_scene(self):
+        self.partie()
+        plan.chemins_plan(self.c, "chapelle")[0].unlink()
+        self.assertIn("lieu.py plan chapelle -", plan.rappel_scene(self.c, self.scene()))
+        self.assertTrue(any("Scène sans plan" in x for x in memoire.controler(self.c)))
+        lieu.creer(self.c, "crypte", "La crypte", "Noire.")
+        patch = lambda nom: serveur.appeler("PATCH", "/api/campagnes/une/scenarios/actif", {"lieu": nom})
+        # Un lieu connu, écrit à la main : relié. Un lieu encore secret : non, mais le MJ est prévenu.
+        patch("chapelle")
+        self.assertEqual((self.scene()["lieu"], self.scene()["lieu_id"]), ("La chapelle", "chapelle"))
+        patch("crypte")
+        self.assertNotIn("lieu_id", self.scene())
+        self.assertIn("lieu.py aller crypte", plan.rappel_scene(self.c, self.scene()))
+        patch("Sur la route")
+        self.assertIn("pas de fiche", plan.rappel_scene(self.c, self.scene()))
 
     def test_sol(self):
         self.partie(chapelle={**CHAPELLE, "pieces": [{**CHAPELLE["pieces"][0], "sol": "parquet"}, *CHAPELLE["pieces"][1:]]})
