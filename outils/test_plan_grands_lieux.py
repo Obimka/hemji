@@ -1,4 +1,6 @@
-"""Grands lieux bâtis par l'outil, étages reliés, villes par quartiers, et ce que le MJ relit du plan."""
+"""Grands lieux bâtis par l'outil, étages reliés, villes par quartiers, et ce que le MJ relit du plan.
+
+À charger après test_partie.py, qui choisit les dossiers temporaires avant d'importer les outils : d'où le nom du fichier."""
 import random
 import re
 import unicodedata
