@@ -64,7 +64,7 @@ class Plan(unittest.TestCase):
             nu = "".join(c for c in unicodedata.normalize("NFD", mot.lower()) if not unicodedata.combining(c))
             return min(((m.search(nu).start(), i, f) for i, (m, f) in enumerate(dessins) if m.search(nu)), default=(0, 0, None))[2]
         noms = lieu.__doc__.split("« texte » :")[1].split(". Les autres")[0].replace("\n", " ").split(",")
-        self.assertGreater(len(noms), 110)
+        self.assertGreater(len(noms), 160)
         self.assertEqual([m.strip() for m in noms if not dessin(m.strip())], [])
         self.assertEqual([dessin(m) for m in ("Camion", "Camionnette", "Table basse", "Terminal", "Bar", "Comptoir grillagé", "Pot de fleurs")],
                          ["camion", "voiture", "table", "console", "comptoir", "comptoir", "plante"])
@@ -129,6 +129,19 @@ class Plan(unittest.TestCase):
         self.assertEqual([b for b in plan.BORDS if b != "mur" and f'"{b}"' not in js], [])
         sols = js[js.index("sols: {"):js.index("const style")]
         self.assertEqual([s for s in plan.SOLS if f"{s}: [" not in sols], [])
+
+    def test_formes(self):
+        """Une proue perd les cases de ses angles, des deux côtés (site et outils) ; les autres formes gardent toutes les leurs."""
+        piece = lambda forme: {"pieces": [{"id": "a", "x": 0, "y": 0, "l": 8, "h": 6, "forme": forme}]}
+        cases = {f: plan.Grille(piece(f)).sol for f in plan.FORMES}
+        self.assertEqual([len(cases[f]) for f in ("irreguliere", "pans")], [48, 48])
+        self.assertTrue((0, 0) in cases["proue-est"] and (7, 0) not in cases["proue-est"] and (7, 3) in cases["proue-est"])
+        self.assertTrue((7, 0) in cases["proue-ouest"] and (0, 0) not in cases["proue-ouest"])
+        self.assertTrue((0, 5) in cases["proue-nord"] and (0, 0) not in cases["proue-nord"] and (0, 5) not in cases["proue-sud"])
+        with self.assertRaisesRegex(Erreur, "Forme inconnue"):
+            plan.verifier_plan(piece("étoile"))
+        js = (RACINE / "site/plan.js").read_text(encoding="utf-8")
+        self.assertEqual([f for f in plan.FORMES if f'"{f}"' not in js and f.split("-")[-1] + ":" not in js], [])
 
     def test_cote_ouvert(self):
         """Deux zones ouvertes l'une sur l'autre : on y passe partout, on s'y voit, et rien d'autre ne se découvre."""

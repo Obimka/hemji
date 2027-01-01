@@ -56,7 +56,7 @@ const DecorPlan = (() => {
 
   /* L'état du lieu, en mots simples (« abandonné, nuit ») : il change les sols, les meubles et la lumière, jamais les cases. */
   const AMBIANCES = [["abandon", /abandon|ruine|delabr|desaffect|poussier/], ["luxe", /lux|riche|noble|palais/], ["inonde", /inond|submerg/], ["neige", /neig|glac|givr/],
-    ["nuit", /nuit|sombre|obscur|noir/], ["pluie", /plui|humide|orage/], ["brule", /brul|incendi|calcin/], ["sang", /sang|massacre|carnage/], ["brume", /brum|brouillard|fumee?\b|fume\b|vapeur/]];
+    ["nuit", /nuit|sombre|obscur|noir/], ["pluie", /plui|humide|orage/], ["brule", /brul|incendi|calcin/], ["sang", /sang|massacre|carnage/], ["espace", /\bespace\b|\borbit|interstellaire/], ["mer", /\ben mer\b|haute mer|grand large|sous-?marin|\bocean/], ["brume", /brum|brouillard|fumee?\b|fume\b|vapeur/]];
   const lireAmbiance = texte => { const nu = sansAccent([texte || ""].flat().join(" ")); return new Set(AMBIANCES.filter(([, mots]) => mots.test(nu)).map(([nom]) => nom)); };
 
   /* Grain des sols : un seul carré de bruit sans raccord, calculé une fois en pixels. Bien plus léger à zoomer qu'un filtre SVG. */
@@ -217,7 +217,7 @@ const DecorPlan = (() => {
     [/poubelle|corbeille/, "r", "C 50 50 34 p;c 50 50 26 k;L 32 44 66 56 P 2;L 40 62 58 36 B 2"],
     [/\begouts?\b|plaque de rue|regard de/, "rp", "c 50 50 36 k;c 50 50 29 p;L 30 40 70 40 k 3;L 24 50 76 50 k 3;L 30 60 70 60 k 3"],
     [/barriere|cloture|grillage|palissade|rambarde|balustrade|parapet|glissiere|garde-corps|barbele/, "", "R 2 42 96 16 B 1;r 6 28 6 44 b 1;r 28 28 6 44 b 1;r 50 28 6 44 b 1;r 72 28 6 44 b 1;r 90 28 6 44 b 1"],
-    [/panneau|pancarte|enseigne/, "r", "R 45 44 10 48 b;R 10 16 80 34 B 3;L 20 28 76 28 k 2;L 20 38 60 38 k 2"],
+    [/panneaux?\b(?! (solaire|photovolta|de (controle|soute)))|pancarte|enseigne/, "r", "R 45 44 10 48 b;R 10 16 80 34 B 3;L 20 28 76 28 k 2;L 20 38 60 38 k 2"],
     [/abribus|arret de|\babri\b/, "h", "R 4 10 92 80 e 3;r 4 10 92 14 k 1;r 16 62 68 16 b 2;L 50 24 50 90 P 1.5"],
     [/\betals?\b|\bstands?\b|kiosque|echoppe|marchand|buvette/, "h", "R 3 6 94 88 w 3;r 3 6 13 88 t;r 30 6 13 88 t;r 57 6 13 88 t;r 84 6 13 88 t"],
     [/boites? aux lettres|\bbornes?\b|parcmetre|horodateur|bouche d'incendie|pompe a essence/, "r", "C 50 50 24 r;c 50 50 15 m;c 50 50 6 k"],
@@ -227,7 +227,7 @@ const DecorPlan = (() => {
     [/\bgrues?\b/, "h", "R 3 40 94 20 y 1;L 38 42 46 58 k 2;L 46 58 54 42 k 2;L 54 42 62 58 k 2;L 62 58 70 42 k 2;L 70 42 78 58 k 2;R 12 22 26 56 o 4;C 25 50 12 m"],
     [/tracteur|pelleteuse|bulldozer|chantier|\bengins?\b|moissonneuse/, "h", "R 4 6 34 24 k 5;R 4 70 34 24 k 5;R 66 14 22 16 k 4;R 66 70 22 16 k 4;R 18 28 76 44 y 4;r 26 34 26 32 e 3"],
     [/\bmurs?\b|murets?|cloison|\bpan de/, "h", "R 0 14 100 72 p 1;r 3 22 94 56 P 1;L 33 22 33 50 k 1.5;L 66 22 66 50 k 1.5;L 18 50 18 78 k 1.5;L 50 50 50 78 k 1.5;L 82 50 82 78 k 1.5;L 3 50 97 50 k 1.5"],
-    [/piscine|\bcuves?\b|bac a/, "", "R 2 2 96 96 P 6;r 6 9 88 82 e 4;L 20 40 40 40 w 2;L 50 62 74 62 w 2;L 30 74 44 74 w 2;L 89 30 97 30 m 3;L 89 42 97 42 m 3"],
+    [/piscine|\bcuves?\b(?! (medicale|de (soin|clonage|stase)))|bac a/, "", "R 2 2 96 96 P 6;r 6 9 88 82 e 4;L 20 40 40 40 w 2;L 50 62 74 62 w 2;L 30 74 44 74 w 2;L 89 30 97 30 m 3;L 89 42 97 42 m 3"],
     // Nature
     [/cactus/, "rh", "C 50 50 24 f;c 50 50 14 F;o 24 42 10 14 f;o 78 56 10 14 f"],
     [/roseau|hautes herbes|\bjoncs?\b|\bble\b|\bmais\b|algue/, "r", "L 20 84 12 22 f 5;L 34 88 30 12 F 5;L 48 86 52 18 f 5;L 62 88 70 14 F 5;L 78 84 88 26 f 5;L 40 88 20 34 F 4;L 58 88 82 40 f 4"],
@@ -273,7 +273,69 @@ const DecorPlan = (() => {
     [/\bmats?\b|\bvergues?\b/, "h", "R 2 45 96 10 b 2;C 50 50 24 b;c 50 50 14 B"],
     [/cordage|\bcordes?\b|\bfilets?\b/, "r", "C 50 50 36 B;c 50 50 28 B;c 50 50 20 B;c 50 50 11 b"],
     [/gouvernail|\bbarre a roue/, "r", "L 50 8 50 92 b 5;L 14 29 86 71 b 5;L 14 71 86 29 b 5;C 50 50 28 b;c 50 50 20 B;c 50 50 7 m"],
-    [/\bancres?\b/, "r", "L 50 20 50 86 m 7;L 30 32 70 32 m 6;L 20 60 50 86 m 6;L 80 60 50 86 m 6;c 50 13 8 m"]
+    [/\bancres?\b/, "r", "L 50 20 50 86 m 7;L 30 32 70 32 m 6;L 20 60 50 86 m 6;L 80 60 50 86 m 6;c 50 13 8 m"],
+    // Grotte, mine
+    [/stalagmite|stalactite|concretion/, "rh", "O 50 52 32 28 p;o 46 47 21 18 P;c 42 42 8 w;O 79 76 13 11 p;c 77 73 5 P;O 20 24 11 10 p;c 18 22 4 P"],
+    [/\btoiles?\b(?! (de tente|cir))|\bcocons?\b/, "rp", "L 50 50 50 4 w 1.5;L 50 50 90 22 w 1.5;L 50 50 94 62 w 1.5;L 50 50 62 95 w 1.5;L 50 50 18 88 w 1.5;L 50 50 6 44 w 1.5;L 50 50 22 12 w 1.5;L 50 20 75 34 w 1;L 75 34 77 56 w 1;L 77 56 57 77 w 1;L 57 77 31 73 w 1;L 31 73 24 47 w 1;L 24 47 33 27 w 1;L 33 27 50 20 w 1;L 50 35 62 42 w 1;L 62 42 63 54 w 1;L 63 54 53 63 w 1;L 53 63 40 61 w 1;L 40 61 37 48 w 1;L 37 48 50 35 w 1"],
+    [/pioche|\bpelles?\b|\boutils?\b|marteau|\bhaches?\b/, "rp", "L 24 84 66 26 b 7;P p 46 12 72 20 90 44 84 48 66 32 46 20;L 74 84 40 40 B 5;P m 30 44 46 28 32 18 20 30"],
+    [/\bfilons?\b|minerai|gisement|\bveines?\b/, "r", "P p 10 60 18 26 44 10 78 18 92 48 80 84 42 92;P y 28 34 42 28 48 42 36 50;P y 58 52 74 46 78 62 62 70;c 40 72 6 y;c 64 30 5 y"],
+    [/\betais?\b|etaiement|\bpoutres?\b|boisage|\bmadriers?\b/, "h", "R 2 38 96 24 b 2;L 8 46 92 46 k 1.2;L 14 54 86 54 k 1.2;R 2 28 10 44 b 1;R 88 28 10 44 b 1"],
+    [/wagonnets?|berlines?\b|draisine/, "", "R 10 2 14 12 k 2;R 76 2 14 12 k 2;R 10 86 14 12 k 2;R 76 86 14 12 k 2;R 4 12 92 76 m 5;r 12 22 76 56 k 4;C 34 42 13 p;C 58 56 14 p;C 72 38 10 P;c 48 34 7 y"],
+    // Château, donjon
+    [/cheminees?\b/, "#ff9a3c:4.5", "R 2 6 96 88 p 3;r 9 12 82 18 P 2;r 18 34 64 54 k 3;r 26 66 48 10 b 3;P o 32 70 40 44 48 60 54 40 64 62 70 70;p y 42 70 48 54 54 58 60 70"],
+    [/\bherses?\b/, "h", "R 0 34 100 32 k 2;L 2 44 98 44 m 3;L 2 56 98 56 m 3;c 8 50 5 m;c 22 50 5 m;c 36 50 5 m;c 50 50 5 m;c 64 50 5 m;c 78 50 5 m;c 92 50 5 m"],
+    [/barreaux|\bgrilles?\b/, "h", "R 0 42 100 16 k 1;c 6 50 5 m;c 17 50 5 m;c 28 50 5 m;c 39 50 5 m;c 50 50 5 m;c 61 50 5 m;c 72 50 5 m;c 83 50 5 m;c 94 50 5 m"],
+    [/\bleviers?\b|manivelle|\bvannes?\b|cabestan/, "r", "R 24 24 52 52 p 5;r 32 32 36 36 P 3;L 50 50 76 18 m 7;c 76 18 8 r;c 50 50 7 k"],
+    [/armures?\b|mannequin|scaphandre|combinaison/, "rh", "R 16 38 16 36 m 7;R 68 38 16 36 m 7;R 28 32 44 42 m 9;L 50 36 50 70 k 1.5;C 50 30 16 P;r 41 26 18 6 k 2"],
+    [/tapisserie|banniere|etendard|drapeau|oriflamme/, "h", "R 2 30 96 8 b 2;R 6 36 88 32 t 1;r 12 42 76 4 y;r 12 58 76 4 y;P y 50 44 57 52 50 60 43 52"],
+    // Ruines, lieux sacrés
+    [/\bruines?\b|vestiges?\b|\bpans? ecroules?/, "h", "P p 2 22 40 16 46 34 30 44 34 84 6 90;P P 8 28 34 24 38 32 24 38 27 76 11 82;P p 60 62 92 54 96 86 66 92;C 52 56 8 P;C 72 34 9 p;c 84 24 5 P;c 50 78 5 P"],
+    [/\bcroix\b|calvaire|crucifix|stele|pierre tombale/, "rh", "R 24 64 52 24 p 3;R 42 8 16 70 P 2;R 20 24 60 16 P 2"],
+    [/mausolee|caveau|chapelle|tombeau/, "h", "R 2 2 96 96 p 2;r 10 10 80 80 P 1;L 10 10 90 90 p 2;L 90 10 10 90 p 2;r 36 36 28 28 p 2;L 50 40 50 60 k 3;L 43 47 57 47 k 3"],
+    [/menhir|dolmen|megalithe|pierres? (levee|dressee)|monolithe/, "rh", "P p 22 72 16 40 34 14 62 12 82 36 80 70 58 86;p P 30 62 27 40 40 24 58 22 68 38 62 60;L 40 34 54 42 k 1.5;L 54 42 46 54 k 1.5"],
+    [/obelisque|\bfleches?\b de pierre|cadran/, "rh", "R 14 14 72 72 p 2;R 26 26 48 48 P 1;L 26 26 74 74 k 1.5;L 74 26 26 74 k 1.5;c 50 50 7 y"],
+    // Village, ferme, atelier
+    [/\bfoin\b|\bpaille\b|\bmeules?\b|fourrage/, "r", "O 50 52 42 36 y;L 20 46 40 34 o 2;L 34 62 58 54 o 2;L 50 36 72 44 o 2;L 62 70 80 58 o 2;L 26 70 44 76 o 2;L 46 24 60 30 o 2"],
+    [/mangeoire|abreuvoir|\bauges?\b/, "", "R 2 20 96 60 b 3;r 9 32 82 36 k 2;r 11 34 78 32 e 2;L 30 44 46 44 w 2;L 60 56 74 56 w 2"],
+    [/\benclos\b|\bcorral\b|poulailler|\bchenil\b/, "", "R 2 2 96 6 b 1;R 2 92 96 6 b 1;R 2 2 6 96 b 1;R 92 2 6 96 b 1;o 34 40 12 8 w;c 47 38 5 k;o 62 66 12 8 w;c 75 64 5 k"],
+    [/roulotte|caravane|camping-car|mobil-home/, "h", "R 10 2 16 12 k 3;R 74 2 16 12 k 3;R 10 86 16 12 k 3;R 74 86 16 12 k 3;R 3 10 92 80 t 8;r 9 20 80 60 B 4;L 9 50 89 50 t 3;r 30 30 16 12 e 2;r 60 58 16 12 e 2;L 95 50 100 50 k 4"],
+    [/moulins?\b|eolienne/, "h", "C 50 50 26 P;c 50 50 17 p;P w 47 50 42 4 56 4 53 50;P w 50 47 96 42 96 56 50 53;P w 53 50 58 96 44 96 47 50;P w 50 53 4 58 4 44 50 47;c 50 50 6 b"],
+    [/\bvignes?\b|treille|verger|champ de|houblon/, "", "L 2 18 98 18 b 2;L 2 50 98 50 b 2;L 2 82 98 82 b 2;o 12 18 9 10 f;o 34 18 9 10 F;o 56 18 9 10 f;o 78 18 9 10 F;o 20 50 9 10 F;o 44 50 9 10 f;o 68 50 9 10 F;o 88 50 9 10 f;o 12 82 9 10 f;o 34 82 9 10 F;o 56 82 9 10 f;o 78 82 9 10 F;c 30 22 3 t;c 62 54 3 t;c 48 86 3 t"],
+    [/\bpresses?\b|pressoir|\bbarattes?\b/, "r", "R 8 8 84 84 b 4;C 50 50 34 B;c 50 50 24 b;L 14 50 86 50 m 5;c 50 50 8 m"],
+    [/\bruches?\b/, "r", "C 50 50 34 y;c 50 50 25 o;c 50 50 16 y;c 50 50 7 k;c 80 24 3 k;c 18 70 3 k"],
+    [/metier a tisser|rouet|machine a coudre/, "", "R 4 8 92 14 b 2;R 4 78 92 14 b 2;r 14 22 72 56 w;L 24 22 24 78 t 2;L 36 22 36 78 t 2;L 48 22 48 78 t 2;L 60 22 60 78 t 2;L 72 22 72 78 t 2;R 8 46 84 8 B 1"],
+    // Usine, centrale
+    [/\btuyau|canalisation|\bconduits?\b|pipeline|gaine/, "", "R 0 20 100 24 m 4;R 0 56 100 24 p 4;R 18 15 8 34 k 1;R 72 15 8 34 k 1;R 42 51 8 34 k 1;L 2 27 98 27 w 1.5;L 2 63 98 63 w 1.5"],
+    [/turbines?\b|ventilat|\bhelices?\b|alternateur|dynamo/, "", "R 4 4 92 92 p 5;C 50 50 42 k;P m 50 50 44 12 62 14;P m 50 50 86 38 84 58;P m 50 50 62 86 42 88;P m 50 50 14 64 14 44;c 50 50 10 y"],
+    [/pylone|ligne a haute|\bderrick\b/, "h", "R 6 6 14 14 k 1;R 80 6 14 14 k 1;R 6 80 14 14 k 1;R 80 80 14 14 k 1;L 13 13 87 87 m 4;L 87 13 13 87 m 4;L 13 13 87 13 m 3;L 13 87 87 87 m 3;L 13 13 13 87 m 3;L 87 13 87 87 m 3;c 50 50 8 r"],
+    [/echafaud(?!s?$)|coffrage/, "h", "R 2 8 96 84 B 1;L 2 28 98 28 b 1.5;L 2 50 98 50 b 1.5;L 2 72 98 72 b 1.5;L 4 10 96 90 m 2.5;L 96 10 4 90 m 2.5;c 5 10 4 m;c 95 10 4 m;c 5 90 4 m;c 95 90 4 m"],
+    [/panneaux? solaires?|photovolta/, "", "R 2 8 96 84 P 2;r 6 13 88 74 e 1;L 28 13 28 87 w 1.5;L 50 13 50 87 w 1.5;L 72 13 72 87 w 1.5;L 6 38 94 38 w 1.5;L 6 62 94 62 w 1.5"],
+    // Spectacle, foire, sport, école
+    [/gradins?\b|tribunes?\b|\bestrades? de/, "", "R 2 4 96 92 p 1;r 2 4 96 18 P;r 2 27 96 18 P;r 2 50 96 18 P;r 2 73 96 18 P;c 20 14 5 t;c 46 14 5 b;c 74 14 5 f;c 30 37 5 r;c 62 37 5 t;c 16 60 5 f;c 84 60 5 b;c 52 83 5 t"],
+    [/chapiteau|\bcirque\b|pavillon|\byourte/, "h", "C 50 50 48 w;P r 50 50 50 2 84 16;P r 50 50 98 50 84 84;P r 50 50 50 98 16 84;P r 50 50 2 50 16 16;c 50 50 7 y"],
+    [/manege|carrousel de chevaux|grande roue/, "h#ffd28a:3", "C 50 50 48 t;c 50 50 41 B;c 50 20 7 w;c 76 35 7 y;c 76 65 7 w;c 50 80 7 y;c 24 65 7 w;c 24 35 7 y;C 50 50 15 r;c 50 50 6 y"],
+    [/haltere|musculation|punching|\bagres\b/, "", "R 20 30 60 40 k 4;L 4 50 96 50 m 4;R 6 22 8 56 k 2;R 86 22 8 56 k 2;r 30 38 40 24 r 3"],
+    [/tableau noir|tableau blanc|\btableaux?\b/, "", "R 2 38 96 24 b 2;r 6 43 88 14 f 1;L 14 50 34 50 w 2;L 42 50 60 50 w 2"],
+    [/caddies?\b|chariot de courses/, "r", "R 20 24 60 52 m 4;r 27 31 46 38 p 2;L 27 44 73 44 m 2;L 27 56 73 56 m 2;L 42 31 42 69 m 2;L 58 31 58 69 m 2;L 20 84 80 84 r 5"],
+    // Plage, fonds marins
+    [/\bepaves?\b|carcasse/, "", "P b 4 50 22 20 56 14 52 32 62 40 50 60 58 84 24 80;p k 14 50 26 30 48 26 44 40 50 50 42 62 46 72 28 70;L 28 30 30 70 B 3;L 40 28 42 70 B 3;P b 70 30 94 44 88 62 72 66 78 50;L 62 78 84 86 B 4"],
+    [/corail|coraux|anemone/, "r", "L 50 88 50 30 r 7;L 50 62 24 34 r 6;L 50 54 76 24 o 6;L 36 46 30 18 r 5;L 64 40 84 48 o 5;c 50 28 6 r;c 24 32 5 o;c 77 22 5 r;c 30 17 4 o;c 85 48 4 r"],
+    [/coquillage|etoiles? de mer|\bcrabes?\b/, "rp", "P o 50 14 58 40 86 40 64 56 72 84 50 66 28 84 36 56 14 40 42 40;c 50 52 5 y"],
+    [/parasol/, "rh", "C 50 50 44 w;P r 50 50 50 6 82 20;P r 50 50 94 50 82 80;P r 50 50 50 94 18 80;P r 50 50 6 50 18 20;c 50 50 4 k"],
+    [/transats?\b|chaise longue|serviettes?\b|hamac/, "", "R 4 18 92 64 B 4;r 8 24 84 52 w 2;r 8 24 84 10 r;r 8 46 84 10 r;r 8 66 84 10 r;r 72 24 20 52 P 3"],
+    [/igloo/, "h", "C 46 50 44 w;c 46 50 34 P;c 46 50 24 w;c 46 50 12 P;R 78 34 20 32 w 4;r 88 42 10 16 k 1"],
+    // Intérieurs de vaisseau et de véhicule
+    [/poste de (pilotage|commande|tir|navigation)|cockpit|\bpasserelle de commandement|\btimonerie/, "#6fd0ff:3", "P p 2 20 22 4 78 4 98 20 98 62 80 62 72 34 28 34 20 62 2 62;p e 10 24 26 11 46 11 46 26 26 26 14 40;p e 90 24 74 11 54 11 54 26 74 26 86 40;c 8 50 3 r;c 14 55 3 y;c 92 50 3 F;c 86 55 3 o;R 36 56 28 34 k 8;r 41 60 18 22 t 5"],
+    [/\bsieges?\b|strapontin|fauteuil de (pilote|commandement)/, "r", "R 22 14 56 72 p 10;r 29 28 42 50 t 7;r 30 17 40 12 k 5;r 15 36 9 34 k 3;r 76 36 9 34 k 3;L 36 32 50 56 k 2;L 64 32 50 56 k 2"],
+    [/hublots?\b|baies? vitrees?|verriere|\bfenetres?\b|vitrail|\bvitres?\b|pare-brise|vitrine/, "#bfe6ff:1.6", "R 2 36 96 28 m 6;r 7 42 86 16 e 4;L 20 55 28 44 w 2;L 27 55 35 44 w 2;L 50 42 50 58 m 2"],
+    [/(coeur|noyau) (d|de|du)\b|reacteur a fusion|hyperpropuls|hyperdrive|propulseur|\bwarp\b/, "h#6fe0ff:4.5", "R 4 4 92 92 p 12;C 50 50 40 k;c 50 50 32 e;c 50 50 20 w;L 50 4 50 20 m 6;L 50 80 50 96 m 6;L 4 50 20 50 m 6;L 80 50 96 50 m 6;c 50 50 10 e"],
+    [/cuve (medicale|de (soin|clonage|stase))|stase|clonage|\bbacta\b/, "rh#7fe0b0:2.4", "C 50 50 42 m;c 50 50 34 F;o 50 52 11 20 B;c 50 30 8 B;c 32 40 3 w;c 66 62 3 w;c 62 34 2.5 w"],
+    [/hydropon|\bserres?\b|potager de bord/, "#d58bff:2.2", "R 2 8 96 84 P 4;r 7 16 86 28 e 2;r 7 56 86 28 e 2;o 18 30 8 9 f;o 36 30 8 9 F;o 54 30 8 9 f;o 72 30 8 9 F;o 18 70 8 9 F;o 36 70 8 9 f;o 54 70 8 9 F;o 72 70 8 9 f;c 86 30 3 r;c 86 70 3 r"],
+    [/tableau electrique|disjoncteur|\bfusibles?\b|armoire electrique|panneau de controle|\bcables?\b/, "#ffe07a:1.4", "R 8 20 84 60 p 3;r 14 27 72 46 k 2;c 24 38 4 r;c 36 38 4 F;c 48 38 4 y;L 22 54 40 64 r 3;L 40 64 58 52 y 3;L 58 52 78 62 e 3;r 60 33 20 9 e 1"],
+    [/filet a cargaison|arrimage|\bfret\b|cargaison/, "h", "R 6 8 42 40 b 2;R 52 8 42 40 B 2;R 6 52 42 40 m 2;R 52 52 42 40 b 2;L 2 2 98 98 y 2;L 98 2 2 98 y 2;L 50 2 50 98 y 2;L 2 50 98 50 y 2"],
+    [/ecoutille|\btrappe de|panneau de soute/, "", "R 6 6 88 88 m 16;c 50 50 34 p;c 50 50 26 m;L 32 50 68 50 k 5;L 50 32 50 68 k 5;c 50 50 7 r"],
+    [/extincteur|bonbonne|bouteilles? (de|d')/, "r", "C 50 50 26 r;c 50 50 17 o;c 50 50 7 k;L 50 50 74 30 k 4"],
+    [/chasseurs?\b|\bspeeder|aeronef|\bmotojet/, "h#6fd0ff:2", "P P 98 50 60 38 46 38 30 10 16 10 24 38 8 42 8 58 24 62 16 90 30 90 46 62 60 62;o 62 50 13 7 e;r 4 43 8 14 o 2;L 24 50 46 50 k 1.5"]
   ];
   function composer(o, formes) {
     const { S, w, h, R, C, O, T } = o, c = x => S[TEINTES[x]] || TEINTES[x] || S.pierre, m = Math.min(w, h) / 100;
@@ -594,7 +656,7 @@ const DecorPlan = (() => {
   }
 
   /** Usure, flaques, neige, tapis… d'une pièce : tout est posé à plat sur le sol, sous les meubles. */
-  function parure(q, genre, S, X, Y, e, u, etat, entrees) {
+  function parure(q, genre, S, X, Y, e, u, etat, entrees, forme) {
     const r = graine(q.id, q.x, q.y, q.l, q.h), x0 = X(q.x), y0 = Y(q.y), l = q.l * e, h = q.h * e, aire = l * h / u / u, c = S.sols[genre], sortie = [];
     const dehors = NATURE.has(genre), nu = ["eau", "glace", "lave", "vide", "abime", "neige"].includes(genre), ici = () => [x0 + r() * l, y0 + r() * h], nb = k => Math.min(60, Math.round(aire * k + r()));
     // Le long d'un mur, là où s'accumulent débris, neige et mousse.
@@ -619,7 +681,7 @@ const DecorPlan = (() => {
     if (genre === "herbe" || genre === "foret" || genre === "marais") for (const [teinte, k] of [[meler(S.feuille, S.encre, .25), .55], [S.feuille_claire, .5]])
       mettre(semer(nb(k) * 2, ici, (x, y) => [-.1, -.03, .04, .11].map(v => `M${n(x + v * u)} ${n(y)}q${n(v * u * .3)} ${n(-u * .1)} ${n(v * u)} ${n(-u * (.14 + r() * .1))}`).join("")), { ...trait, stroke: teinte, "stroke-width": n(u * .035), opacity: .75 });
     if (genre === "eau" && (q.bord || "rive") === "rive") for (const [large, opacity] of [[1.6, .1], [.9, .14], [.4, .2]])
-      sortie.push(trace(q.rond ? "ellipse" : "rect", { ...(q.rond ? { cx: x0 + l / 2, cy: y0 + h / 2, rx: l / 2, ry: h / 2 } : { x: x0, y: y0, width: l, height: h }), fill: "none", stroke: "#fff", "stroke-width": n(large * u), opacity }));
+      sortie.push(forme(q, { fill: "none", stroke: "#fff", "stroke-width": n(large * u), opacity }));
     if (etat.has("luxe") && !DEHORS.has(genre) && !["moquette", "metal", "grille"].includes(genre) && Math.min(l, h) > (genre === "dalles" ? 6 : 3.4) * u) {
       const m = u * 1.1, d = (k, a) => trace(q.rond ? "ellipse" : "rect", q.rond ? { cx: x0 + l / 2, cy: y0 + h / 2, rx: l / 2 - m - k, ry: h / 2 - m - k, ...a } : { x: x0 + m + k, y: y0 + m + k, width: l - 2 * (m + k), height: h - 2 * (m + k), rx: 3, ...a });
       sortie.push(d(0, { fill: S.tissu, stroke: S.encre, "stroke-width": 2 }), d(u * .12, { fill: "none", stroke: S.metal, "stroke-width": n(u * .05) }), d(u * .3, { fill: meler(S.tissu, S.encre, .25), stroke: S.metal, "stroke-width": n(u * .03), "stroke-dasharray": `${n(u * .1)} ${n(u * .1)}` }));
@@ -680,15 +742,56 @@ const DecorPlan = (() => {
 
   /** Décor d'un plan. `occupes` : rectangles [x, y, l, h] à l'écran que les noms évitent. */
   function decor(p, jeu, { X, Y, e, cases, occupes = [] }) {
-    const id = `plan${++numero}`, S = { ...style(jeu), volume: `url(#plan${numero}-volume)` }, etat = lireAmbiance(p.ambiance), etatDe = q => q.ambiance ? lireAmbiance(q.ambiance) : etat, u = cases ? e : Math.min(90, Math.max(45, e)), r = hasard(), bordure = q => q.bord || BORDS[sol(q)] || (RUE.test(sansAccent(q.nom || "")) ? "ouvert" : "mur"), naturel = q => bordure(q) !== "mur", plein = q => DEHORS.has(sol(q));
+    const id = `plan${++numero}`, S = { ...style(jeu), volume: `url(#plan${numero}-volume)` }, etat = lireAmbiance(p.ambiance), autour = etat.has("espace") ? "vide" : etat.has("mer") ? "eau" : null, etatDe = q => q.ambiance ? lireAmbiance(q.ambiance) : etat, u = cases ? e : Math.min(90, Math.max(45, e)), r = hasard(), bordure = q => q.bord || BORDS[sol(q)] || (RUE.test(sansAccent(q.nom || "")) ? "ouvert" : "mur"), naturel = q => bordure(q) !== "mur", plein = q => DEHORS.has(sol(q));
+    if (autour) S.papier = S.sols[autour][0];   // le vaisseau flotte dans le vide, le navire sur l'eau
     const largeur = Math.max(...p.pieces.map(q => X(q.x + q.l))), hauteur = Math.max(...p.pieces.map(q => Y(q.y + q.h))), marge = Math.max(24, u * (p.pieces.some(q => (q.bord || BORDS[q.sol]) === "arbres") ? 1.4 : .75));
-    const forme = (q, a) => q.rond
+    const sol = q => S.sols[q.sol] ? q.sol : S.sols[S.sol] ? S.sol : "dalles", mur = Math.min(18, Math.max(7, u * .2)), genres = [...new Set([...p.pieces.map(sol), ...(autour ? [autour] : [])])];
+    const touche = (d, m) => Math.abs(d.x - Math.max(m.x, Math.min(m.x + m.l, d.x))) + Math.abs(d.y - Math.max(m.y, Math.min(m.y + m.h, d.y))) < .01;
+    /* Une pièce qui n'est pas un rectangle (« forme ») : ses sommets à l'écran. */
+    const ligneBrisee = (q, lisse) => {
+      const x = X(q.x), y = Y(q.y), l = q.l * e, h = q.h * e, coins = [[0, 0], [l, 0], [l, h], [0, h]].map(([a, b]) => [x + a, y + b]), [, sens] = (q.forme || "").split("-");
+      if (sens) {   // une proue : la moitié avant se resserre. Même tracé que dedans(), dans plan.py.
+        const tourne = { est: (a, b) => [a, b], ouest: (a, b) => [1 - a, 1 - b], sud: (a, b) => [1 - b, a], nord: (a, b) => [b, 1 - a] }[sens];
+        return [[0, 0], [.5, 0], [1, .3], [1, .7], [.5, 1], [0, 1]].map(([a, b]) => { const [c, d] = tourne(a, b); return [x + c * l, y + d * h]; });
+      }
+      const libre = (a, b, k) => !p.portes.some(d => d.ouvert ? (d.sens === "v" ? Math.abs(a - X(d.x)) : Math.abs(b - Y(d.y))) < 2 && (d.sens === "v" ? Math.abs(b - Y(d.y)) : Math.abs(a - X(d.x))) < d.long * e / 2 + 2 : Math.hypot(X(d.x) - a, Y(d.y) - b) < k * u);
+      const voisins = (a, b) => p.pieces.filter(m => m !== q && a > X(m.x) - 2 && a < X(m.x + m.l) + 2 && b > Y(m.y) - 2 && b < Y(m.y + m.h) + 2);
+      if (q.forme === "pans") return coins.flatMap(([a, b], i) => {
+        const k = Math.min(u, l / 3, h / 3), [sx, sy] = [[1, 1], [-1, 1], [-1, -1], [1, -1]][i], bouts = [[a, b + sy * k], [a + sx * k, b]];
+        return libre(a, b, 1.7) && !ouvertes.some(d => touche(d, q)) ? i % 2 ? bouts.reverse() : bouts : [[a, b]];
+      });
+      const pts = [];   // roche, rivage : chaque point du bord s'écarte un peu, pareil des deux côtés d'une paroi commune
+      coins.forEach(([a, b], i) => {
+        const [c, d] = coins[(i + 1) % 4], vertical = a === c, debut = vertical ? b : a, fin = vertical ? d : c, signe = Math.sign(fin - debut), dehors = [[0, -1], [1, 0], [0, 1], [-1, 0]][i];
+        const rentre = libre(a, b, 1.3) && !voisins(a, b).length ? u * .42 : 0;
+        pts.push([a + (i === 0 || i === 3 ? 1 : -1) * rentre, b + (i < 2 ? 1 : -1) * rentre]);
+        const pas = u * .8, rangs = [];
+        for (let k = Math.ceil(Math.min(debut, fin) / pas); k * pas < Math.max(debut, fin); k++) if (Math.abs(k * pas - debut) > u * .6 && Math.abs(k * pas - fin) > u * .6) rangs.push(k);
+        for (const k of signe > 0 ? rangs : rangs.reverse()) {
+          const [mx, my] = vertical ? [a, k * pas] : [k * pas, b], fixe = !libre(mx, my, 1.1) || voisins(mx, my).some(m => m.forme !== "irreguliere");
+          const ecart = fixe ? 0 : (graine("paroi", vertical, Math.round(vertical ? a : b), k)() - .5) * u * (voisins(mx, my).length ? .5 : .85);
+          pts.push([mx + (vertical ? ecart : 0), my + (vertical ? 0 : ecart)]);
+        }
+      });
+      return pts;
+    };
+    const ouvertes = p.portes.filter(d => d.ouvert), sommets = new Map(p.pieces.filter(q => q.forme && !q.rond).map(q => [q.id, ligneBrisee(q)]));
+    const traceDe = q => {
+      const s = sommets.get(q.id);
+      if (q.forme !== "irreguliere") return `M${s.map(c => c.map(n).join(" ")).join("L")}Z`;
+      const m = i => { const a = s[i % s.length], b = s[(i + 1) % s.length]; return `${n((a[0] + b[0]) / 2)} ${n((a[1] + b[1]) / 2)}`; };
+      return `M${m(0)}${s.map((_, i) => `Q${s[(i + 1) % s.length].map(n).join(" ")} ${m(i + 1)}`).join("")}Z`;
+    };
+    /** Points régulièrement espacés sur le bord d'une telle pièce, avec la direction de l'extérieur. */
+    const tour = (q, pas) => sommets.get(q.id).flatMap(([a, b], i, s) => {
+      const [c, d] = s[(i + 1) % s.length], L = Math.hypot(c - a, d - b) || 1, nb = Math.max(1, Math.round(L / pas));
+      return Array.from({ length: nb }, (_, k) => [a + (c - a) * k / nb, b + (d - b) * k / nb, (d - b) / L, -(c - a) / L]);
+    });
+    const forme = (q, a) => sommets.has(q.id) ? trace("path", { d: traceDe(q), ...a }) : q.rond
       ? trace("ellipse", { cx: X(q.x + q.l / 2), cy: Y(q.y + q.h / 2), rx: q.l * e / 2, ry: q.h * e / 2, ...a })
       : trace("rect", { x: X(q.x), y: Y(q.y), width: q.l * e, height: q.h * e, ...a });
-    const sol = q => S.sols[q.sol] ? q.sol : S.sols[S.sol] ? S.sol : "dalles", mur = Math.min(18, Math.max(7, u * .2)), genres = [...new Set(p.pieces.map(sol))];
 
     // Traits d'encre autour du bâtiment, comme sur une carte dessinée à la main.
-    const touche = (d, m) => Math.abs(d.x - Math.max(m.x, Math.min(m.x + m.l, d.x))) + Math.abs(d.y - Math.max(m.y, Math.min(m.y + m.h, d.y))) < .01;
     const dans = (o, q) => o.x >= q.x && o.y >= q.y && o.x + (o.l || 1) <= q.x + q.l && o.y + (o.h || 1) <= q.y + q.h;
     const traits = [], touffe = (x, y) => {
       const a = r() * Math.PI, l = u * (.12 + r() * .06), c = Math.cos(a), s = Math.sin(a);
@@ -699,7 +802,9 @@ const DecorPlan = (() => {
     for (const q of p.pieces.filter(q => ["mur", "rochers"].includes(bordure(q)))) {
       const x = X(q.x), y = Y(q.y), l = q.l * e, h = q.h * e, pas = u * .25;
       const bord = (a, b, nx, ny) => { for (const d of [.16, .4]) if (d < .2 || r() > .35) touffe(a + (nx * d + (r() - .5) * .12) * u, b + (ny * d + (r() - .5) * .12) * u); };
-      if (q.rond) {
+      if (autour) continue;
+      if (sommets.has(q.id)) for (const c of tour(q, pas)) bord(...c);
+      else if (q.rond) {
         const tour = Math.ceil(Math.PI * (l + h) / 2 / pas);
         for (let i = 0; i < tour; i++) { const a = i / tour * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a); bord(x + l / 2 * (1 + c), y + h / 2 * (1 + s), c, s); }
       } else {
@@ -715,21 +820,22 @@ const DecorPlan = (() => {
       }),
       trace("pattern", { id: `${id}-grain`, width: n(9 * u), height: n(9 * u), patternUnits: "userSpaceOnUse" }, trace("image", { href: grain(), width: n(9 * u), height: n(9 * u), preserveAspectRatio: "none" })),
       trace("linearGradient", { id: `${id}-volume`, x1: 0, y1: 0, x2: 1, y2: 1 }, trace("stop", { offset: 0, "stop-color": "#fff", "stop-opacity": .22 }), trace("stop", { offset: .45, "stop-color": "#fff", "stop-opacity": 0 }), trace("stop", { offset: 1, "stop-color": "#000", "stop-opacity": .38 })));
-    const fond = [defs, trace("path", { d: traits.join(""), stroke: S.hachure, "stroke-width": n(Math.max(1, u * .026)), "stroke-linecap": "round", fill: "none" }),
+    const loin = 30 * u, fond = [defs, ...(autour ? [trace("rect", { x: n(-loin), y: n(-loin), width: n(largeur + 2 * loin), height: n(hauteur + 2 * loin), fill: `url(#${id}-${autour})` })] : []), trace("path", { d: traits.join(""), stroke: S.hachure, "stroke-width": n(Math.max(1, u * .026)), "stroke-linecap": "round", fill: "none" }),
       // Un sol sans mur s'effiloche au bord.
       ...p.pieces.map((q, i) => {
-        if (!["ouvert", "rive"].includes(bordure(q)) || q.rond) return null;
+        if (!["ouvert", "rive"].includes(bordure(q)) || q.rond || autour && sommets.has(q.id)) return null;
         const g = graine("frange", q.id), x = X(q.x), y = Y(q.y), l = q.l * e, h = q.h * e, d = [];
         const pose = (a, b) => d.push(tache(a, b, u * (.35 + g() * .3), u * (.35 + g() * .3), g, .35));
-        for (let k = 0; k <= l; k += u * .6) { pose(x + k, y); pose(x + k, y + h); }
-        for (let k = 0; k <= h; k += u * .6) { pose(x, y + k); pose(x + l, y + k); }
+        if (sommets.has(q.id)) for (const [a, b] of tour(q, u * .6)) pose(a, b);
+        else for (let k = 0; k <= l; k += u * .6) { pose(x + k, y); pose(x + k, y + h); }
+        if (!sommets.has(q.id)) for (let k = 0; k <= h; k += u * .6) { pose(x, y + k); pose(x + l, y + k); }
         return trace("path", { d: d.join(""), fill: bordure(q) === "rive" ? S.sols.terre[0] : `url(#${id}-s${i})`, opacity: .9 });
       }).filter(Boolean),
       // Le sol passe sous la jonction de deux zones : pas de fil clair entre elles.
       ...ouverts.map(o => { const k = p.pieces.findIndex(q => touche(o.d, q)); return trace("rect", { x: n(o.x - (o.v ? 2 : o.k)), y: n(o.y - (o.v ? o.k : 2)), width: n(o.v ? 4 : 2 * o.k), height: n(o.v ? 2 * o.k : 4), fill: `url(#${id}-s${k})` }); }),
       // Sol, assombri au pied des murs.
       ...p.pieces.map((q, i) => trace("g", { "clip-path": `url(#${id}-p${i})` }, forme(q, { fill: `url(#${id}-s${i})` }), forme(q, { fill: `url(#${id}-g${i})` }),
-        ...parure(q, sol(q), S, X, Y, e, u, etatDe(q), p.portes.filter(d => !d.ouvert && touche(d, q)).map(d => [X(d.x), Y(d.y)])),
+        ...parure(q, sol(q), S, X, Y, e, u, etatDe(q), p.portes.filter(d => !d.ouvert && touche(d, q)).map(d => [X(d.x), Y(d.y)]), forme),
         // L'ombre portée des murs, sous la lumière d'en haut à gauche. Pas devant un côté ouvert.
         trace("g", ouverts.some(o => touche(o.d, q)) ? { mask: `url(#${id}-clair)` } : {}, ...(naturel(q) ? [] : [forme(q, { fill: "none", stroke: "#000", "stroke-width": n(u * .62), opacity: .26, transform: `translate(${n(u * .13)} ${n(u * .2)})` })]),
         ...(["ouvert", "trottoir", "barriere"].includes(bordure(q)) ? [] : naturel(q) ? (ouverts.some(o => touche(o.d, q)) ? [] : [.88, .5]) : [.88, .75, .64, .53, .44, .34]).map(v => forme(q, { fill: "none", stroke: "#000", "stroke-width": n(v * u), opacity: .055 }))))),
@@ -752,6 +858,7 @@ const DecorPlan = (() => {
     const batis = p.pieces.filter(q => !naturel(q)), trait = (couleur, l, a = {}) => batis.map(q => forme(q, { fill: "none", stroke: couleur, "stroke-width": n(l), ...a }));
     // Trottoirs et barrières suivent les côtés, sauf là où c'est ouvert.
     const cotes = q => {
+      if (sommets.has(q.id)) return tour(q, u / 2).map(([a, b], i, s) => { const [c, d] = s[(i + 1) % s.length]; return pres(a, b) || pres(c, d) || p.portes.some(d => !d.ouvert && Math.hypot(X(d.x) - a, Y(d.y) - b) < u * .6) ? "" : `M${n(a)} ${n(b)}L${n(c)} ${n(d)}`; }).join("");
       const x = X(q.x), y = Y(q.y), l = q.l * e, h = q.h * e;
       return [[0, 0, l, 0], [l, 0, l, h], [0, h, l, h], [0, 0, 0, h]].filter((_, i) => sol(q) !== "route" || (i % 2 ? h > l : l > h)).flatMap(([a, b, c, d]) => {
         const nb = Math.max(1, Math.round(Math.hypot(c - a, d - b) / u * 2)), libres = [];
@@ -771,7 +878,8 @@ const DecorPlan = (() => {
     // Dehors ou sous terre : une lisière de feuillage ou de roche au lieu d'un mur.
     const poses = new Set(), lisieres = p.pieces.filter(q => ["haie", "arbres", "rochers", "rive"].includes(bordure(q))).map(q => {
       const genre = bordure(q), arbres = genre === "arbres", rive = genre === "rive", g = graine("bord", q.id, q.x, q.y), x = X(q.x), y = Y(q.y), l = q.l * e, h = q.h * e, pas = u * (arbres ? .8 : .42), points = [], vert = genre === "haie" || arbres, neige = etatDe(q).has("neige");
-      if (q.rond) for (let i = 0, k = Math.ceil(Math.PI * (l + h) / 2 / pas); i < k; i++) { const a = i / k * 6.283; points.push([x + l / 2 * (1 + Math.cos(a)), y + h / 2 * (1 + Math.sin(a))]); }
+      if (sommets.has(q.id)) points.push(...tour(q, pas));
+      else if (q.rond) for (let i = 0, k = Math.ceil(Math.PI * (l + h) / 2 / pas); i < k; i++) { const a = i / k * 6.283; points.push([x + l / 2 * (1 + Math.cos(a)), y + h / 2 * (1 + Math.sin(a))]); }
       else { for (let d = 0; d <= l; d += pas) points.push([x + d, y], [x + d, y + h]); for (let d = pas; d < h; d += pas) points.push([x, y + d], [x + l, y + d]); }
       const fonds = [[], [], []], fond = [];
       for (const [a, b] of points) {
@@ -836,15 +944,17 @@ const DecorPlan = (() => {
     const lumieres = p.pieces.map((q, i) => {
       const ici = lampes.filter(l => l.i === i), nuit = etatDe(q).has("nuit"), rond = (l, fill, k = 1) => trace("circle", { cx: n(l.x), cy: n(l.y), r: n(l.r * k), fill });
       if (!ici.length && !nuit) return null;
-      if (nuit) defs.append(trace("mask", { id: `${id}-m${i}`, maskUnits: "userSpaceOnUse", x: n(X(q.x)), y: n(Y(q.y)), width: n(q.l * e), height: n(q.h * e) }, forme(q, { fill: "#fff" }), ...ici.map(l => rond(l, `url(#${id}-trou)`, 1.15))));
-      return trace("g", { "clip-path": `url(#${id}-p${i})`, "pointer-events": "none" }, ...(nuit ? [forme(q, { fill: "#050914", opacity: plein(q) ? .42 : .5, mask: `url(#${id}-m${i})` })] : []), ...ici.map(l => rond(l, `url(#${id}-l${teintes.indexOf(l.c)})`)));
+      const cadre = { x: n(X(q.x) - u), y: n(Y(q.y) - u), width: n(q.l * e + 2 * u), height: n(q.h * e + 2 * u) };   // un bord irrégulier dépasse un peu
+      if (nuit) defs.append(trace("mask", { id: `${id}-m${i}`, maskUnits: "userSpaceOnUse", ...cadre }, forme(q, { fill: "#fff", stroke: "#fff", "stroke-width": .8 }), ...ici.map(l => rond(l, `url(#${id}-trou)`, 1.15))));
+      return trace("g", { "pointer-events": "none" }, ...(nuit ? [trace("rect", { ...cadre, fill: "#050914", opacity: plein(q) ? .42 : .5, mask: `url(#${id}-m${i})` })] : []),
+        trace("g", { "clip-path": `url(#${id}-p${i})` }, ...ici.map(l => rond(l, `url(#${id}-l${teintes.indexOf(l.c)})`))));
     }).filter(Boolean);
 
     // Un nom se pose en haut de sa pièce, sinon là où il ne couvre rien.
     const pris = [...occupes, ...(p.obstacles || []).map(o => [X(o.x), Y(o.y), o.l * e, o.h * e]), ...p.reperes.map(q => [X(q.x) - 30, Y(q.y) - 8, 60, 42])];
     const noms = p.pieces.filter(q => q.nom).map(q => {
-      const corps = Math.min(26, (q.l * e - 2 * mur) * .84 / (q.nom.length * .52)), l = q.nom.length * corps * .52 + corps, h = corps * 1.35, cx = X(q.x + q.l / 2);
-      const haut = Y(q.y) + mur / 2 + 4 + h / 2 + (q.rond ? q.h * e * .1 : 0), bas = Y(q.y + q.h) - mur / 2 - 4 - h / 2 - (q.rond ? q.h * e * .1 : 0);
+      const corps = Math.min(26, (q.l * e - 2 * mur) * .84 / (q.nom.length * .52)), l = q.nom.length * corps * .52 + corps, h = corps * 1.35, cx = X(q.x + q.l * ({ "proue-est": .42, "proue-ouest": .58 }[q.forme] || .5));
+      const haut = Y(q.y) + mur / 2 + 4 + h / 2 + (q.rond ? q.h * e * .1 : q.forme === "proue-nord" ? q.h * e * .2 : q.forme === "irreguliere" ? u * .2 : 0), bas = Y(q.y + q.h) - mur / 2 - 4 - h / 2 - (q.rond ? q.h * e * .1 : 0);
       const places = [haut, ...Array.from({ length: 13 }, (_, i) => bas - (bas - haut) * i / 12)];
       const gene = y => pris.reduce((s, [a, b, c, d]) => s + Math.max(0, Math.min(cx + l / 2, a + c) - Math.max(cx - l / 2, a)) * Math.max(0, Math.min(y + h / 2, b + d) - Math.max(y - h / 2, b)), 0);
       const y = places.find(y => gene(y) < l * h * .08) ?? places.reduce((a, b) => gene(b) < gene(a) ? b : a);   // un rien de recouvrement passe
@@ -862,7 +972,14 @@ const DecorPlan = (() => {
       const v = x.getAttribute(a);
       if (/^#[0-9a-f]{6}$/i.test(v)) { const [r, g, b] = rvb(v), k = Math.round(.3 * r + .59 * g + .11 * b).toString(16).padStart(2, "0"); x.setAttribute(a, "#" + k + k + k); }
     }
-    return { cadre: [-marge, -marge, largeur + 2 * marge, hauteur + 2 * marge].map(n).join(" "), fond, dessus: [...aPlat, ...ombres, ...suivis, ...lisieres, ...murs, ...mobilier, ...lumieres, trace("g", { "pointer-events": "none" }, ...portes), ...reperes], noms, habiller };
+    return { cadre: [-marge, -marge, largeur + 2 * marge, hauteur + 2 * marge].map(n).join(" "), fond, dessus: [...aPlat, ...ombres, ...suivis, ...lisieres, ...murs, ...mobilier, ...lumieres, trace("g", { "pointer-events": "none" }, ...portes), ...reperes], noms, habiller, forme, decoupe: q => `url(#${id}-p${p.pieces.indexOf(q)})` };
   }
-  return { decor };
+  /** Ce point est-il dans la pièce, sans les angles d'une salle ronde ou d'une proue ? Même règle que dedans(), dans plan.py. */
+  const dedans = (q, x, y) => {
+    const u = (x - q.x) / q.l * 2 - 1, v = (y - q.y) / q.h * 2 - 1;
+    if (q.rond) return u * u + v * v <= 1;
+    const [avant, cote] = { "proue-est": [u, v], "proue-ouest": [-u, v], "proue-sud": [v, u], "proue-nord": [-v, u] }[q.forme] || [0, 0];
+    return avant <= 0 || Math.abs(cote) <= 1 - .6 * avant;
+  };
+  return { decor, dedans };
 })();

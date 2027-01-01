@@ -411,7 +411,7 @@ function relier(id, e) {
 }
 
 /* ---------- Lieux ---------- */
-const contourPiece = (q, classe, X, Y, e) => q.rond
+const contourPiece = (q, classe, X, Y, e, d) => q.forme ? d.forme(q, { class: classe }) : q.rond
   ? trace("ellipse", { class: classe, cx: X(q.x + q.l / 2), cy: Y(q.y + q.h / 2), rx: q.l * e / 2, ry: q.h * e / 2 })
   : trace("rect", { class: classe, x: X(q.x), y: Y(q.y), width: q.l * e, height: q.h * e });
 function dessinerPlan(p, nom) {
@@ -421,7 +421,7 @@ function dessinerPlan(p, nom) {
   const e = 1000 / Math.max(L, H), X = x => (x - x0) * e, Y = y => (y - y0) * e;
   const d = DecorPlan.decor(p, camp.jeu, { X, Y, e, cases: camp.jeu.plan?.mode === "cases" });
   return d.habiller(zoomer(trace("svg", { class: "plan", viewBox: d.cadre, role: "img", "aria-label": `Plan : ${nom}` },
-    ...d.fond, ...p.pieces.filter(q => q.id === p.ici).map(q => contourPiece(q, "piece ici", X, Y, e)), ...d.dessus, ...d.noms), ["lieu", nom]));
+    ...d.fond, ...p.pieces.filter(q => q.id === p.ici).map(q => contourPiece(q, "piece ici", X, Y, e, d)), ...d.dessus, ...d.noms), ["lieu", nom]));
 }
 /* Zoom et déplacement d'un plan : molette, pincement, glissement, ou boutons. La vue est gardée quand la page se redessine. */
 const vuesPlans = new Map(), ZOOM_MAX = 6;
@@ -525,7 +525,7 @@ function planCombat(k, fiche, calme = false) {
   };
   const d = DecorPlan.decor(p, camp.jeu, { X, Y, e, cases: camp.jeu.plan?.mode === "cases", occupes: [...places.values()].map(([x, y]) => [x - rayon, y - rayon, 2 * rayon, 2 * rayon]) });
   const quadrillage = q => Array.from({ length: q.l * q.h }, (_, i) => [q.x + i % q.l, q.y + Math.floor(i / q.l)])
-    .filter(([x, y]) => accessibles.has(`${x},${y}`) || !q.rond || ((x + .5 - q.x) / q.l * 2 - 1) ** 2 + ((y + .5 - q.y) / q.h * 2 - 1) ** 2 <= 1)
+    .filter(([x, y]) => accessibles.has(`${x},${y}`) || DecorPlan.dedans(q, x + .5, y + .5))
     .map(([x, y]) => {
       const vers = `${x},${y}`, ouverte = accessibles.has(vers);
       const c = trace("rect", { class: "case" + (ouverte ? " accessible" : ""), x: X(x), y: Y(y), width: e, height: e });
@@ -548,10 +548,10 @@ function planCombat(k, fiche, calme = false) {
     trace("defs", {}, trace("clipPath", { id: "rond-pion", clipPathUnits: "objectBoundingBox" }, trace("circle", { cx: .5, cy: .5, r: .5 }))),
     ...d.fond,
     ...p.pieces.map(q => {
-      const c = contourPiece(q, "piece" + (!cases && q.id === p.ici ? " ici" : ""), X, Y, e);
+      const c = contourPiece(q, "piece" + (!cases && q.id === p.ici ? " ici" : ""), X, Y, e, d);
       return voisines.includes(q.id) ? touchable(c, q.id, `Aller : ${q.nom || q.id}`) : c;
     }),
-    ...(cases ? p.pieces.flatMap(quadrillage) : []),
+    ...(cases ? p.pieces.flatMap(q => q.forme ? [trace("g", { "clip-path": d.decoupe(q) }, ...quadrillage(q))] : quadrillage(q)) : []),
     ...d.dessus,
     ...(visee?.chemin || p.chemin ? [trace("polyline", { class: "chemin", points: (visee?.chemin || p.chemin).map(([x, y]) => `${X(x + .5)},${Y(y + .5)}`).join(" ") })] : []),
     ...[...poses].sort((a, b) => b.sorti - a.sorti).map(pion),
@@ -639,6 +639,7 @@ function repartir(p, poses, X, Y, e) {
         const gene = (p.obstacles || []).some(o => cx + r > X(o.x) && cx - r < X(o.x + o.l) && cy + r > Y(o.y) && cy - r < Y(o.y + o.h))
           || p.reperes.some(o => Math.hypot(cx - X(o.x), cy - Y(o.y)) < r + 12)
           || fixes.some(([, [a, b]]) => Math.hypot(cx - a, cy - b) < 2 * r)
+          || !DecorPlan.dedans(q, q.x + (cx - g) / e, q.y + (cy - Y(q.y)) / e)
           || (q.rond && Math.hypot((cx - mx) / (l / 2 - r), (cy - Y(q.y + q.h / 2)) / (q.h * e / 2 - r)) > 1);
         if (!gene || dernier) libres.push([cx, cy, Math.hypot(cx - mx, cy - my)]);
       }

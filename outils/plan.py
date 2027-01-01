@@ -19,6 +19,7 @@ CASES_MAX = 4000
 SOLS = ("dalles", "parquet", "carrelage", "terre", "herbe", "eau", "beton", "tapis", "route", "paves", "sable", "neige", "glace", "boue", "roche",
         "metal", "grille", "marbre", "moquette", "pont", "foret", "marais", "lave", "abime", "vide")
 BORDS = ("mur", "haie", "arbres", "rochers", "rive", "ouvert", "trottoir", "barriere")
+FORMES = ("irreguliere", "pans", "proue-nord", "proue-est", "proue-sud", "proue-ouest")
 
 
 # ---------- Le plan ----------
@@ -71,6 +72,8 @@ def verifier_plan(plan):
             raise Erreur(f"Sol inconnu dans la pièce {q['id']} : {q['sol']}. Sols : {', '.join(SOLS)}.")
         if q.get("bord") not in (None, *BORDS):
             raise Erreur(f"Bord inconnu pour la pièce {q['id']} : {q['bord']}. Bords : {', '.join(BORDS)}.")
+        if q.get("forme") not in (None, *FORMES):
+            raise Erreur(f"Forme inconnue pour la pièce {q['id']} : {q['forme']}. Formes : {', '.join(FORMES)}.")
         for r in pieces.values():
             if min(q["x"] + q["l"], r["x"] + r["l"]) - max(q["x"], r["x"]) > 1e-6 \
                     and min(q["y"] + q["h"], r["y"] + r["h"]) - max(q["y"], r["y"]) > 1e-6:
@@ -92,6 +95,15 @@ def verifier_plan(plan):
             raise Erreur(f"L'obstacle {o.get('texte') or o} sort de la pièce {q['id']} : elle va de x={q['x']:g} à "
                          f"{q['x'] + q['l']:g} et de y={q['y']:g} à {q['y'] + q['h']:g} (coordonnées du plan entier).")
     return pieces
+
+
+def dedans(q, x, y):
+    """Ce point est-il dans la pièce, une fois ôtés les angles d'une salle ronde ou d'une proue ?"""
+    u, v = (x - q["x"]) / q["l"] * 2 - 1, (y - q["y"]) / q["h"] * 2 - 1
+    if q.get("rond"):
+        return u * u + v * v <= 1
+    avant, cote = {"proue-est": (u, v), "proue-ouest": (-u, v), "proue-sud": (v, u), "proue-nord": (-v, u)}.get(q.get("forme"), (0, 0))
+    return avant <= 0 or abs(cote) <= 1 - .6 * avant
 
 
 def chemins_plan(c, ident):
@@ -127,7 +139,7 @@ def montrer_plan(c, ident, nouvelles=(), ici=None):
                           for o in plan.get(cle, []) if o["piece"] in vues]
     ecrire_json(public, {
         **({"ambiance": plan["ambiance"]} if plan.get("ambiance") else {}),
-        "pieces": [{k: q[k] for k in ("id", "nom", "x", "y", "l", "h", "rond", "sol", "bord", "ambiance") if k in q} for q in plan["pieces"] if q["id"] in vues],
+        "pieces": [{k: q[k] for k in ("id", "nom", "x", "y", "l", "h", "rond", "forme", "sol", "bord", "ambiance") if k in q} for q in plan["pieces"] if q["id"] in vues],
         "portes": [{**placer_porte(p, pieces), **({"seuil": True} if p.get("entre") and not p.get("ouvert") else {})} for p in plan.get("portes", []) if vues & {p.get("piece"), *p.get("entre", [])}],
         "reperes": [{k: r.get(k) for k in ("x", "y", "texte")} for r in plan.get("reperes", []) if r["piece"] in vues],
         "obstacles": dessin("obstacles"), "decors": dessin("decors"),
@@ -227,8 +239,7 @@ class Grille:
         for q in pieces.values():
             for x in range(int(q["x"]), int(q["x"] + q["l"])):
                 for y in range(int(q["y"]), int(q["y"] + q["h"])):
-                    u, v = (x + .5 - q["x"]) / q["l"] * 2 - 1, (y + .5 - q["y"]) / q["h"] * 2 - 1
-                    if not q.get("rond") or u * u + v * v <= 1:
+                    if dedans(q, x + .5, y + .5):
                         self.sol[x, y] = q["id"]
         for o in plan.get("obstacles", []):
             self.obstacles |= set(self.cases_de(o))

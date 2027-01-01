@@ -20,9 +20,11 @@ Plan : {"ambiance": "abandonné, nuit",
         "reperes": [{"piece": "hall", "x": 1, "y": 5, "texte": "Trappe"}]}
 La première pièce est celle par où l'on arrive : elle s'affiche avec le lieu. Les autres restent cachées ; rien de secret dans
 les obstacles et repères d'une pièce que le PJ voit.
-Coordonnées du plan entier, y vers le bas. « "rond": true » : pièce ronde ou pilier. Obstacle : on ne passe pas dessus.
+Coordonnées du plan entier, y vers le bas. « "rond": true » : pièce ronde ou pilier. « "forme" » d'une pièce : irreguliere (grotte, clairière, lac, île, ruine),
+pans (angles coupés : vaisseau, bunker), proue-nord, proue-est, proue-sud ou proue-ouest (l'avant se resserre : poste de pilotage, étrave). Obstacle : on ne passe pas dessus.
 « decors » : comme les obstacles, mais on marche dessus. « "ouvert": true » : tout le côté commun est libre, sans mur ; on s'y voit et on y passe.
 « ambiance », pour le plan ou une pièce : abandonné, luxueux, inondé, enneigé, nuit, pluie, brume, brûlé, sanglant ; plusieurs possibles, les autres mots sont sans effet.
+Pour le plan entier aussi : « dans l'espace » (étoiles autour du vaisseau), « en mer » (eau autour du navire, du sous-marin ou de l'île).
 « sol », facultatif (sans lui, celui du jeu) : dalles, parquet, carrelage, marbre, tapis, moquette, beton, metal, grille, pont, route, paves,
 terre, herbe, foret, sable, neige, glace, boue, marais, roche, eau, lave, abime (à-pic), vide (espace, étoiles).
 « bord », facultatif : mur, haie, arbres, rochers, rive, ouvert (rien), trottoir, barriere. Sans lui, celui qui va avec le sol.
@@ -34,7 +36,11 @@ casiers, rideau, aquarium, laboratoire, scène, enceinte, arcade, feu tricolore,
 borne, cône, passage piéton, rails, train, grue, tracteur, maison, mur, piscine, sapin, palmier, cactus, roseaux, souche, tronc, champignons,
 fleurs, vaisseau, avion, hélicoptère, capsule, antenne, citerne, char, robot, tourelle, convoyeur, portique, hologramme, bombe, brancard,
 scanner, pentacle, squelette, cadavre, cristal, râtelier, chaudron, enclume, trésor, jarre, mât, cordage, gouvernail, ancre, passerelle, gouffre,
-juke-box, treuil, poteau, harnais, traces, cheval, flaque, sang. Les autres : un bloc avec leur nom, ou « "comme": "table" » pour le dessin d'un objet de cette liste.
+juke-box, treuil, poteau, harnais, traces,
+stalagmites, toile d'araignée, cocon, filon, pioche, étai, wagonnet, cheminée, herse, barreaux, levier, vanne, armure, scaphandre, bannière, ruines,
+croix, mausolée, menhir, obélisque, foin, mangeoire, enclos, moulin, vigne, pressoir, ruche, métier à tisser, roulotte, tuyaux, turbine, pylône,
+échafaudage, panneaux solaires, gradins, chapiteau, manège, haltères, tableau noir, caddie, épave, corail, coquillages, parasol, transat, igloo,
+cockpit, siège, hublot, propulseur, cuve médicale, serre hydroponique, tableau électrique, cargaison, écoutille, extincteur, speeder, cheval, flaque, sang. Les autres : un bloc avec leur nom, ou « "comme": "table" » pour le dessin d'un objet de cette liste.
 Unités libres, sauf si le jeu se bat en cases (« plan » dans jeu.json) : 1 unité = 1 case, nombres entiers.
 Combat sur ce plan : combat.py plan ID.
 """
